@@ -46,6 +46,8 @@ import { resolveAnimations, type AnimationClip } from "../character/animationDef
 import { ANIMATIONS, POSES, figureFor, paintedBody, type FigureOptions } from "./figurePreview";
 import { BEAST_PLAYS, beastAtlasImage, beastFacts, beastFigure, beastSummary, makeBeastFor, readBeastPlans, together, type BeastPreviewOptions } from "./beastPreview";
 import type { BeastDef } from "../character/beast/beastDef";
+import JSON5 from "json5";
+import { createMaterialForm } from "./materialForm";
 import { installShot, isSubject, setShotNames, shotMode } from "./shot";
 import { DEBUG_MODES, setDebugMode } from "./debugMaterial";
 
@@ -237,6 +239,11 @@ const fileName = element<HTMLElement>("fileName");
 const editedBadge = element<HTMLElement>("editedBadge");
 const revertButton = element<HTMLButtonElement>("revertButton");
 const editor = element<HTMLTextAreaElement>("editor");
+const formRoot = element<HTMLElement>("form");
+const formToggle = element<HTMLElement>("formToggle");
+const formButton = element<HTMLButtonElement>("formButton");
+const textButton = element<HTMLButtonElement>("textButton");
+const copyButton = element<HTMLButtonElement>("copyButton");
 const issuesBox = element<HTMLElement>("issues");
 const seedInput = element<HTMLInputElement>("seed");
 const randomSeed = element<HTMLButtonElement>("randomSeed");
@@ -465,6 +472,7 @@ function selectAsset(asset: Asset, preview: boolean): void {
   updateEditedBadge();
   renderAssetList();
   renderPreviewBar();
+  syncForm();
   writeUrl();
   if (preview) void runPreview();
 }
@@ -485,6 +493,78 @@ editor.addEventListener("input", () => {
   }, 300);
 });
 
+
+// ---------------------------------------------------------------------------------------------
+// The form: a material's file edited with sliders, dropdowns and colour pickers
+
+/** Folders whose files the form knows (a texture graph and its settings). */
+const FORM_FOLDERS = new Set(["materials", "buildingMaterials"]);
+let formOn = (() => {
+  try { return localStorage.getItem("workbench.form") !== "off"; } catch { return true; }
+})();
+let formTimer: number | undefined;
+
+const materialForm = createMaterialForm(formRoot, () => {
+  // An edit in the form: write the text back, then show it - after a short pause, so a slider
+  // being dragged does not queue a bake per pixel (an overtaken preview is thrown away anyway).
+  if (!formObject) return;
+  editor.value = serialize(formObject);
+  editor.dispatchEvent(new Event("input"));
+  window.clearTimeout(formTimer);
+  formTimer = window.setTimeout(() => void runPreview(), 150);
+});
+let formObject: Record<string, unknown> | null = null;
+
+/** JSON5 with short number lists on one line (a colour, a pair), as the pack files have them. */
+function serialize(value: unknown): string {
+  return JSON5.stringify(value, null, 2).replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*),?\s*\]/g, (_, list: string) => `[${list.replace(/\s+/g, " ")}]`) + "\n";
+}
+
+function formFits(): boolean {
+  return !!current && FORM_FOLDERS.has(current.folder);
+}
+
+/** Shows the form or the text, whichever is chosen and fits this asset, and fills the form from the text. */
+function syncForm(): void {
+  const fits = formFits();
+  formToggle.hidden = !fits;
+  const showForm = fits && formOn;
+  formButton.classList.toggle("active", showForm);
+  textButton.classList.toggle("active", !showForm);
+  formRoot.hidden = !showForm;
+  element<HTMLElement>("data").classList.toggle("formOn", showForm);
+  editor.style.visibility = showForm ? "hidden" : "visible";
+  if (!showForm) return;
+  const content = lastContent;
+  const context = {
+    materials: (content?.materials ?? []).map((m) => m.id),
+    grassKinds: (content?.grassKinds ?? []).map((g) => g.id),
+    families: [...new Set((content?.materials ?? []).map((m) => m.family).filter((f): f is string => !!f))],
+  };
+  try {
+    const parsed = JSON5.parse(editor.value);
+    formObject = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+    materialForm.load(formObject, context, "The file is not an object.");
+  } catch (error) {
+    formObject = null;
+    materialForm.load(null, context, `The text does not parse, so there is no form: ${error instanceof Error ? error.message : String(error)} Fix it in Text, or Revert.`);
+  }
+}
+
+function setFormOn(on: boolean): void {
+  formOn = on;
+  try { localStorage.setItem("workbench.form", on ? "on" : "off"); } catch { /* not kept */ }
+  syncForm();
+}
+formButton.addEventListener("click", () => setFormOn(true));
+textButton.addEventListener("click", () => setFormOn(false));
+copyButton.addEventListener("click", () => {
+  void navigator.clipboard.writeText(editor.value).then(() => {
+    copyButton.textContent = "Copied";
+    window.setTimeout(() => (copyButton.textContent = "Copy"), 1200);
+  });
+});
+
 editor.addEventListener("keydown", (event) => {
   // Two spaces for a tab, as the pack files are written, rather than leaving the textarea.
   if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -501,6 +581,7 @@ revertButton.addEventListener("click", () => {
   saveDraft(current.key, diskText, diskText);
   updateEditedBadge();
   renderAssetList();
+  syncForm();
   void runPreview();
 });
 

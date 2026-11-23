@@ -152,7 +152,51 @@
 
       #editedBadge.shown { display: inline; }
 
-      #fileBar button { margin-left: auto; }
+      #data.formOn { grid-template-rows: auto minmax(60px, 16%) auto 1fr auto auto; }
+      #fileBar #formToggle { margin-left: auto; }
+      #fileBar button { margin-left: 0; }
+      #formToggle button:first-child { border-radius: 4px 0 0 4px; }
+      #formToggle button:last-child { border-radius: 0 4px 4px 0; }
+      #formToggle button.active { background: #2c4a5c; border-color: var(--accent); }
+      #fileBar #copyButton { margin-left: auto; }
+      #fileBar #formToggle:not([hidden]) ~ #copyButton { margin-left: 0; }
+      #editorPane { position: relative; min-height: 0; }
+      #editorPane #editor { position: absolute; inset: 0; }
+      #form { position: absolute; inset: 0; overflow: auto; overflow-x: hidden; padding: 6px 8px 24px; background: var(--bg); }
+      #form[hidden] { display: none; }
+      .fsec { margin: 4px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); }
+      .fsec > summary { padding: 6px 10px; cursor: pointer; font-weight: 600; letter-spacing: 0.04em; }
+      .fsec > :not(summary) { margin-left: 10px; margin-right: 10px; }
+      .fsec[open] { padding-bottom: 8px; }
+      .fcard { margin: 6px 10px; padding: 0 8px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }
+      .fcard > summary { padding: 5px 0; cursor: pointer; color: var(--accent-strong); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+      .fcardhead { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+      .fcardhead .fname { flex: 1; min-width: 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+      .fcardhead select { flex: 0 1 auto; min-width: 0; }
+      .fcardhead button { padding: 2px 6px; }
+      .frow { display: flex; align-items: center; gap: 8px; margin: 3px 0; min-height: 24px; }
+      .frow.col { flex-direction: column; align-items: stretch; gap: 2px; }
+      .flabel { flex: 0 0 96px; color: var(--muted); font-size: 12px; }
+      .flabel input { margin-right: 6px; vertical-align: -2px; }
+      .fctl, .fopt { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .fpair { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .fopt { min-width: 0; }
+      .frow input[type=range] { flex: 1; min-width: 30px; width: 30px; padding: 0; accent-color: var(--accent); }
+      .frow input.fnum { width: 56px; flex: 0 0 56px; padding: 2px 4px; }
+      .frow input.ftext, .frow select { flex: 1; min-width: 0; }
+      .fcolor { width: 44px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
+      .fhex { color: var(--muted); font-size: 11px; }
+      .fmuted, .fnote { color: var(--muted); font-size: 12px; }
+      .fnote { margin: 4px 0; }
+      .fadd { display: flex; gap: 6px; margin: 6px 0 2px; }
+      .fadd select { flex: 1; min-width: 0; }
+      .fnotice { display: flex; gap: 8px; align-items: center; margin: 4px 0; padding: 6px 10px; border-radius: 5px; background: var(--error-bg); color: var(--error); }
+      .fnotice button { margin-left: auto; }
+      .framp { height: 14px; border: 1px solid var(--line); border-radius: 3px; margin-bottom: 4px; }
+      .fstops { display: flex; flex-direction: column; gap: 3px; }
+      .fstop { display: flex; align-items: center; gap: 6px; }
+      .fstop .fctl:first-child { flex: 1; }
+      .bad { outline: 1px solid var(--error); }
 
       #editor {
         display: block;
@@ -369,9 +413,16 @@
         <div id="fileBar">
           <span id="fileName">-</span>
           <span id="editedBadge" title="The text differs from the file on disk. Not saved: copy it into the file to keep it.">● edited</span>
+          <span id="formToggle" hidden>
+            <button id="formButton" type="button" title="Edit with sliders, dropdowns and colour pickers">Form</button><button id="textButton" type="button" title="Edit the file's text">Text</button>
+          </span>
+          <button id="copyButton" type="button" title="Copy the text to the clipboard, to paste into the file">Copy</button>
           <button id="revertButton" type="button" title="Back to the file on disk">Revert</button>
         </div>
-        <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+        <div id="editorPane">
+          <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+          <div id="form" hidden></div>
+        </div>
         <pre id="issues"></pre>
         <div id="controls">
           <label for="seed">Seed</label>
