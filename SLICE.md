@@ -789,3 +789,41 @@ Not started; to be sized and put into sessions.
   lowered to 1→5.6. Old weapon ids are gone (e.g. `sword.start`). Open: the lair chest and boss tables
   (cave, mine, crypt, motte) exist but lairs don't use them yet (dungeons lane). The quests check stays red
   until E10.
+
+### Playtest notes (the owner, 2026-11-28): tasks for later, by lane
+
+A ranger test run after the skill icons landed. None of these is started; each goes to its lane's standing
+session when the owner releases it (WORKFLOW.md).
+
+**Rules and balance** (skills, items, effects, quests)
+- Armour shows its type (cloth, leather, mail) in its tooltip, and a class can only wear the types it is allowed.
+- Skill tooltips show numbers, not formulas; they show the cooldown; long times read in minutes or hours.
+- Item tooltip: "Requires Level 4", not "Requires Level: >= 4".
+- Steady Shot: about 4x the cooldown and 2x the damage (today it is nearly a second auto attack).
+- Effect stacking per effect: some stack (Poison Arrow's poison may), others only restart their timer; every
+  stacking effect has a cap.
+- A level up fills every resource to its max.
+- Quests: "collect moss-grown pelts from the ground" makes no sense; collecting quests go near aggressive
+  enemies (plain pick-ups are dull); the map's collecting area is marked large but objects are only in the
+  part near the player (fill the whole area, or mark only what is filled).
+- The salve on a sick animal turns it into a peaceful one ("Healed Wolf"), so it isn't fought afterwards.
+
+**Gameplay, combat and the HUD**
+- Buffs and debuffs as icons, with a tooltip (name and what it does).
+- The action bar shows whether a skill can be cast now (out of range, at least).
+- Equipping with a right click swaps the items, but the tooltip under a still cursor keeps the old item.
+- Enemies' charge is far too fast: about 1.5x their run speed.
+
+**Dungeons and creatures** (with 18 Creature roles)
+- Enemies a little larger, so they are easier to spot.
+- Creature density is low: finding mobs is the hard part of quests. Raise it, after seeing it on a map (tools).
+
+**Tools**
+- A creature density layer on the debug map, for the density work above.
+
+**Terrain, water and coast**
+- Bridges cross rivers at right angles, not diagonally.
+- Ambient occlusion makes an odd pattern on tree leaves (graphics; see the ambient occlusion task).
+
+**Features and compounds**
+- Villages need places for trainers and other people (a smithy, a shop, a hall), not people waiting on the street.
