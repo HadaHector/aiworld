@@ -799,7 +799,10 @@ session when the owner releases it (WORKFLOW.md).
 - Armour shows its type (cloth, leather, mail) in its tooltip, and a class can only wear the types it is allowed.
 - Skill tooltips show numbers, not formulas; they show the cooldown; long times read in minutes or hours.
 - Item tooltip: "Requires Level 4", not "Requires Level: >= 4".
-- Steady Shot: about 4x the cooldown and 2x the damage (today it is nearly a second auto attack).
+- A skill design rule (owner): for a weapon class (warrior, ranger), no skill may be usable in place of the
+  auto attack; skills are spent now and then, on cooldown or resource, while the auto attack carries the
+  fighting. Casters (mage, priest) may cast all the time. Check every weapon class skill against it; Steady
+  Shot breaks it today (a short cooldown and modest damage): about 4x the cooldown and 2x the damage.
 - Effect stacking per effect: some stack (Poison Arrow's poison may), others only restart their timer; every
   stacking effect has a cap.
 - A level up fills every resource to its max.
