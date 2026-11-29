@@ -43,8 +43,15 @@ export interface SpawnRegion {
  *  so even this square is made a tile at a time over many frames (see `regionTiles`). */
 export const SPAWN_REGION_MAX_HALF = 2000;
 
-/** A tile of a region, in metres a side: two spawn lattice cells, a few tens of milliseconds of room checks. */
-export const SPAWN_TILE = 160;
+/**
+ * A tile of a region, in metres a side: half a spawn lattice cell (core's spacing is 80), so a step
+ * makes at most a point or so and builds the few collision chunks round it. Measured headless with
+ * the game's room checks on the same 0.64 km²: 160 m tiles, worst step 63 ms; 80 m, 31 ms; 40 m,
+ * 15 ms, and the least work in all (the field makes each point once, whatever the tiles). Building a
+ * tile's chunks ahead, one a step, cut the worst to 15-19 ms at 80 m but did three times the work:
+ * it builds chunks over water, roads and settlements no point is ever checked on.
+ */
+export const SPAWN_TILE = 40;
 
 /**
  * A region cut into tiles, nearest `from` first, so the points round the player come in before the
@@ -156,11 +163,11 @@ export interface SpawnSummary {
 /** Land by zone, km² (sea and lakes left out). */
 export type LandShare = Map<number, number>;
 
-/** A tile's land is sampled on a grid this many to a side: 20 m in a 160 m tile. */
-const LAND_GRID = 8;
+/** Land is sampled every this many metres: 4 samples in a 40 m tile, 40 000 in the largest region. */
+const LAND_SAMPLE = 20;
 
 /** How much of a square is land, by zone, sampled on a grid. */
-export function landOf(square: SpawnRegion, landAt: (x: number, z: number) => { land: boolean; zone: number }, grid = LAND_GRID): LandShare {
+export function landOf(square: SpawnRegion, landAt: (x: number, z: number) => { land: boolean; zone: number }, grid = Math.max(1, Math.round((2 * square.half) / LAND_SAMPLE))): LandShare {
   const cellKm2 = ((2 * square.half) / grid) ** 2 / 1e6;
   const land: LandShare = new Map();
   for (let i = 0; i < grid; i++) {

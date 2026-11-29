@@ -11,7 +11,10 @@ import type { RoadClassId } from "../world/roads/roadConfig";
 import type { RoadNetwork } from "../world/roads/roadNetwork";
 import { addLand, landOf, levelColour, levelLabel, regionTiles, speciesColour, spawnRegion, summarise, type LandShare, type SpawnMark, type SpawnRegion } from "./spawnLayer";
 
-export type SpawnSource = (region: SpawnRegion) => { marks: SpawnMark[]; playerLevel: number | null };
+/** Where the creature layer's points come from: a tile's points, and the player's level to tint them by. */
+export interface SpawnSource {
+  points(tile: SpawnRegion): { marks: SpawnMark[]; playerLevel: number | null };
+}
 
 // The creature layer: a dot per spawn point, coloured by species, a square for a camp, bigger for a
 // group; its level written beside it once the view is this close.
@@ -19,10 +22,13 @@ const SPAWN_LABEL_MAX_HALF_SIZE = 1600;
 // A view too large to make every point in (spawnLayer.ts) shows the square round the player; that
 // square moves in these steps, so walking does not make the points again every frame.
 const SPAWN_REGION_STEP = 500;
-// The layer's points are made a tile at a time (on the page each costs tree-room checks, about a
-// second a km²), this many milliseconds of them a frame, and drawn as they come at most this often.
-const SPAWN_FRAME_BUDGET_MS = 24;
-const SPAWN_REDRAW_MS = 250;
+// The layer's points are made in small steps, this many milliseconds of them a frame, and drawn as
+// they come at most this often. A step is one 40 m tile's points (spawnLayer.ts SPAWN_TILE): a point
+// or so, and the collision chunks its room checks build (about 6-10 ms a chunk headless, more on the
+// page). A step is not cut short, so a frame runs over the budget by at most one step; the panel shows
+// the steps' mean and worst as measured on the page.
+const SPAWN_FRAME_BUDGET_MS = 12;
+const SPAWN_REDRAW_MS = 300;
 
 /** The creature layer of one region, filling in: its tiles nearest the player first, how many are
  *  done, the marks and land so far, and the drawn element (null when it must be built again). */
@@ -32,6 +38,8 @@ interface CreatureLayer {
   clipped: boolean;
   tiles: SpawnRegion[];
   done: number;
+  /** Each step's milliseconds, for the panel: how many, their sum, the longest. */
+  steps: { n: number; ms: number; worst: number; started: number };
   marks: Map<string, SpawnMark>;
   land: LandShare;
   playerLevel: number | null;
@@ -516,7 +524,11 @@ export function createDebugMap(
     const { region, clipped } = spawnRegion({ x: v.centerX, z: v.centerZ, half: v.halfSize }, { x: step(markerX), z: step(markerZ) });
     const key = `${region.x.toFixed(0)},${region.z.toFixed(0)},${region.half.toFixed(0)}`;
     if (creatures?.key === key) return creatures;
-    creatures = { key, region, clipped, tiles: regionTiles(region, { x: markerX, z: markerZ }), done: 0, marks: new Map(), land: new Map(), playerLevel: null, element: null, elementView: "", drawnAt: -1 };
+    creatures = {
+      key, region, clipped, tiles: regionTiles(region, { x: markerX, z: markerZ }), done: 0,
+      steps: { n: 0, ms: 0, worst: 0, started: performance.now() },
+      marks: new Map(), land: new Map(), playerLevel: null, element: null, elementView: "", drawnAt: -1,
+    };
     // On the next frame, not here: this runs inside drawOverlays, which the pump calls again.
     schedulePump(creatures);
     return creatures;
@@ -533,11 +545,16 @@ export function createDebugMap(
       return { land: s.isLand && s.height > SEA_LEVEL && s.lakeFactor <= 0.05, zone: s.primaryAreaId };
     };
     while (layer.done < layer.tiles.length && performance.now() - start < SPAWN_FRAME_BUDGET_MS) {
+      const s0 = performance.now();
       const tile = layer.tiles[layer.done++];
-      const { marks, playerLevel } = spawnSource(tile);
+      const { marks, playerLevel } = spawnSource.points(tile);
       for (const m of marks) layer.marks.set(m.key, m);
       addLand(layer.land, landOf(tile, landAt));
       layer.playerLevel = playerLevel;
+      const ms = performance.now() - s0;
+      layer.steps.n++;
+      layer.steps.ms += ms;
+      layer.steps.worst = Math.max(layer.steps.worst, ms);
     }
     const finished = layer.done >= layer.tiles.length;
     if (finished || performance.now() - layer.drawnAt > SPAWN_REDRAW_MS) {
@@ -563,7 +580,11 @@ export function createDebugMap(
     const { clipped, region } = layer;
     const f = (n: number) => (n >= 10 ? n.toFixed(0) : n.toFixed(1));
     const where = clipped ? `the ${(region.half * 2) / 1000} km square round you (outlined; zoom to a zone for its own)` : "the view";
-    const progress = layer.done < layer.tiles.length ? ` <span style="color:#f0c979">(working them out: ${Math.round((100 * layer.done) / layer.tiles.length)}%, nearest you first)</span>` : "";
+    const st = layer.steps;
+    const timing = `${st.n} steps, ${f(st.ms / Math.max(1, st.n))} ms mean, ${f(st.worst)} ms worst, ${f((performance.now() - st.started) / 1000)} s`;
+    const progress = layer.done < layer.tiles.length
+      ? ` <span style="color:#f0c979">(working them out: ${Math.round((100 * layer.done) / layer.tiles.length)}%, nearest you first; ${timing})</span>`
+      : ` <span style="color:#888">(made in ${timing})</span>`;
     const swatches = s.species
       .map((x) => `<span style="white-space:nowrap;margin-right:10px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.colour};border:1px solid #000;vertical-align:-1px"></span> ${x.species} ${x.creatures}</span>`)
       .join("");
