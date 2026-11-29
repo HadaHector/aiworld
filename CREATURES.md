@@ -165,6 +165,10 @@ world needs no list of them and a 50 km world costs nothing until someone walks 
   kept only where a body can walk 24 m off over the ground - the collision grid's points flooded from
   it, a step taken where it rises or falls at most 45 degrees (under the motor's 52), over dry land -
   so never on a ledge in a cliff or in a hollow walled in.
+- **All the land**: no bound but the land's own. Until 2026-11-29 a point past half the world's
+  extent was dropped, but the extent is not where the land ends: in the owner's vale (seed
+  3221015329) a fifth of the land lay past it - its northern headland and western lobe, which held
+  no creature at all (7% of the land at seed 1338).
 - **Room for a body** (`src/sim/trunks.ts`): every spot a creature is put down at - the point, each
   member's, a respawn, a wander goal - keeps a body's radius and some clear of every tree and building.
   A tree is rings round its foot: how high its collision pieces stand at each distance, all the way

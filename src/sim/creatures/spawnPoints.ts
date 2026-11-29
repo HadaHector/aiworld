@@ -90,7 +90,6 @@ export function createSpawnPointField(
   const { config } = rules;
   const spacing = config.spacing;
   const cache = new Map<string, SpawnPoint | null>();
-  const half = world.worldExtent / 2;
 
   function slope(x: number, z: number, h: number): number {
     const d = 2;
@@ -101,7 +100,8 @@ export function createSpawnPointField(
 
   /** Whether (x, z) is wild, dry, walkable ground - trees and walls aside. */
   function ground(x: number, z: number): boolean {
-    if (Math.abs(x) > half || Math.abs(z) > half) return false;
+    // (No bound but the land's own: the world's extent is not where its land ends - a fifth of one
+    // vale's land lay past it, a headland and a lobe with no creature on them, 2026-11-29.)
     const s = world.sampleTerrain(x, z);
     if (!s.isLand || s.height < SEA_LEVEL + SHORE_HEIGHT || s.lakeFactor > 0.05) return false;
     if (s.riverGap < RIVER_CLEARANCE || s.roadGap < ROAD_CLEARANCE) return false;
