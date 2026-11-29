@@ -1,0 +1,7231 @@
+1. utca
+16. sor
+17. sor
+18. sor
+19. sor
+2. utca
+20. sor
+21. sor
+23. sor
+24. sor
+25. sor
+26. sor
+27. sor
+28. sor
+29. sor
+3. utca
+4. utca
+48-asok útja
+5. utca
+500. utca
+501. utca
+502. sor
+503. utca
+504. utca
+505. utca
+506. utca
+507. utca
+508. utca
+509. utca
+510. utca
+511. utca
+512. utca
+513. utca
+514. utca
+515. utca
+516. utca
+517. utca
+518. utca
+519. utca
+520. utca
+521. utca
+522. utca
+523. utca
+524. utca
+525. tér
+526. sor
+527. utca
+528. utca
+529. utca
+530. utca
+531. utca
+532. utca
+533. utca
+534. utca
+535. utca
+536. utca
+537. utca
+538. utca
+539. utca
+540. utca
+541. utca
+542. utca
+543. utca
+544. utca
+545. utca
+563. utca
+567. utca
+56-osok útja
+575. utca
+A magyarság útja
+A szentháromság útja
+Aba utca
+Abádi tér
+Abádi utca
+Abaliget utca
+Abaújvár utca
+Abavár utca
+Ábel Jenő utca
+Abigél utca
+Abonyfalva utca
+Abonyi utca
+Abos lépcső
+Abos utca
+Ábra utca
+Ábrahám Géza köz
+Ábrahám Géza utca
+Ábránd utca
+Ábrányi Emil utca
+Abroncs utca
+Abrudbánya utca
+Acélcső utca
+Acélmű utca
+Áchim András utca
+Acsa utca
+Acsády Ignác utca
+Ada utca
+Adács utca
+Ádám utca
+Ádámföldi utca
+Adonis utca
+Adony utca
+Adorján köz
+Adorján út
+Adorján utca
+Adria sétány
+Adria utca
+Ady Endre tér
+Ady Endre út
+Ady Endre utca
+Ady lépcső
+Aelia Sabina köz
+Áfonya utca
+Áfonyás utca
+Ág utca
+Aga köz
+Aga utca
+Ágacska köz
+Agancs út
+Agár utca
+Agárdi út
+Ágas utca
+Aggteleki utca
+Ágnes köz
+Ágnes út
+Ágoston Péter utca
+Ágoston utca
+Ágota utca
+Agyag utca
+Agyagbánya utca
+Agyagdombi dűlő
+Agyagfalva utca
+Agyagfejtő utca
+Agyaghegyi dűlő
+Agyaghegyi köz
+Agyagos utca
+Ágyás utca
+Ajak utca
+Ajándék utca
+Ajka utca
+Ajnácskő utca
+Ajtony utca
+Ajtósi Dürer sor
+Ajtósi utca
+Akác köz
+Akácfa dűlő
+Akácfa utca
+Akácillat utca
+Akácos köz
+Akácos sétány
+Akácos út
+Akácos utca
+Akácvirág köz
+Akácvirág utca
+Akadály utca
+Akadémia utca
+Akadémikusok útja
+Akna utca
+Aknász utca
+Akó utca
+Ákos mester utca
+Ákos utca
+Akvamarin utca
+Alabástrom utca
+Alacskai út
+Aladár utca
+Alag utca
+Alagi tér
+Alagút utca
+Alapkő utca
+Albán utca
+Albert Camus utca
+Albert Flórián út
+Albert Gyula utca
+Albert utca
+Albertfalva utca
+Albertirsai köz
+Albertirsai út
+Album köz
+Album utca
+Áldás utca
+Aldebrő utca
+Áldomás utca
+Alföldi utca
+Algír utca
+Algyógyi utca
+Ali utca
+Alig köz
+Alig utca
+Alíz utca
+Alkér köz
+Alkér utca
+Alkony út
+Alkonyat utca
+Alkotás utca
+Alkotmány utca
+Állás utca
+Állatkerti körút
+Állomás köz
+Állomás tér
+Állomás utca
+Állvány utca
+Alma utca
+Almádi utca
+Almafa köz
+Almafa utca
+Almakerék utca
+Almás utca
+Almásháza utca
+Almási Balogh Loránd utca
+Almáskert utca
+Almássy tér
+Almássy utca
+Almavirág tér
+Álmos köz
+Álmos utca
+Álmos vezér köz
+Álmos vezér utca
+Álmos vezér útja
+Álom utca
+Alpár köz
+Alpár utca
+Alsó Sas utca
+Alsó Svábhegyi út
+Alsó Törökvész út
+Alsó utca
+Alsó Völgy utca
+Alsó Zöldmáli út
+Alsóapsa utca
+Alsódabas köz
+Alsódabas utca
+Alsóhatár utca
+Alsóhegy lépcső
+Alsóhegy utca
+Alsókert utca
+Alsókörtvélyes utca
+Alsókubin utca
+Alsómalom utca
+Alsóőr utca
+Alsópetény utca
+Alsóteleki utca
+Alumínium-Hengermű utca
+Alvinc utca
+Alvinci út
+Alvó utca
+Ambrózia utca
+Ambrus utca
+Ambrus Zoltán utca
+Amerikai út
+Ametiszt utca
+Amfiteátrum utca
+Ámor utca
+Ananász utca
+Andalgó utca
+Andezit utca
+Andocs tér
+Andocs utca
+Andor köz
+Andor utca
+András utca
+Andrásfa utca
+Andráshida utca
+Andrássy út
+Andreánszky Gábor sétány
+Ángel Sanz Briz út
+Angeli utca
+Angol utca
+Angolna utca
+Angyal sétány
+Angyal utca
+Angyalföldi út
+Angyalfű köz
+Angyalka utca
+Anikó utca
+Anilin utca
+Ánizs utca
+Anjou lépcső
+Ankara utca
+Anker köz
+Anna utca
+Anód utca
+Anonymus utca
+Antal lépcső
+Antal utca
+Antalfa utca
+Antónia köz
+Antónia lépcső
+Antónia utca
+Anyácska utca
+Ányos utca
+Apáca utca
+Apáczai Csere János utca
+Apahida utca
+Apály utca
+Apát utca
+Apáthy István utca
+Apátkút utca
+Apolló utca
+Apor Péter utca
+Apor Vilmos tér
+Aporháza utca
+Apostol utca
+Apostolhegy dűlő
+Apponyi utca
+Apró köz
+Apró utca
+Apród utca
+Ár utca
+Arad utca
+Aradi utca
+Aradi vértanúk útja
+Áram utca
+Aranka utca
+Arany Dániel tér
+Arany János út
+Arany János utca
+Arany utca
+Aranyalma utca
+Aranybulla utca
+Aranycsillag utca
+Aranyeső utca
+Aranyfa utca
+Aranyfácán utca
+Aranyforint utca
+Aranyfürt utca
+Aranyhal utca
+Aranyhegy utca
+Aranyhegyi lejtő
+Aranyhegyi út
+Aranyhegyi utca
+Aranykalász utca
+Aranykéz utca
+Aranykoszorú köz
+Aranykút utca
+Aranylúd utca
+Aranyos utca
+Aranypatak utca
+Aranytallér utca
+Aranyvessző utca
+Aranyvirág sétány
+Aranyvölgy utca
+Arasz utca
+Arató Emil tér
+Arató köz
+Arató utca
+Árbóc utca
+Árendás köz
+Argentína tér
+Árkádos utca
+Árkász utca
+Árkay Aladár sétány
+Árkay Bertalan sétány
+Árkos utca
+Ármány utca
+Árnika utca
+Árnyas sétány
+Árnyas út
+Árnyas utca
+Árok utca
+Árokhát út
+Ároktő utca
+Áron utca
+Árpa utca
+Árpád fejedelem utca
+Árpád fejedelem útja
+Árpád út
+Árpád utca
+Árpádföldi tér
+Árpádföldi út
+Árpád-házi Szent Erzsébet tér
+Ártér utca
+Artúr utca
+Áruház köz
+Árva utca
+Árvácska utca
+Árvai utca
+Árvalányhaj utca
+Árvavár utca
+Árvíz utca
+Asbóth utca
+Aschner Lipót tér
+Ásó utca
+Ásólúd utca
+Ásvány utca
+Aszály utca
+Aszódi utca
+Ászok utca
+Ászokhordó utca
+Aszparágusz utca
+Asztalos Sándor út
+Asztalos Sándor utca
+Asztalos utca
+Asztalosipar utca
+Asztana út
+Aszú köz
+Aszú utca
+Athéni utca
+Átjáró utca
+Atlasz utca
+Atléta utca
+Átlós utca
+Attila köz
+Attila út
+Attila utca
+Audi köz
+Aulich Lajos utca
+Aulich utca
+Aurél utca
+Auróra utca
+Avar utca
+Avarszállás utca
+Avas utca
+Avedik utca
+Baba tér
+Baba utca
+Babarózsa köz
+Babér köz
+Babér utca
+Babérfűz utca
+Babits Mihály köz
+Babits Mihály sétány
+Babits Mihály utca
+Bábos utca
+Bács utca
+Bácsalmás utca
+Bácska tér
+Bácska utca
+Bácskai utca
+Bacsó Béla utca
+Badacsony utca
+Badacsonyi út
+Badacsonyi utca
+Bádogos utca
+Bagamér utca
+Bagaria utca
+Bagoly utca
+Bagolyvár köz
+Bagolyvár utca
+Bajáki Elemér utca
+Bajcs utca
+Bajcsy-Zsilimstky út
+Bajcsy-Zsilinszky köz
+Bajcsy-Zsilinszky út
+Bajcsy-Zsilinszky utca
+Bajmóci utca
+Bajnok utca
+Bajor utca
+Bajtai István utca
+Bajtárs köz
+Bajtárs utca
+Bajvívó utca
+Bajza József utca
+Bajza köz
+Bajza utca
+Baka utca
+Bakancsos utca
+Bakator utca
+Bakáts tér
+Bakáts utca
+Bakfark Bálint utca
+Bakfű utca
+Bakony utca
+Bakonybánk utca
+Bakonyi út
+Baksay Sándor utca
+Bakter utca
+Balassa Bálint utca
+Balassa köz
+Balassa utca
+Balassagyarmat utca
+Balassi Bálint utca
+Balaton utca
+Balatoni út
+Balázs Béla utca
+Balázs utca
+Bali Sándor utca
+Balin utca
+Bálint György utca
+Balkán köz
+Balkán utca
+Ballada utca
+Ballagi Mór utca
+Balló Mátyás utca
+Balogh Ádám köz
+Balogh Ádám utca
+Balogh Géza utca
+Balogh Tihamér utca
+Balogvár utca
+Balta köz
+Balta utca
+Bálvány utca
+Bálványos utca
+Balzac utca
+Balzsam utca
+Bán utca
+Bánat út
+Bánát utca
+Bánfa utca
+Bánffyhunyad utca
+Bánhida utca
+Bánk bán utca
+Bank utca
+Bánk utca
+Banka utca
+Bánki Donát utca
+Bankó utca
+Bánkút utca
+Bánréve utca
+Bánya köz
+Bánya utca
+Bányai Elemér utca
+Bányai Júlia utca
+Bányalég utca
+Bányász utca
+Bányató utca
+Barabás Mária utca
+Barabás utca
+Barack utca
+Barackfa utca
+Barackmag utca
+Barackos köz
+Barackos út
+Barackvirág utca
+Baracska utca
+Baradla köz
+Baradla utca
+Bárány utca
+Baranyai tér
+Baranyai utca
+Barát utca
+Barátcinege utca
+Barátka utca
+Barátok köz
+Barátpatak utca
+Barátság utca
+Barázda köz
+Barázda utca
+Barbara utca
+Barcika tér
+Bárczi Géza utca
+Bárczy István tér
+Bárczy István utca
+Barcs tér
+Barcsay utca
+Bárd utca
+Bárdos Artúr utca
+Barka utca
+Bárka utca
+Barkács út
+Barkács utca
+Barkó utca
+Barlang utca
+Barlangkapu utca
+Barnabás utca
+Báróczy utca
+Baross Gábor utca
+Baross tér
+Baross utca
+Barót köz
+Barsi utca
+Bársony István utca
+Bársonyka utca
+Bársonyos utca
+Bársonyvirág utca
+Barta Lajos utca
+Bártfa utca
+Bártfai utca
+Bartha utca
+Bartl János utca
+Bartók Béla út
+Bartók Béla utca
+Bartók Lajos utca
+Bartoniek Géza lépcső
+Bartushegy utca
+Basa utca
+Bástya utca
+Batár utca
+Báthory utca
+Bátony utca
+Bátor utca
+Bátori László utca
+Bátorkeszi utca
+Batsányi János út
+Batsányi utca
+Battai lépcső
+Battai út
+Batthyány Ilona utca
+Batthyány Lajos tér
+Batthyány Lajos utca
+Batthyány tér
+Batthyány utca
+Battonya köz
+Battonya utca
+Batyu utca
+Bauer Sándor utca
+Bazalt utca
+Bazin utca
+Bazsalikom utca
+Bazsarózsa utca
+Beatrix utca
+Bebek utca
+Bebo Károly utca
+Beck Ö. Fülöp utca
+Beckó utca
+Becő utca
+Bécsi kapu tér
+Bécsi út
+Bécsi út / Vörösvári út
+Bécsi utca
+Becske utca
+Bedő utca
+Beethoven utca
+Bég utca
+Béga utca
+Begónia utca
+Békahát utca
+Békás-szoros utca
+Béke dűlő
+Béke tér
+Béke utca
+Bekecs utca
+Békéscsaba utca
+Békéshalom utca
+Békési utca
+Békéssy Sándor utca
+Békésy György tér
+Bél Mátyás utca
+Béla király út
+Béla utca
+Bélatelepi út
+Bélavár utca
+Beléndek utca
+Belényes utca
+Beller Imre utca
+Belső köz
+Bem apó utca
+Bem József tér
+Bem József utca
+Bem tábornok utca
+Bem utca
+Bence utca
+Bencés utca
+Benczúr köz
+Benczúr utca
+Benedek Elek utca
+Benedek utca
+Benedekfalva utca
+Benedikt Ottó utca
+Beniczky Tamás utca
+Benjámin utca
+Benkő István utca
+Benkő utca
+Benő utca
+Bentonit utca
+Bény utca
+Benyovszky Móric utca
+Beöthy utca
+Bérc utca
+Bérclejtő utca
+Bérctető utca
+Bercsényi Miklós utca
+Bercsényi utca
+Berda József utca
+Bereck utca
+Beregszász köz
+Beregszász sétány
+Beregszász tér
+Beregszász út
+Beregszász utca
+Beregszászi utca
+Berek utca
+Beremend utca
+Berend utca
+Berényi utca
+Berettyó utca
+Berkenye sétány
+Berkenye utca
+Bérkocsi utca
+Bérkocsis utca
+Berky Lili utca
+Berlini utca
+Bernát utca
+Berni utca
+Bertalan Lajos utca
+Bertóti utca
+Berzenczey utca
+Berzeviczy Gergely utca
+Berzsenyi Dániel tér
+Berzsenyi Dániel utca
+Berzsenyi utca
+Besence utca
+Besenyő Bekő utca
+Besenyszög utca
+Besnyői utca
+Bessenyei György utca
+Bessenyei utca
+Beszterce utca
+Besztercebánya utca
+Besztercebányai utca
+Besztercei utca
+Bethesda utca
+Bethlen Gábor tér
+Bethlen Gábor utca
+Bethlen utca
+Betű utca
+Bevásárló utca
+Bezdán utca
+Bezerédi utca
+Bezerédj köz
+Bezerédj Pál utca
+Bezerédj utca
+Bezsilla Nándor utca
+Bianka utca
+Bíbic köz
+Bíbic utca
+Biblia utca
+Bíbor utca
+Bicskei utca
+Bihar utca
+Bihari János utca
+Bihari utca
+Bikarét utca
+Bikszádi utca
+Billegető utca
+Billentyű utca
+Bimbó köz
+Bimbó út
+Bimbó utca
+Bíró Lajos utca
+Bíró László József körút
+Bíró Mihály utca
+Bíró utca
+Birs utca
+Birsalma utca
+Birtok utca
+Bivalyos utca
+Biztató út
+Blaha Lujza út
+Blaha Lujza utca
+Blanka köz
+Bláthy Ottó utca
+Bóbita utca
+Bóbitás út
+Bocskai István utca
+Bocskai út
+Bocskai utca
+Bocskaikert utca
+Bod Péter lejtő
+Bod Péter utca
+Bodajk utca
+Bodnár utca
+Bódog utca
+Bodola Lajos utca
+Bodony utca
+Bodonyi utca
+Bodor utca
+Bodorka utca
+Bodrog utca
+Bódva utca
+Bodza utca
+Bodzás utca
+Bodzavirág utca
+Bogáncs utca
+Bogáncsvirág utca
+Bogár lépcső
+Bogár utca
+Bogdánfy utca
+Bogdáni út
+Boglár utca
+Boglárka utca
+Boglya utca
+Bognár utca
+Bogrács utca
+Bogyó utca
+Bója utca
+Bojt utca
+Bojtár utca
+Bojtocska utca
+Bojtorján utca
+Bojtos utca
+Bokány köz
+Bókay Árpád utca
+Bókay János utca
+Bokor utca
+Bokréta utca
+Bokros utca
+Boldizsár utca
+Boldog Meszlényi Zoltán tér
+Boldog XI. Ince pápa utca
+Boldogasszonyfa utca
+Bolgár utca
+Bolgárföld dűlő
+Bolgárkerék utca
+Bolgárkert dűlő
+Bolgárkertész utca
+Bolla Árpád köz
+Bolyai Farkas utca
+Bolyai János köz
+Bolyai János utca
+Bolyai utca
+Bolygó utca
+Bonc utca
+Bóné András utca
+Bonyhádi út
+Bor utca
+Boráros tér
+Borbála lépcső
+Borbás Vince sétány
+Borbély utca
+Borbolya utca
+Borda utca
+Bordézsma utca
+Borics Pál utca
+Boris utca
+Borkő utca
+Bornemissza tér
+Bornemissza utca
+Boróka utca
+Borókás utca
+Borona utca
+Boronás utca
+Boros Ádám sétány
+Boros Mátyás utca
+Boros út
+Borostyán utca
+Boroszlán utca
+Borotvás utca
+Bors utca
+Borsa utca
+Borsfa utca
+Borsika utca
+Borsikafű utca
+Borsmenta utca
+Borsó utca
+Borszék köz
+Borszéki utca
+Borszőlő utca
+Borvíz utca
+Borz út
+Borz utca
+Borzavár utca
+Bosnyák köz
+Bosnyák tér
+Bosnyák utca
+Botfalu köz
+Botfalu utca
+Botond utca
+Botond vezér utca
+Bottyán utca
+Bozókvár utca
+Bozót utca
+Bozótos köz
+Bozsik József sétány
+Bögöte utca
+Bögre utca
+Bökényföldi út
+Bököny utca
+Bölcske utca
+Bölcső utca
+Bölcsőde utca
+Bölény utca
+Bölön utca
+Bölöni György utca
+Bördöce utca
+Bőrfestő utca
+Bőröndös utca
+Börzönce utca
+Börzsöny utca
+Börzsönyi utca
+Bőség utca
+Bőszénfa utca
+Böszörményi út
+Branyiszkó út
+Brassai Sámuel utca
+Brassó köz
+Brassó út
+Brassó utca
+Brassói utca
+Breznó köz
+Breznó lépcső
+Breznó utca
+Brigád utca
+Bródy Imre utca
+Bródy Sándor utca
+Bronz utca
+Bronzöntő utca
+Brunnthal lépcső
+Brüll Alfréd utca
+Brüsszeli utca
+Búbosbanka utca
+Bucka utca
+Bucó utca
+Bud János utca
+Buda vezér utca
+Budafoki út
+Budafoki út / Karinthy Frigyes út
+Budai Nagy Antal utca
+Budajenő utca
+Budakalász utca
+Budakeszi út
+Budaörsi út
+Buda-part tér
+Budapesti út
+Budatétényi utca
+Buday László utca
+Budenz út
+Bugac tér
+Bugát utca
+Buják utca
+Bujákhida utca
+Bujdosó köz
+Bukarest utca
+Bulcsú utca
+Bulcsú vezér utca
+Bulyovszky utca
+Burgundi utca
+Busa utca
+Buszforduló utca
+Búvár Kund tér
+Búvár utca
+Búza utca
+Búzafű köz
+Búzakalász utca
+Búzakéve utca
+Búzavirág utca
+Buziási utca
+Buzogány utca
+Bükk utca
+Bükkfa utca
+Bükköny utca
+Bükkös út
+Bürök utca
+Campona utca
+Cankó tér
+Caprera tér
+Caprera utca
+Cecília utca
+Cédrus utca
+Ceglédi út
+Cékla utca
+Célgép utca
+Céltábla utca
+Cement utca
+Cenk utca
+Cenkhegy utca
+Centenárium sétány
+Cházár András utca
+Chinoin utca
+Churchill sétány
+Cibakháza utca
+Cica utca
+Cickafark utca
+Cifra utca
+Ciklámen utca
+Cikória utca
+Cimbalom köz
+Cimbalom utca
+Cimbora utca
+Címer utca
+Cincér utca
+Cinege út
+Cinege utca
+Cinka Panna utca
+Cinke utca
+Cinkotai út
+Cinkotakert utca
+Ciprus utca
+Cirbolya utca
+Cirmos sétány
+Cirmos utca
+Cirok utca
+Citadella lejtő
+Citadella sétány
+Citadella út
+Citera utca
+Citroën utca
+Citrom utca
+Citromfű utca
+Citronella utca
+Clark Ádám tér
+Columbus utca
+Compó utca
+Concordia köz
+Corvin körút
+Corvin köz
+Corvin sétány
+Corvin tér
+Corvin út
+Corvin utca
+Cövek utca
+Cukor utca
+Cukornád köz
+Cukornád utca
+Cukrász utca
+Curia utca
+Czakó utca
+Czeglédi Mihály utca
+Czetz János köz
+Czetz János utca
+Cziffra György utca
+Czimra Gyula utca
+Cziráki utca
+Czobor utca
+Czuczor Gergely utca
+Czuczor utca
+Csaba köz
+Csaba utca
+Csabagyöngye köz
+Csabagyöngye utca
+Csabai út
+Csabamező utca
+Csajág utca
+Csákány utca
+Csákberény utca
+Csáklya utca
+Csákó köz
+Csákó utca
+Csáktornya köz
+Csáktornya utca
+Család utca
+Csalán köz
+Csalán út
+Csalit utca
+Csalitos köz
+Csalitos út
+Csallóköz út
+Csallóköz utca
+Csallóközi utca
+Csalma utca
+Csalogány utca
+Csanády utca
+Csángó utca
+Csantavér köz
+Csantavér utca
+Csányi László utca
+Csányi utca
+Csap utca
+Csapágy utca
+Csapat köz
+Csapláros utca
+Csapó utca
+Csárda utca
+Csárdás köz
+Csarnok tér
+Csarnóta utca
+Császárfa utca
+Csata utca
+Csatár utca
+Csatárka köz
+Csatárka út
+Csáth Géza utca
+Csatlós utca
+Csató utca
+Csavargyár utca
+Cseh Mihály utca
+Csejtei köz
+Csejtei utca
+Csékút utca
+Csele utca
+Csemegi utca
+Csemete utca
+Csemetekert utca
+Csend utca
+Csendes utca
+Csendítő utca
+Csenge utca
+Csenger utca
+Csengery utca
+Csengés utca
+Csengettyű utca
+Csengő utca
+Csengőbojt utca
+Csengőd utca
+Csenkesz utca
+Csépa utca
+Csepeli Mátyás utca
+Csepeli út
+Cséplő út
+Cséplőkert utca
+Csepp utca
+Cseppkő köz
+Cseppkő utca
+Csepreghy utca
+Cser utca
+Csér utca
+Cserba Elemér út
+Cserebogár utca
+Cserei köz
+Cserei utca
+Cserép utca
+Cserepes köz
+Cserepes utca
+Cseresznye köz
+Cseresznye utca
+Cseresznyefa utca
+Cseresznyés út
+Cseresznyevirág köz
+Cseresznyevirág utca
+Cserfa utca
+Cserge utca
+Cserhalom utca
+Cserhát utca
+Cserháti utca
+Cserhida utca
+Cserje utca
+Cserjés utca
+Cserkesz utca
+Cserkút utca
+Csermák Antal utca
+Csermely Károly utca
+Csermely köz
+Csermely lépcső
+Csermely út
+Csernyus utca
+Cserszömörce utca
+Csertő utca
+Cséry Lajos utca
+Cserző utca
+Csésze utca
+Csete Balázs utca
+Csetneki utca
+Csévéző utca
+Csévi köz
+Csévi utca
+Csibor utca
+Csibuk utca
+Csicsörke utca
+Csiga út
+Csík István utca
+Csík utca
+Csiki-hegyek utca
+Csikó sétány
+Csikós utca
+Csikóvár utca
+Csíksomlyó utca
+Csíkszentiván utca
+Csíkszentmihály tér
+Csíkszereda utca
+Csíky utca
+Csilla utca
+Csillag Illés lépcső
+Csillag utca
+Csillagánizs utca
+Csillagfürt utca
+Csillaghegyi út
+Csillagmotor köz
+Csillagos köz
+Csillagösvény utca
+Csillagőszirózsa utca
+Csillagszem utca
+Csillagvirág utca
+Csillagvizsgáló út
+Csillagvölgyi út
+Csillám utca
+Csille tér
+Csille utca
+Csillebérc utca
+Csinszka utca
+Csiperke utca
+Csipke út
+Csipkebogyó utca
+Csipkerózsa utca
+Csipkés köz
+Csitári utca
+Csíz utca
+Csizma utca
+Csizmadia utca
+Csobaj utca
+Csobánc utca
+Csobánka tér
+Csobogó utca
+Csobogós utca
+Csobolyó lépcső
+Csodaszarvas utca
+Csóka utca
+Csókakő utca
+Csókás utca
+Csokonai utca
+Csokor utca
+Csolt utca
+Csoma utca
+Csomád utca
+Csomafalva utca
+Csomakőrös utca
+Csombárd utca
+Csombor utca
+Csónak utca
+Csónakház utca
+Csónakos dűlő
+Csongor utca
+Csongrád utca
+Csonka utca
+Csont utca
+Csonttollú utca
+Csontváry Kosztka Tivadar utca
+Csopaki utca
+Csoport utca
+Csorba utca
+Csorbai utca
+Csorbatói utca
+Csordakút út
+Csordás utca
+Csorna utca
+Csorvás utca
+Csóványos utca
+Csőgyár utca
+Csőhegesztő utca
+Csömödér utca
+Csömöri út
+Csöngő utca
+Csöpp utca
+Csörgőfa utca
+Csörlő köz
+Csörlő utca
+Csörötnek utca
+Csörsz utca
+Csörszárok utca
+Csősz köz
+Csőszerelő utca
+Csőszkunyhó utca
+Csősztorony utca
+Csővár utca
+Csöves utca
+Csővonó utca
+Csúcs utca
+Csúcshegyi út
+Csucsor utca
+Csuka utca
+Csukló utca
+Csupor utca
+Csurgó utca
+Csurgói út
+Csúszda tér
+Csuszka utca
+Csút utca
+Csutora utca
+Csücsök utca
+Csűr utca
+Dabas utca
+Dagály utca
+Dagálysétány utca
+Dal utca
+Dalai láma út
+Dalárda utca
+Dália utca
+Dalkör utca
+Dallam utca
+Dallamos utca
+Dalma út
+Dalmady Győző utca
+Dalnok utca
+Dalnoki Jenő utca
+Dalos utca
+Dalszínház utca
+Damjanich János út
+Damjanich János utca
+Damjanich utca
+Dámvad utca
+Dandár köz
+Dandár utca
+Dániel köz
+Dániel út
+Dankasirály utca
+Dankó Pista utca
+Dankó utca
+Danubius utca
+Dara utca
+Darányi Ignác utca
+Darázs utca
+Dárda utca
+Darnó utca
+Daróczi út
+Daru út
+Daru utca
+Darus utca
+Datolya utca
+Dávid Ferenc utca
+Dayka Gábor utca
+Dayka tér
+Deák Ferenc tér
+Deák Ferenc utca
+Deák Ferenc utca / Rózsa utca
+Deák tér
+Deák utca
+Deáki utca
+Debercsény utca
+Debrecen utca
+Debrő utca
+Décsi József utca
+Dédes köz
+Dedics Ferenc utca
+Deés utca
+Degen Árpád sétány
+Dékán utca
+Dél utca
+Délceg utca
+Delej utca
+Delelő utca
+Delfin utca
+Déli köz
+Déli út
+Déli utca
+Délibáb utca
+Déli-bekötő út
+Délitemető utca
+Delta utca
+Dembinszky utca
+Demeter utca
+Demjén István utca
+Demjén utca
+Dénár utca
+Dénes utca
+Denevér köz
+Denevér út
+Denevér utca
+Dér utca
+Derce köz
+Derecskei utca
+Dereglye utca
+Derék utca
+Derengő utca
+Deres utca
+Déri Miksa utca
+Derkovits Gyula köz
+Derkovits Gyula utca
+Derkovits tér
+Derkovits utca
+Derschner köz
+Derű utca
+Derült utca
+Déryné köz
+Derzsi utca
+Dés utca
+Désháza utca
+Dési Huber utca
+Dessewffy Arisztid utca
+Dessewffy utca
+Detre László utca
+Detrekő utca
+Dettai utca
+Déva utca
+Dévai Bíró Mátyás tér
+Dévai utca
+Dévaványa utca
+Devecseri utca
+Dévény utca
+Dévényi utca
+Dézsa utca
+Dézsma köz
+Dézsma utca
+Dézsmaház utca
+Dezső utca
+Dezsőfia utca
+Diadal utca
+Diák utca
+Diana köz
+Diana utca
+Diebold Hermann út
+Dietzl lépcső
+Dinamó utca
+Dinnye utca
+Dinnyehegyi köz
+Dinnyehegyi út
+Dinnyés utca
+Dió utca
+Diófa lejtő
+Diófa utca
+Diós utca
+Diós-árok köz
+Diósdi utca
+Diósgyőri utca
+Dióskál utca
+Diósy Lajos utca
+Diószegi Sámuel utca
+Diószegi út
+Diótörő út
+Diótörő utca
+Dísz tér
+Díszfű utca
+Ditró utca
+Ditrói Mór utca
+Dob utca
+Doba utca
+Doberdó út
+Dobó Katica utca
+Dobó utca
+Dobogó út
+Dobogókő utca
+Dobos István utca
+Dobos utca
+Doboz utca
+Dobozi utca
+Dobsina utca
+Dobsinai utca
+Dóczy József utca
+Dohány utca
+Dohnányi Ernő utca
+Dokk utca
+Dolgos utca
+Dolgozó út
+Dolmány utca
+Dologház utca
+Dolomit utca
+Domaháza utca
+Domaszék köz
+Domaszék utca
+Domb utca
+Dombhát utca
+Domboldal utca
+Domború utca
+Dombos utca
+Dombóvári út
+Dombóvári utca
+Dombtető utca
+Domján Edit utca
+Domokos János sétány
+Domonkos utca
+Domoszló köz
+Domoszló lejtő
+Domoszló útja
+Donát utca
+Donáti köz
+Donáti lépcső
+Donáti utca
+Donga utca
+Dongó utca
+Donszky Árpád utca
+Dóra tér
+Dormánd utca
+Dorogi utca
+Doromb utca
+Dorottya utca
+Dorozsma köz
+Dorozsmai utca
+Dósa utca
+Dózsa György tér
+Dózsa György út
+Dózsa György utca
+Döbrentei tér
+Döbrentei utca
+Döbrőce utca
+Dömsödi utca
+Döntő utca
+Dr. Csapody István út
+Dr. Gergely Rezső lejtő
+Dr. Góth Endre út
+Dr. Hajdu Imre tér
+Dr. Horváth Mihály út
+Dr. Hudovernig Károly út
+Dr. Jantsek Gyula út
+Dr. Kálló Antal út
+Dr. Kasper Károly út
+Dr. Kluge Endre út
+Dr. Koncz János tér
+Dr. Kováts Ferenc út
+Dr. Köves János sétány
+Dr. Lénárt Gyula út
+Dr. Ludvik Endre tér
+Dr. Makó László utca
+Dr. Manninger Vilmos sétány
+Dr. Nebenführer László lejtő
+Dr. Noszkay Aurél sétány
+Dr. Papp Elemér utca
+Dr. Sassy Dobray Gábor út
+Dr. Schultheisz Frigyes sétány
+Dr. Szám István tér
+Dr. Takó József út
+Dr. Zsámboki Pál tér
+Drágfy köz
+Dráva utca
+Drávacsehi utca
+Drávafok utca
+Drégely köz
+Drégely utca
+Drégelypalánk utca
+Drégelyvár utca
+Dreher Antal út
+Drótos utca
+Dugonics utca
+Dukát utca
+Duna fasor
+Duna köz
+Duna sétány
+Duna sor
+Duna utca
+Dunadűlő köz
+Dunadűlő út
+Dunafürdő utca
+Dunakeszi út
+Dunakeszi utca
+Duna-lejáró utca
+Dunapart utca
+Dunapataj utca
+Dunaszeg utca
+Dunavirág utca
+Dunyov István utca
+Duránci utca
+Dutka Ákos utca
+Dűlő út
+Dűlő utca
+Dűne utca
+Dvořák sétány
+Ebergény utca
+Ecetfa utca
+Ecsed utca
+Ecsedháza köz
+Ecsedháza tér
+Ecsedháza utca
+Ecseri dűlő
+Ecseri út
+Ede tér
+Ede utca
+Éden utca
+Édes utca
+Édesvíz utca
+Edison köz
+Edison tér
+Edison utca
+Edit utca
+Edömér utca
+Edvi Illés út
+Edző utca
+Egér út
+Éger utca
+Egerág utca
+Egerbocs utca
+Égerfa utca
+Égerfás utca
+Egerszalók utca
+Egerszeg utca
+Egervár utca
+Egészség utca
+Egészségház utca
+Égető utca
+Egres utca
+Egressy Gábor utca
+Egressy köz
+Egressy tér
+Egressy út
+Egri utca
+Egry József utca
+Egyenes utca
+Egyetem tér
+Egyetértés utca
+Eiffel tér
+Eke utca
+Ékes utca
+Ékszer utca
+Elek utca
+Elektróda köz
+Elem utca
+Elemi utca
+Eleonóra utca
+Ellák utca
+Elnök utca
+Előd köz
+Előd utca
+Előd vezér utca
+Előpatak köz
+Előpatak utca
+Elvira utca
+Elza köz
+Elza utca
+Emelkedő utca
+Emese utca
+Emília utca
+Emlék tér
+Emlék utca
+Emlékkő utca
+Emma köz
+Emma utca
+Emőd utca
+Emőke utca
+Endre utca
+Endresz György utca
+Endrődi köz
+Endrődi Sándor utca
+Endrődi utca
+Énekes utca
+Enikő utca
+Enzsöl Ellák utca
+Enyedi utca
+Enying utca
+Eötvös József utca
+Eötvös lépcső
+Eötvös Loránd út
+Eötvös tér
+Eötvös út
+Eötvös utca
+Eper köz
+Eper utca
+Eperfa utca
+Eperföld utca
+Eperjes utca
+Eperjesi utca
+Eperlevél utca
+Eperszem utca
+Építész utca
+Építő utca
+Építőüzem utca
+Epres sor
+Epres utca
+Epreserdő utca
+Ér utca
+Érc utca
+Ercsi út
+Erdélyi János tér
+Erdélyi utca
+Érdem utca
+Erdész József utca
+Erdész köz
+Erdész utca
+Érdi út
+Érdi utca
+Erdő sétány
+Erdő utca
+Erdőalatti dűlő
+Erdőalja köz
+Erdőalja lejtő
+Erdőalja lépcső
+Erdőalja út
+Erdőalja utca
+Erdőd utca
+Erdődűlő út
+Erdőhát út
+Erdőhegy utca
+Erdőkert sétány
+Erdőkerülő utca
+Erdőkövesd utca
+Erdőkürt utca
+Erdőmenti út
+Erdős utca
+Erdősáv utca
+Erdősi utca
+Erdősor út
+Erdősor utca
+Erdőszél köz
+Erdőszél utca
+Erdőtelek utca
+Erdőtöve utca
+Érem utca
+Eresz utca
+Erik utca
+Erkel Ferenc köz
+Erkel Ferenc út
+Erkel Ferenc utca
+Erkel Gyula utca
+Erkel utca
+Erkély utca
+Érmelléki utca
+Érmihályfalva utca
+Érmindszent utca
+Ernő utca
+Erőd utca
+Erőkar utca
+Erőmű utca
+Erős utca
+Érpatak utca
+Érsekújvár utca
+Érsekújvári utca
+Érsemlyéni utca
+Ervin utca
+Erzsébet kilátó út
+Erzsébet királyné út
+Erzsébet királyné útja
+Erzsébet körút
+Erzsébet köz
+Erzsébet tér
+Erzsébet utca
+Eskü utca
+Esküvő köz
+Eső utca
+Est köz
+Est utca
+Esthajnal utca
+Esti Kornél utca
+Estike utca
+Észak utca
+Északi út
+Esze Tamás utca
+Eszék utca
+Eszperantó utca
+Esztena utca
+Eszter utca
+Esztergályos utca
+Esztergomi út
+Eszterházy János utca
+Eszterlánc utca
+Etele tér
+Etele út
+Etele út / Fehérvári út
+Etele utca
+Etelka utca
+Etelköz utca
+Európa utca
+Éva utca
+Evetke út
+Evező köz
+Evező utca
+Evezős utca
+Ezerjó utca
+Ezred utca
+Ezredes utca
+Ezüst utca
+Ezüstfa utca
+Ezüstfenyő tér
+Ezüstgaras utca
+Ezüsthegy utca
+Ezüsthegyi lejtő
+Ezüstkő utca
+Fábián utca
+Fácán utca
+Fácánhegyi utca
+Fácánkert utca
+Fácános tér
+Fácános utca
+Facsemete utca
+Fácska utca
+Fadrusz János utca
+Fadrusz utca
+Fagyal utca
+Fagyalkás utca
+Fagyöngy utca
+Fahéj utca
+Faiskola utca
+Fajansz utca
+Fajd utca
+Fáklya utca
+Fáklyaliliom utca
+Fakopács utca
+Falemez utca
+Falk Miksa utca
+Falka utca
+Faludi utca
+Fanyarka utca
+Faragó utca
+Farkas László utca
+Farkasalma utca
+Farkasbab utca
+Farkaserdő utca
+Farkasfa utca
+Farkasfog utca
+Farkashalom utca
+Farkashida utca
+Farkaslaka utca
+Farkastorki köz
+Farkastorki lejtő
+Farkastorki út
+Farkasvölgyi út
+Farkasszőlő utca
+Farönk utca
+Fás utca
+Fatimai köz
+Fatimai utca
+Fatörzs utca
+Fátra tér
+Fátra utca
+Fátyol utca
+Fátyolka utca
+Fátyolvirág utca
+Fáy Ferenc utca
+Fáy köz
+Fáy utca
+Fazekas sor
+Fazekas utca
+Fázis utca
+Fecske utca
+Fedák Sári utca
+Fedélköz utca
+Fedezék utca
+Fegyvergyár utca
+Fegyvernek utca
+Fehér Hajó utca
+Fehér Holló utca
+Fehér köz
+Fehér sas utca
+Fehér út
+Fehérakác utca
+Fehéregyházi út
+Fehérhegy utca
+Fehérítő utca
+Fehérítőgyár utca
+Fehérló utca
+Fehérmező köz
+Fehértemplom utca
+Fehérvári út
+Fejedelem utca
+Fejér György utca
+Fejér Lipót köz
+Fejér Lipót utca
+Fejsze utca
+Fék utca
+Fekete István utca
+Fekete Sas utca
+Feketefej utca
+Feketefenyő utca
+Feketeházy János út
+Feketerigó utca
+Fékező utca
+Felcsúti utca
+Feldebrő utca
+Felhévízi utca
+Félhold utca
+Felhő utca
+Felka utca
+Felleg utca
+Felső Duna sor
+Felső Sas utca
+Felső Svábhegyi út
+Felső utca
+Felső Zöldmáli út
+Felsőbabád utca
+Felsőbánya köz
+Felsőbánya utca
+Felsőbüki Nagy Pál utca
+Felsőcsatári köz
+Felsőcsatári út
+Felsőerdősor utca
+Felsőgalla utca
+Felsőhatár utca
+Felsőkert utca
+Felsőmalom utca
+Felsőőr utca
+Felsőörsöd utca
+Felsőrétdűlő út
+Feltáró út
+Felvidék utca
+Felvinci út
+Fém utca
+Fémforma-öntő utca
+Fémmű utca
+Fennsík utca
+Fenőkő utca
+Fény utca
+Fénycső utca
+Fényes Adolf utca
+Fényes Elek utca
+Fenyő köz
+Fenyő utca
+Fenyőerdő utca
+Fenyőfa utca
+Fenyőmadár utca
+Fenyőpinty utca
+Fenyőrigó utca
+Fenyőtoboz utca
+Fenyves köz
+Fenyves lejtő
+Fenyves lépcső
+Fenyves sétány
+Fenyves sor
+Fenyves út
+Fenyves utca
+Ferde utca
+Ferenc körút
+Ferenc tér
+Ferenc utca
+Ferenchegyi lépcső
+Ferenchegyi út
+Ferenczi Sándor utca
+Ferenczy István utca
+Ferencsik János út
+Fergeteg utca
+Ferihegyi repülőtérre vezető út
+Ferihegyi út
+Fertály utca
+Fertő utca
+Fertő utca / Bihari utca
+Festetics György utca
+Festő utca
+Fésűs utca
+Fészek utca
+Fészekrakó utca
+Feszl Frigyes sétány
+Feszty Árpád utca
+Fiastyúk utca
+Fiatal utca
+Fiatalság utca
+Fiáth János utca
+Fibula utca
+Filatori dűlő
+Fillér lépcső
+Fillér utca
+Fischer István utca
+Fiume utca
+Fiumei út
+Fivér utca
+Fizika utca
+Flamingó köz
+Flamingó utca
+Flesch Ármin köz
+Flór Ferenc utca
+Flóra utca
+Floralia utca
+Flórián tér
+Floridsdorf sétány
+Flottilla utca
+Fodor lejtő
+Fodor lépcső
+Fodor utca
+Fodormenta utca
+Fodrász utca
+Fodros köz
+Fodros utca
+Fogadó utca
+Fogaras köz
+Fogaras utca
+Fogarasi út
+Fogarasi utca
+Fogarassy Mihály tér
+Fogas utca
+Fogashoz vezető út
+Fogaskerék utca
+Fogaskerekű utca
+Fogat köz
+Fogócska utca
+Fogoly utca
+Fokos utca
+Folyamőr utca
+Folyóka utca
+Folyondár köz
+Folyondár utca
+Fonal utca
+Fonó köz
+Fonó utca
+Fonyód utca
+Forduló köz
+Forduló utca
+Forgách köz
+Forgách utca
+Forgalmas utca
+Forgó utca
+Forint utca
+Forintos köz
+Forinyák Géza utca
+Formás utca
+Forrás utca
+Forrási dűlő
+Forrásliget utca
+Forrásmajori utca
+Forster János Jakab utca
+Fortuna köz
+Fortuna utca
+Foszlány utca
+Fóti út
+Fő tér
+Fő út
+Fő utca
+Főhadnagy utca
+Föld utca
+Földeák utca
+Földműves utca
+Földváry utca
+Fővám tér
+Föveny utca
+Fradi utca
+Fraknó utca
+Francia út
+Franciska utca
+Frangepán köz
+Frangepán utca
+Frankel Leó út
+Frankfurt sétány
+Frankhegy utca
+Franklin utca
+Fráter György köz
+Fráter György tér
+Fráter György utca
+Fráter Lóránd utca
+Frézia utca
+Fricsay utca
+Frigyes utca
+Friss utca
+Fuchs-szőlő utca
+Fullánk utca
+Furmint utca
+Furulya utca
+Futár utca
+Futó utca
+Futórózsa utca
+Futrinka utca
+Fuvallat utca
+Fuvaros utca
+Fuvola utca
+Fű utca
+Füge utca
+Fügefa utca
+Függőcinege utca
+Fülek utca
+Füleki köz
+Füleki utca
+Fülemile út
+Fülemile utca
+Fülesbagoly utca
+Fülőke utca
+Fülöpháza utca
+Fülöpszállás utca
+Fürdő utca
+Fürdőhely utca
+Füredi út
+Füredi utca
+Fűrész köz
+Fűrész utca
+Fürge utca
+Fürj utca
+Fürjes utca
+Fürt utca
+Fürtös utca
+Füst Milán utca
+Füstifecske utca
+Füstike utca
+Fűszer utca
+Fűtő utca
+Fűtőház utca
+Füttyös utca
+Füves utca
+Füvészkert utca
+Fűz utca
+Füzér utca
+Füzes köz
+Füzesabony utca
+Fűzfa köz
+Fűzfa utca
+Fűzfás utca
+Fűzfő utca
+Füzike utca
+Fűzkút utca
+Gaál József út
+Gaál Mózes utca
+Gabona utca
+Gabonaszem utca
+Gabonatárházi út
+Gábor Áron köz
+Gábor Áron utca
+Gábor Dénes utca
+Gábor László utca
+Gábor utca
+Gács utca
+Gádor utca
+Gádoros utca
+Gál ispán utca
+Galagonya utca
+Galamb utca
+Galambóc utca
+Galántai utca
+Galeotti utca
+Galga utca
+Galgahévíz utca
+Galgó utca
+Galgóczy köz
+Galgóczy utca
+Gálic utca
+Galóca utca
+Galopp utca
+Gálosfa utca
+Galvani utca
+Gálya utca
+Ganz Ábrahám út
+Ganz Ábrahám utca
+Ganz utca
+Garabonciás utca
+Garam utca
+Garas utca
+Garat utca
+Garay köz
+Garay László utca
+Garay tér
+Garay utca
+Garázs utca
+Garázssor utca
+Garda utca
+Gárda utca
+Gárdi Jenő utca
+Gárdonyi Géza út
+Gárdonyi Géza utca
+Gárdonyi tér
+Gárdonyi utca
+Garibaldi köz
+Garibaldi utca
+Garmada utca
+Gáspár utca
+Gát sétány
+Gát utca
+Gátfutó utca
+Gáz utca
+Gazda köz
+Gazda utca
+Gazdagréti tér
+Gazdagréti út
+Gazdálkodó utca
+Gazdaság út
+Gazella utca
+Gázgyár utca
+Gázláng utca
+Gázló köz
+Gázló utca
+Gébics utca
+Géczi József utca
+Geduly utca
+Gelléri Andor Endre utca
+Gellért utca
+Gellérthegy utca
+Gém utca
+Gemenc utca
+Gémes József utca
+Gémes utca
+Gémeskút utca
+Georgina utca
+Gép utca
+Gépész köz
+Gépész utca
+Gépgyár köz
+Gépgyár utca
+Gépház utca
+Gépmadár utca
+Gerbaud Emil út
+Gerbera utca
+Gercse utca
+Gercsei köz
+Gercsényi utca
+Gereben utca
+Gereblye utca
+Gerecsehida utca
+Gerely utca
+Gerencsér utca
+Gerenda utca
+Gerezd utca
+Gergely Győző utca
+Gergely utca
+Gergő utca
+Gerinc utca
+Gerle Lajos sétány
+Gerle utca
+Gerlóczy utca
+Gerster Kálmán út
+Gervay utca
+Gesztenye utca
+Gesztenyefa utca
+Gesztenyés utca
+Géza fejedelem tér
+Géza fejedelem útja
+Géza utca
+Gézavár utca
+Gida utca
+Gidófalvy Lajos utca
+Gilice tér
+Gilvánfa utca
+Gím utca
+Gimnázium utca
+Gitár utca
+Gizella sétány
+Gizella tér
+Gizella út
+Gladiátor utca
+Glatz Oszkár utca
+Glória lépcső
+Glück Frigyes út
+Glücklich Vilma lépcső
+Góbé utca
+Gogol utca
+Goldberger Leó utca
+Goldmann György tér
+Goldmark Károly utca
+Golf utca
+Golfpálya út
+Golfütő utca
+Golgota tér
+Golgota út
+Gólya utca
+Gólyahír utca
+Golyófogó utca
+Golyóscsapágy utca
+Gomb utca
+Gomba utca
+Gombás utca
+Gombkötő utca
+Gombócz Endre sétány
+Gombocz Zoltán utca
+Gombosi utca
+Gombosszeg köz
+Gombosszeg utca
+Gond utca
+Gondnok utca
+Gondolás utca
+Gordonka köz
+Gordonka utca
+Gorkij utca
+Goroszló utca
+Gosztonyi Lajos utca
+Gózon Gyula utca
+Göcsej utca
+Gödöllői utca
+Gödölye utca
+Gödör tér
+Gölle utca
+Gölöncsér utca
+Gömb utca
+Gömbakác utca
+Gömböc utca
+Gömbvirág utca
+Gömör utca
+Göncöl utca
+Gönczy Pál utca
+Göndör utca
+Görbe utca
+Görgei Artúr sétány
+Görgény utca
+Görgényi út
+Görgey Artúr tér
+Görgey Artúr út
+Görgey utca
+Görög utca
+Görögszállás utca
+Görömböly utca
+Göröngyös utca
+Gőte köz
+Gőtés köz
+Gőz utca
+Gőzhajó dűlő
+Gőzmalom utca
+Gőzmozdony utca
+Gőzös utca
+Grafit utca
+Gránátos utca
+Gránit köz
+Gránit lépcső
+Grassalkovich út
+Greguss utca
+Grúz utca
+Gubacsi út
+Gubó utca
+Guckler Károly út
+Gúla utca
+Gulácsy Lajos utca
+Gulipán utca
+Gulner Gyula utca
+Gulyás köz
+Gulyás utca
+Gumigyár utca
+Gumó utca
+Gundel Károly út
+Gurgolya utca
+Guruló köz
+Gusztáv utca
+Gutenberg körút
+Gutenberg tér
+Gutenberg utca
+Gutor utca
+Guyon köz
+Guyon Richárd utca
+Guzsaly utca
+Gül Baba utca
+Gvadányi utca
+Gyakorló köz
+Gyakorló utca
+Gyáli út
+Gyalog utca
+Gyalogos köz
+Gyám utca
+Gyanafalva utca
+Gyanta utca
+Gyapjúszövő köz
+Gyapjútárházi út
+Gyapot utca
+Gyár köz
+Gyár utca
+Gyárfás Jenő utca
+Gyarmat köz
+Gyarmat utca
+Gyáros utca
+Gyékény tér
+Gyékény utca
+Gyékényes utca
+Gyémánt utca
+Gyémántkoszorú köz
+Gyémántos lépcső
+Gyenes utca
+Gyep tér
+Gyepes utca
+Gyeplő utca
+Gyeplős utca
+Gyepsor utca
+Gyepű utca
+Gyergyó utca
+Gyergyóalfalu utca
+Gyergyóditró utca
+Gyergyói utca
+Gyergyóremete utca
+Gyergyószentmiklós utca
+Gyergyótölgyes utca
+Gyergyóújfalu utca
+Gyermek tér
+Gyermekvasúthoz vezető út
+Gyertyaláng köz
+Gyertyaláng utca
+Gyertyán utca
+Gyetva utca
+Gyík utca
+Gyíkfű utca
+Gyimes utca
+Gyimesbükk utca
+Gyimesi út
+Gyógyfű utca
+Gyógyszergyár utca
+Gyógyszergyári utca
+Gyógyvíz utca
+Gyolcsrét utca
+Gyoma utca
+Gyopár utca
+Gyopáros utca
+Gyorskocsi utca
+Gyökér köz
+Gyökér utca
+Gyömbér utca
+Gyömrői út
+Gyöngyfa utca
+Gyöngyfüzér utca
+Gyöngyhalász utca
+Gyöngyház utca
+Gyöngyike utca
+Gyöngyösi sétány
+Gyöngyösi utca
+Gyöngyperje utca
+Gyöngysor utca
+Gyöngyszem utca
+Gyöngytyúk utca
+Gyöngyvér utca
+Gyöngyvirág út
+Gyöngyvirág utca
+Gyöngyvirágos út
+Gyöngyvirágos utca
+Győrffy István tér
+Győrffy István utca
+György Aladár utca
+György utca
+Győri Ottmár tér
+Győri út
+Györök utca
+Győzelem utca
+Győző utca
+Győztes utca
+Gyufa utca
+Gyula utca
+Gyula vezér lépcső
+Gyula vezér út
+Gyulafehérvár utca
+Gyulai Pál utca
+Gyulai tér
+Gyurgyalag utca
+Gyurkovics Mária lépcső
+Gyutacs utca
+Gyümölcs utca
+Gyümölcsösdűlő út
+Gyűrű utca
+Gyűszű utca
+Gyűszűvirág utca
+Hableány utca
+Habsburg lépcső
+Hadak útja
+Hadik András utca
+Hadnagy utca
+Hadrianus utca
+Hagyma utca
+Hajadon utca
+Hajdú köz
+Hajdú utca
+Hajdúcsárda utca
+Hajlat utca
+Hajlék utca
+Hajlékos utca
+Hajló utca
+Hajnal utca
+Hajnalcsillag utca
+Hajnalka utca
+Hajnóczy József utca
+Hajó utca
+Hajóállomás utca
+Hajócsavar köz
+Hajóépítő sétány
+Hajógyár utca
+Hajókovács utca
+Hajómalom utca
+Hajós utca
+Hajtány sor
+Hajtás utca
+Hajtsár út
+Haladás utca
+Halas utca
+Halastó utca
+Halász Gábor utca
+Halász utca
+Halászsas utca
+Halásztelek utca
+Halk utca
+Haller utca
+Haller utca / Mester utca
+Haller utca / Soroksári út
+Halmi utca
+Háló utca
+Halom köz
+Halom utca
+Halomegyházi köz
+Halomegyházi utca
+Halomi út
+Halpénz utca
+Hambár utca
+Hámfa utca
+Hamu utca
+Hamvas Béla sétány
+Hamvas utca
+Hamzsabégi út
+Háncs utca
+Handl Mihály utca
+Handzsár utca
+Hang utca
+Hanga köz
+Hanga utca
+Hangár utca
+Hangos utca
+Hangulat utca
+Hangya lépcső
+Hangya utca
+Hankóczy Jenő utca
+Hanna utca
+Hant utca
+Hantmadár utca
+Harang utca
+Harangjáték utca
+Harangláb utca
+Harangozó utca
+Harangvirág utca
+Harangvölgyi út
+Haránt köz
+Haránt utca
+Haraszt utca
+Haraszti út
+Harasztos út
+Harcos tér
+Harcos utca
+Harcsa utca
+Hardi Miklós utca
+Hárfa utca
+Hargita sétány
+Hargita utca
+Haris köz
+Harkály utca
+Hármashatárhegyi út
+Harmat köz
+Harmat utca
+Harmatcsepp utca
+Harmatos utca
+Harmincad utca
+Harmónia utca
+Háromdobos utca
+Háromház utca
+Háromszék utca
+Háromszéki utca
+Háros utca
+Harrer Pál utca
+Hárs utca
+Hársalja utca
+Harsányi Kálmán utca
+Hársas utca
+Hársfa sétány
+Hársfa utca
+Hársfavirág tér
+Hársfavirág utca
+Hárshegyi körút
+Hárshegyi út
+Hárskút utca
+Hárslevelű utca
+Hársmajor utca
+Harsona utca
+Harta utca
+Hártya utca
+Hartyán köz
+Hasáb köz
+Hasadék utca
+Határ út
+Határ utca
+Határkő utca
+Határmalom utca
+Határőr út
+Hatház utca
+Hátszeg utca
+Hatvani utca
+Hatvany Lajos utca
+Hattyú utca
+Hauszmann Alajos utca
+Havanna utca
+Havas Ignác utca
+Havas utca
+Havashalom utca
+Házhajó utca
+Házikert utca
+Házmán utca
+Házy Erzsébet sétány
+Hazslinszky Frigyes sétány
+Hedvig utca
+Hegedű utca
+Hegedűs Gyula utca
+Hegedűs köz
+Hegesztő utca
+Hegy utca
+Hegyalatti utca
+Hegyalja út
+Hegyalja utca
+Hegybíró utca
+Hegycsúcs utca
+Hegyes utca
+Hegyeshalom utca
+Hegyfok köz
+Hegyfok utca
+Hegyhát lépcső
+Hegyhát út
+Hegyi utca
+Hegyikristály utca
+Hegyláb utca
+Hegymászó utca
+Hegyoldal utca
+Hegytető utca
+Heinrich István utca
+Héja utca
+Hejő utca
+Hektár utca
+Helikopter köz
+Helikopter út
+Helka utca
+Hell Miksa sétány
+Helsinki út
+Heltai Gáspár utca
+Heltai Jenő tér
+Heltai köz
+Heltai tér
+Hencida utca
+Henger utca
+Hengerész utca
+Hengermalom köz
+Hengermalom út
+Hengermalom út / Szerémi út
+Hengermű utca
+Hengersor utca
+Henszlmann Imre utca
+Hentes utca
+Hercegprímás utca
+Herend utca
+Herhoff György utca
+Hérics utca
+Herkules utca
+Herman Ottó út
+Hermánd utca
+Hermelin köz
+Hermina út
+Hernád utca
+Herrich Károly tér
+Hertelendy utca
+Herzen utca
+Herzl Tivadar tér
+Hess András tér
+Hetény utca
+Héthalom utca
+Hétvezér tér
+Hétvezér utca
+Heveder utca
+Heves utca
+Hevesi Sándor tér
+Hevesy György út
+Hévízi út
+Híd utca
+Hidas köz
+Hidasnémeti utca
+Hidász utca
+Hideg utca
+Hidegkuti Nándor utca
+Hidegkúti út
+Hídépítő utca
+Hídfő utca
+Hídláb utca
+Hidroplán utca
+Hídvég utca
+Higany utca
+Hild tér
+Hilda utca
+Hille Alfréd köz
+Hímes utca
+Hímesháza utca
+Himfy utca
+Hímző utca
+Hínár utca
+Hinta tér
+Hintó utca
+Hír utca
+Híradó utca
+Hírnök utca
+Hitel Márton utca
+Hittérítő köz
+Hittérítő út
+Hizlaló tér
+Hízlaló tér
+Hó utca
+Hóbagoly utca
+Hock János utca
+Hód utca
+Hófehérke utca
+Hofherr Albert utca
+Hold utca
+Holdfény utca
+Holdsugár utca
+Holdvilág utca
+Holics utca
+Hollán Ernő utca
+Hollandi út
+Hollandi utca
+Holló Lajos utca
+Holló utca
+Hollóháza utca
+Hollókő utca
+Hollós Korvin Lajos utca
+Hollós út
+Hollós utca
+Hollósy Simon utca
+Hómező utca
+Homok utca
+Homokdomb utca
+Homokiszőlő dűlő
+Homokkúp utca
+Homokliliom utca
+Homokóra utca
+Homokszem utca
+Homoktövis utca
+Homonna köz
+Homonna utca
+Homoród utca
+Honfoglalás út
+Honfoglalás utca
+Honfoglaló utca
+Honvéd tér
+Honvéd utca
+Honvédmenház utca
+Hópehely utca
+Horánszky utca
+Hordós utca
+Horgász part köz
+Horgász utca
+Horgony utca
+Horgonyos dűlő
+Horog utca
+Hortenzia köz
+Hortenzia utca
+Hortobágyi utca
+Horvát Boldizsár utca
+Horvát utca
+Horváth Ernő utca
+Horváth Mihály tér
+Horváth Mihály utca
+Horzsakő utca
+Hószirom utca
+Hosszú utca
+Hosszúház utca
+Hosszúhegy tér
+Hosszúhegy utca
+Hosszúréti utca
+Hóvirág köz
+Hóvirág út
+Hóvirág utca
+Hő utca
+Hőerőmű utca
+Hőgyes Endre utca
+Hölgy utca
+Hörcsög utca
+Hős utca
+Hősök útja
+Hrivnák Pál utca
+Hszie Si-kuang püspök út
+Huba utca
+Huba vezér utca
+Hubay Jenő tér
+Hubay Jenő utca
+Hugonnay Vilma utca
+Hullám utca
+Hun utca
+Hunfalvy utca
+Hungária körút
+Hungária köz
+Hungária út
+Hunor utca
+Hunyad köz
+Hunyad lejtő
+Hunyadi János tér
+Hunyadi János út
+Hunyadi János utca
+Hunyadi László lépcső
+Hunyadi László utca
+Hunyadi Mátyás út
+Hunyadi tér
+Hunyadi utca
+Hunyad-orom lépcső
+Hunyadvár utca
+Hunyor utca
+Húr utca
+Hurok utca
+Husáng utca
+Huszár utca
+Huszt sétány
+Huszt utca
+Huszti út
+Hutyra Ferenc utca
+Huzal utca
+Hűség utca
+Hűtő utca
+Hűvös utca
+Hűvöskert utca
+Hűvösvölgyi sétány
+Hűvösvölgyi út
+I. utca
+Ibafa utca
+Ibolya utca
+Ibolyás utca
+Ibrahim utca
+Ibrány utca
+Ibrik utca
+Ida utca
+Ifjúmunkás utca
+Ifjúság útja
+Ifjúsági sétány
+Igaz utca
+Igazság utca
+Iglice utca
+Igló utca
+Iglói utca
+Igmándi köz
+Igmándi utca
+Ignác utca
+Ignotus utca
+Igric utca
+Iharfa utca
+Iharos Sándor utca
+Iharos utca
+Ihász köz
+Ihász utca
+II. János Pál pápa tér
+II. Rákóczi Ferenc út
+II. utca
+III. utca
+Íjász utca
+Iker tér
+Iker utca
+Ildikó tér
+Ildikó utca
+Ilka utca
+Illatos út
+Illek Vince utca
+Illés köz
+Illés utca
+Illocska utca
+Ilma utca
+Ilona lépcső
+Ilona utca
+Ilonka utca
+Ilosvai Selymes tér
+Ilosvai Selymes utca
+Ilsemann Keresztély sétány
+Iluska utca
+Illyés Gyula utca
+Imola utca
+Imre utca
+Inas köz
+Inda utca
+Indóház utca
+Induló utca
+Infopark sétány
+Inga utca
+Ingovány utca
+Inotai utca
+Intarzia utca
+Ipacsfa utca
+Ipar köz
+Ipar utca
+Ipari park utca
+Iparos utca
+Ipartelep utca
+Ipartelepi utca
+Iparvágány utca
+Iparvasút utca
+Ipoly utca
+Ipolyság utca
+Iram utca
+Irány utca
+Irányi Dániel utca
+Irányi utca
+Írás utca
+Irén utca
+Irha utca
+Irhás köz
+Iringó köz
+Iringó utca
+Irinyi János utca
+Irinyi József utca
+Írisz utca
+Irma utca
+Írottkő utca
+Irsa köz
+Irsa utca
+Irsai Olivér utca
+Irtás utca
+Iskola köz
+Iskola lépcső
+Iskola tér
+Iskola utca
+Ispiláng utca
+Istenhegyi lejtő
+Istenhegyi út
+Istráng utca
+István király utca
+István út
+István utca
+Istvánffy utca
+Istvánmezei út
+Istvántelki út
+Iszalag utca
+Iszap utca
+Ív utca
+IV. utca
+Ivánka Pál utca
+Íves út
+IX. utca
+Izabella utca
+Izbég utca
+Izzó utca
+Izsó utca
+Jablonka köz
+Jablonka lejtő
+Jablonka út
+Jácint lépcső
+Jáde utca
+Jagelló út
+Jáhn Ferenc utca
+Ják utca
+Jakab apostol utca
+Jakab József utca
+Jakabháza utca
+Jakobinusok útja
+Jamriska Sámuel sétány
+Janda Vilmos köz
+Janda Vilmos utca
+Janicsár utca
+Janka út
+János apostol utca
+János tér
+János utca
+János Zsigmond utca
+Jánosbogár utca
+Jánoshegyi út
+Jánoshida utca
+Jánosi Marcell köz
+Járműtelep utca
+Járóka utca
+Járőr utca
+Jáspis utca
+Jász utca
+Jászágó utca
+Jászai Mari tér
+Jászapáti utca
+Jászberényi út
+Jászdózsa utca
+Jászhalom utca
+Jászivány utca
+Jászkisér utca
+Jászladány utca
+Jászóvár utca
+Jásztelek utca
+Játék utca
+Jávor utca
+Jávorfa utca
+Jávorka Ádám utca
+Jávorka Sándor lépcső
+Jázmin utca
+Jázminos utca
+Jedlik Ányos utca
+Jég utca
+Jégcsap utca
+Jegenye fasor
+Jegenye utca
+Jegenyefa utca
+Jegenyenyár utca
+Jeges utca
+Jegesmedve lejtő
+Jegesmedve utca
+Jégmadár utca
+Jégverem utca
+Jégvirág utca
+Jéggyár utca
+Jeles utca
+Jelző utca
+Jendrassik György utca
+Jenő út
+Jenőhalom utca
+Jérce utca
+Jerney utca
+Jeszenák János utca
+Jezsuita lépcső
+Jó utca
+Jobbágy út
+Jobbágy utca
+Jogar utca
+Jókai Mór utca
+Jókai tér
+Jókai utca
+Jolán utca
+Jolsva utca
+Jonatán köz
+Jós utca
+Jósika Miklós utca
+Jósika utca
+Jószerencse utca
+Józsa Béla köz
+József Attila tér
+József Attila út
+József Attila utca
+József Attila útja
+József körút
+József köz
+József nádor tér
+József utca
+Józsefhegyi lépcső
+Józsefhegyi utca
+Jövendő utca
+Judit utca
+Juhar utca
+Juharos sor
+Juharos utca
+Juhász Gyula utca
+Juhász József utca
+Juhász utca
+Juhos köz
+Juhos utca
+Júlia utca
+Julianus barát utca
+Julika utca
+Juliska út
+Jungfer Gyula utca
+Június utca
+Jupiter utca
+Juranics utca
+Jurányi utca
+Jurisich Miklós utca
+Juta utca
+Jutas köz
+Jutas utca
+Kabai utca
+Kabar utca
+Kábel utca
+Kacor utca
+Kacsa utca
+Kacsóh Pongrác út
+Kacsóh Pongrác utca
+Kada köz
+Kada utca
+Kádár utca
+Kadarka utca
+Kadosa utca
+Kaffka Margit köz
+Kaffka Margit utca
+Kagyló utca
+Kajak dűlő
+Kajár utca
+Kajszi utca
+Káka köz
+Kakastó utca
+Kakukk lépcső
+Kakukk út
+Kakukkfű utca
+Kakukkhegyi út
+Kál köz
+Kála utca
+Kalács utca
+Kaláka utca
+Kalap utca
+Kalapács utca
+Kaláris utca
+Kalász utca
+Kalászi köz
+Kalászi utca
+Kalauz utca
+Káldor Adolf utca
+Káldy Gyula utca
+Kalitka utca
+Kálló esperes utca
+Kálmán Imre utca
+Kálmán utca
+Kalmár Ilona sétány
+Kalmár utca
+Kalmárvölgy utca
+Kálmos utca
+Kálnok utca
+Kalocsai utca
+Kalotaszeg utca
+Kalóz köz
+Kalóz út
+Kálti Márk utca
+Kálvária tér
+Kálvária utca
+Kálváriahegy utca
+Kálvin János utca
+Kálvin köz
+Kálvin tér
+Kamaraerdei köz
+Kamaraerdei út
+Kamermayer Károly tér
+Kámfor utca
+Kamilla utca
+Kamion utca
+Kamra utca
+Kánai út
+Kanalasgém utca
+Kanász utca
+Kancsó utca
+Kandó Kálmán út
+Kandó Kálmán utca
+Kandó tér
+Kanizsai Dorottya utca
+Kanizsai utca
+Kankalin utca
+Kanóc utca
+Kantár utca
+Kántor utca
+Kántorné sétány
+Kánya utca
+Kányakapu köz
+Kányakapu utca
+Kanyar utca
+Kanyargó utca
+Kányavár utca
+Kápa utca
+Kapás utca
+Kapaszkodó utca
+Kapcsolóház utca
+Kapisztrán János utca
+Kapisztrán tér
+Kapisztrán utca
+Kapitány utca
+Kapitánypuszta út
+Káplár utca
+Kapocs utca
+Kapolcs utca
+Kápolna dűlő
+Kápolna köz
+Kápolna tér
+Kápolna út
+Kápolna utca
+Kapor utca
+Kapos utca
+Kaposvár utca
+Káposztás utca
+Káposztásföld utca
+Káposztásmegyeri út
+Kappel Emília utca
+Kaptár utca
+Kaptárkő utca
+Kaptató sétány
+Kaptató utca
+Kapu utca
+Kapucinus utca
+Kapuvár utca
+Kapy utca
+Kara utca
+Karabély utca
+Karácsony Sándor utca
+Karácsony utca
+Karancs utca
+Karánsebes utca
+Karap utca
+Kárász utca
+Karát utca
+Karatna tér
+Karatna utca
+Karcag utca
+Kard utca
+Kardamom köz
+Kardhegy utca
+Kardos utca
+Kardosfa utca
+Kardvirág utca
+Karéj utca
+Karéjos utca
+Karig Sára köz
+Karikás Frigyes utca
+Karinthy Frigyes út
+Karinthy Frigyes utca
+Karl von Linné sétány
+Kármán Tódor utca
+Kármán utca
+Karmazsin utca
+Karó utca
+Károli Gáspár tér
+Károli Gáspár utca
+Karolina út
+Károly Iréneusz József utca
+Károly körút
+Károly köz
+Károly utca
+Károlyi István utca
+Károlyi Sándor út
+Károlyi utca
+Kárpát utca
+Kárpáti utca
+Kárpáti Zoltán sétány
+Karszt utca
+Kartács utca
+Kartal utca
+Karthauzi köz
+Karthauzi utca
+Kártoló utca
+Karton utca
+Kártya utca
+Karvaly utca
+Kas utca
+Kass János lépcső
+Kassa köz
+Kassa utca
+Kassai köz
+Kassai tér
+Kassai utca
+Kassák Lajos utca
+Kastélymúzeum utca
+Kastélypark utca
+Kasza János utca
+Kasza utca
+Kaszakő utca
+Kaszáló köz
+Kaszáló utca
+Kaszás dűlő
+Kaszás utca
+Kaszásdűlő utca
+Kaszinó köz
+Kászon utca
+Kászony utca
+Katafa utca
+Katakomba utca
+Katalin utca
+Katáng utca
+Katica utca
+Katinka utca
+Katlan köz
+Katlan utca
+Katód utca
+Katóka utca
+Katona József utca
+Katona utca
+Katymár köz
+Katymár utca
+Kavics utca
+Kavicsos köz
+Kavicsos utca
+Kazah utca
+Kazal utca
+Kazán utca
+Kazánház utca
+Kazinczy utca
+Kázmér lejtő
+Kázmér út
+Kázmér utca
+Kecel utca
+Kecsege utca
+Kecses utca
+Kecske köz
+Kecske utca
+Kecskefűz utca
+Kecskehegyi sétány
+Kecskehegyi út
+Kecskeméti József utca
+Kecskeméti utca
+Kecskerágó utca
+Kedves utca
+Kehely utca
+Kék Golyó utca
+Kékbegy utca
+Kékcinke utca
+Kékes utca
+Kékfestő köz
+Kékfestő utca
+Kékliliom utca
+Kéknyelű utca
+Kékperje utca
+Kékszilva út
+Kéktó tér
+Kékvirág utca
+Kele utca
+Kelecsény köz
+Keled út
+Kelemen László utca
+Kelemen utca
+Kelén utca
+Kelenföldi út
+Kelenhegyi köz
+Kelenhegyi lépcső
+Kelenhegyi út
+Kelenvölgyi utca
+Kelep utca
+Kelet utca
+Keleti Károly utca
+Keleti út
+Kelevéz utca
+Kelme utca
+Kelta utca
+Keltike lejtő
+Kemence utca
+Kemenes utca
+Kemény Gusztáv utca
+Kemény István utca
+Kémény utca
+Kemény Zsigmond utca
+Kéményseprő utca
+Kempelen Farkas utca
+Kén utca
+Kende Kanuth utca
+Kende köz
+Kende utca
+Kender utca
+Kenderes utca
+Kenderföld utca
+Kenderike utca
+Kenderkóc utca
+Kendermag utca
+Kendő utca
+Kenese utca
+Kenéz utca
+Kengyel utca
+Kenu dűlő
+Kenyér utca
+Kenyeres utca
+Kenyérmező utca
+Kép utca
+Kepe lépcső
+Képíró utca
+Kér utca
+Kerámia utca
+Kerecsen utca
+Kerecseny utca
+Kéreg utca
+Kerék utca
+Kerekes utca
+Kerekeskút utca
+Kerékgyártó út
+Kerékgyártó utca
+Kerekhegyi utca
+Kerékkötő utca
+Kerékpár köz
+Kerékpár utca
+Kerektói utca
+Kerékvágás út
+Kerényi Frigyes köz
+Kerényi Frigyes utca
+Kerepesi út
+Kérész utca
+Kereszt utca
+Kereszthegy utca
+Keresztúri út
+Keringő utca
+Kernstok Károly tér
+Kérő utca
+Kert köz
+Kert sor
+Kert utca
+Kertalja utca
+Kertes utca
+Kertész utca
+Kertészföld utca
+Kertművelő utca
+Kertváros utca
+Kertvárosi körút
+Kerülő utca
+Keselyű út
+Keselyű utca
+Keserűfű utca
+Keserűvíz utca
+Keskeny utca
+Késmárk utca
+Késmárki utca
+Keszeg utca
+Keszi utca
+Keszkenő utca
+Kéthly Anna tér
+Kétlovas utca
+Kettős-Körös utca
+Kétújfalu utca
+Kétvölgy utca
+Keve utca
+Kéve utca
+Keveháza utca
+Kévekötő utca
+Kevély utca
+Kevélyhegyi utca
+Kevermes utca
+Kévés köz
+Kévevágó utca
+Kevevári utca
+Kevin utca
+Kézai Simon utca
+Kézbesítő utca
+Kézdiszentlélek utca
+Kézdivásárhely utca
+Kézműves utca
+Kicsi utca
+Kies utca
+Kígyó utca
+Kikelet utca
+Kikerics utca
+Kikötő lépcső
+Kikötő utca
+Kilátás utca
+Kilátó út
+Kilincs utca
+Kincsem köz
+Kincses utca
+Kinizsi Pál utca
+Kinizsi utca
+Király lépcső
+Király utca
+Király utca / Erzsébet körút
+Királyfürdő utca
+Királyhágó köz
+Királyhágó tér
+Királyhágó út
+Királyhágó utca
+Királyhelmec utca
+Királyhida utca
+Királyi Pál utca
+Királyka utca
+Királylaki köz
+Királylaki lejtő
+Királylaki út
+Királyleányka utca
+Királyliliom utca
+Királyok útja
+Kiránduló utca
+Kirgiz utca
+Kis Diófa utca
+Kis Fenyves köz
+Kis Fuvaros utca
+Kis Kőbánya utca
+Kis köz
+Kis nyírfa utca
+Kis Rákos utca
+Kis Rókus utca
+Kis Salétrom utca
+Kis Sörgyár utca
+Kis Stáció utca
+Kis utca
+Kisasszony utca
+Kisasszonyfa utca
+Kisbacon utca
+Kisbér utca
+Kisbojtár utca
+Kis-Burma utca
+Kiscelli köz
+Kiscelli lejtő
+Kiscelli utca
+Kiscsikós köz
+Kiscsillag utca
+Kisdomb utca
+Kis-Duna sor
+Kis-Duna utca
+Kiserdő utca
+Kísérő utca
+Kisfaludy utca
+Kisgazda utca
+Kisgergely utca
+Kisgömb utca
+Kishalom utca
+Kisharang utca
+Kiskalmár utca
+Kis-Káros-híd utca
+Kiskert utca
+Kiskevély utca
+Kiskócsag utca
+Kiskorona utca
+Kisködmön utca
+Kisköre tér
+Kisköre utca
+Kiskőrös utca
+Kiskőszeg utca
+Kiskút utca
+Kislilik utca
+Kislippó utca
+Kismákfa utca
+Kismarton köz
+Kismartoni út
+Kismező utca
+Kispajtás utca
+Kispesti utca
+Kiss Áron utca
+Kiss Ernő utca
+Kiss István utca
+Kiss János altábornagy utca
+Kiss János utca
+Kiss József utca
+Kissvábhegyi út
+Kistanya utca
+Kistelek utca
+Kisterenye utca
+Kistétény köz
+Kistétény utca
+Kisújszállás utca
+Kisüsti utca
+Kisvárda utca
+Kisviola utca
+Kisvölgy utca
+Kitaibel Pál utca
+Kitérő út
+Klapka György utca
+Klapka köz
+Klapka tér
+Klapka utca
+Klára utca
+Klauzál Gábor utca
+Klauzál tér
+Klauzál utca
+Klebelsberg Kunó utca
+Klébl Márton utca
+Kléh István utca
+Kmety György utca
+Kmety utca
+Knézich utca
+Knézits Károly utca
+Knézits utca
+Knoll József utca
+Kóborló köz
+Koboz utca
+Koch Aladár utca
+Kocka utca
+Kocs utca
+Kócsag utca
+Kocsány utca
+Kocsi köz
+Kocsis Sándor út
+Kocsis utca
+Kocsis Zoltán utca
+Kocsmáros utca
+Kocsola utca
+Kodolányi János tér
+Kohász utca
+Kohlbacher Mátyás utca
+Kohó utca
+Kokárda utca
+Kokilla tér
+Kol Erzsébet sétány
+Kolbányi Géza utca
+Kolibri utca
+Kolonics György sétány
+Kolostor út
+Kolosy tér
+Kolozs köz
+Kolozs utca
+Kolozsvár utca
+Kolozsvári Tamás utca
+Kolozsvári utca
+Kolta utca
+Koma utca
+Komárom utca
+Komáromi út
+Komáromi utca
+Komjádi Béla utca
+Komjáti Gyula utca
+Komló utca
+Komlós Juci köz
+Komócsy utca
+Komondor utca
+Komor Marcell utca
+Komp utca
+Kond utca
+Kond vezér utca
+Kondor Béla sétány
+Kondor út
+Kondor utca
+Kondorfa utca
+Kondorkert utca
+Kondorosi út
+Konkoly köz
+Konkoly-Thege Miklós út
+Konrad Adenauer út
+Kont vezér utca
+Kontyfa utca
+Konzervgyár utca
+Kopácsi Sándor sétány
+Kopáncs utca
+Kopár utca
+Kópé utca
+Kópházi utca
+Kopja utca
+Kopogó lépcső
+Kopolya utca
+Kopp Mária sétány
+Koppány utca
+Koppány vezér utca
+Korall köz
+Korall utca
+Korányi Frigyes út
+Korányi Frigyes utca
+Korányi Sándor utca
+Kordován tér
+Kórház köz
+Kórház utca
+Koriander köz
+Korlát utca
+Kormányos utca
+Kormorán utca
+Kornél utca
+Kóró utca
+Korom utca
+Korompai út
+Korompai utca
+Korona tér
+Koronafürt utca
+Koronaőr köz
+Korond utca
+Korong utca
+Korongozó utca
+Korpona utca
+Korponai utca
+Korsó utca
+Kórus utca
+Kós Károly sétány
+Kós Károly tér
+Kósa Pál sétány
+Kosár utca
+Kosárfonó utca
+Kosárka sétány
+Kosáryné Réz Lola utca
+Kosbor út
+Kosbor utca
+Kosciuszkó Tádé utca
+Kosd utca
+Kossuth Lajos tér
+Kossuth Lajos utca
+Kossuth tér
+Kossuth utca
+Kossuth Zsuzsanna tér
+Kossuthfalva tér
+Kossuthfalva utca
+Koszorú utca
+Koszorúslány utca
+Koszta József utca
+Koszterna Gyula utca
+Kosztolányi Dezső tér
+Kosztolányi Dezső utca
+Kotász Károly utca
+Kova utca
+Kovács utca
+Kovácsi Kálmán tér
+Kovácsi utca
+Kovakő utca
+Kovász utca
+Kovászna utca
+Kozák tér
+Kozma Ferenc utca
+Kozma utca
+Kozmosz sétány
+Kő utca
+Kőbánya utca
+Kőbányai út
+Kőbányai utca
+Köbölkút utca
+Köd utca
+Ködmön utca
+Ködös utca
+Kőér köz
+Kőér utca
+Kőérberki dűlő
+Kőérberki út
+Kőfal utca
+Kőfaragó utca
+Kőfejtő utca
+Kőhalom utca
+Kőház sor
+Kőhegyi út
+Kőhíd utca
+Kőhúr utca
+Kökény köz
+Kökény utca
+Kökényes utca
+Kőkert utca
+Kökörcsin utca
+Kölcsey Ferenc utca
+Kölcsey utca
+Köles utca
+Kölönte utca
+Költő utca
+Kőmáli utca
+Kömény utca
+Kőműves lépcső
+Kőműves utca
+Könyök utca
+Könyves György utca
+Könyves Kálmán körút
+Könyves utca
+Könyvkötő utca
+Könyvsziget utca
+Könyvtár utca
+Kőoltár utca
+Kőpor köz
+Kőpor utca
+Kör utca
+Kőrés lejtő
+Kőris utca
+Kőrisfa utca
+Körmend utca
+Körmöcbánya utca
+Körmöci utca
+Körmöczy Zsuzsa lépcső
+Kőrózsa utca
+Körömvirág utca
+Körös köz
+Körös utca
+Kőrösbánya utca
+Kőrösi Csoma Sándor út
+Kőrösi Csoma sétány
+Kőrösi Sándor utca
+Köröstói utca
+Kőrösy József utca
+Körösszeg utca
+Körte utca
+Körtefa utca
+Körtés utca
+Körtevirág utca
+Körtvélyes köz
+Körtvélyes utca
+Körvasút sor
+Körző utca
+Kösöntyű utca
+Kőszál utca
+Kőszeg utca
+Kőszegi utca
+Kőszirt utca
+Köszméte utca
+Köszörűs tér
+Köszörűs utca
+Kőtár út
+Kötél utca
+Kőtelek utca
+Köteles utca
+Kötélgyártó utca
+Kötélverő utca
+Kötő utca
+Kötőfék utca
+Kőtörő utca
+Kővágó utca
+Kővári út
+Kövecses utca
+Kövér Lajos köz
+Kövér Lajos tér
+Kövér Lajos utca
+Köves út
+Kövesföld utca
+Kövező utca
+Kövidinka utca
+Kővirág sor
+Kövirigó utca
+Kövirózsa utca
+Közdűlő út
+Közép út
+Középső út
+Középtemető utca
+Kőzet utca
+Közgazdász utca
+Közmű utca
+Közműhelytelep utca
+Közöslegelő dűlő
+Központi út
+Közraktár utca
+Köztársaság tér
+Köztársaság utca
+Köztársaság útja
+Köztelek utca
+Köztemető utca
+Közvágóhíd tér
+Közvágóhíd utca
+Községház utca
+Krajcár utca
+Krasznahorka utca
+Krecsányi utca
+Krenedits Sándor utca
+Krepuska Géza sétány
+Kresz Géza utca
+Kréta utca
+Kristály utca
+Kristóf tér
+Krisztina körút
+Krisztina tér
+Kriván utca
+Kriza János utca
+Krizantém utca
+Kronberger Lili tér
+Krúdy Gyula utca
+Kruspér utca
+Kubik utca
+Kubikos utca
+Kubinyi Ágoston sétány
+Kubinyi Imre utca
+Kucorgó tér
+Kucorgó utca
+Kucsma utca
+Kukorica utca
+Kukoricás utca
+Kulacs utca
+Kulcs utca
+Kulcsár utca
+Kulpa utca
+Kun utca
+Kund utca
+Kunhalom utca
+Kunhegyes utca
+Kunigunda útja
+Kuny Domokos utca
+Kunyhó utca
+Kupa utca
+Kupa vezér útja
+Kupeczky János utca
+Kupeczky utca
+Kurkuma köz
+Kuróczy Pál utca
+Kurszán utca
+Kurta utca
+Kuruc köz
+Kuruc utca
+Kuruclesi út
+Kút utca
+Kutassy Ágoston utca
+Kútföldi utca
+Kútvölgyi lejtő
+Kútvölgyi út
+Kuvik utca
+Kuzsinszky utca
+Küküllő utca
+Külső Fóti út
+Külső Mester utca
+Külső raktár körút
+Külső Szilágyi út
+Külső Vörösmarty utca
+Kürt utca
+Kürtös utca
+Kvassay Jenő út
+Kvasz András utca
+Labanc út
+Labdarózsa utca
+Labdarúgó utca
+Labdaverő utca
+Laborc köz
+Laborc utca
+Laborfalvi Róza utca
+Laczfy köz
+Laczkovich utca
+Ladányi utca
+Ladháza utca
+Ladik utca
+Ladikos dűlő
+Laffert utca
+Lágymányosi utca
+Lahner György utca
+Lajos utca
+Lajosház köz
+Lajosház utca
+Lajta utca
+Lajtha László utca
+Lakat utca
+Lakatos Gabriella utca
+Lakatos út
+Lakatos utca
+Lakitelek utca
+Lakkozó utca
+Lakó utca
+Laktanya utca
+Laky Adolf utca
+Laky köz
+Lámpa utca
+Lámpagyár utca
+Lámpás utca
+Lánc utca
+Lánchíd utca
+Láncszem utca
+Lándzsa tér
+Lándzsa utca
+Láng Endre utca
+Langlet Waldemár utca
+Lángliliom utca
+Lángvirág utca
+Lanka utca
+Lankás utca
+Lant utca
+Lantos utca
+Lányi Antal utca
+Lapály utca
+Lapát utca
+Lapátos utca
+Lapos dűlő
+Lapos köz
+Lapos utca
+Lápos utca
+Lappantyú utca
+Lapu utca
+Laska utca
+Laskó utca
+Lassú utca
+László utca
+Lászlófalva utca
+Latabár Kálmán utca
+Látóhegy utca
+Látóhegyi út
+Latorca utca
+Laufenauer utca
+Laura út
+Láva köz
+Láva utca
+Lavotta utca
+Lázár deák utca
+Lázár utca
+Lázár utca / Nagysándor József utca
+Lázár Vilmos utca
+Lea utca
+Leander sétány
+Leányfalu utca
+Leányka utca
+Lebstück Mária utca
+Léc utca
+Lechner Ödön fasor
+Lechner Ödön sétány
+Lecke utca
+Légcsavar utca
+Legenda utca
+Legény utca
+Legénybíró utca
+Legényes utca
+Legényrózsa utca
+Léghajó körút
+Légió utca
+Légszesz utca
+Legyező utca
+Legyezőfű utca
+Lehel tér
+Lehel utca
+Leiningen Károly utca
+Leiningen út
+Leiningen utca
+Lejáró köz
+Lejtő út
+Lejtős köz
+Léka utca
+Lékai bíboros tér
+Lélek sétány
+Lelesz utca
+Lemberg utca
+Len utca
+Lencse utca
+Lencsike utca
+Lendvay utca
+Lenfonó utca
+Lengő utca
+Lengyel sétány
+Lengyel utca
+Lenhossék utca
+Lenke utca
+Lenkeház utca
+Lenkei utca
+Lenkey János utca
+Lenvászon utca
+Lenvirág utca
+Leonardo da Vinci köz
+Leonardo da Vinci utca
+Lépcsős utca
+Lepence utca
+Lépés utca
+Lepke dűlő
+Lepke köz
+Lepke utca
+Lepkeszeg utca
+Lepkevirág utca
+Leshegy utca
+Lestyán utca
+Létai András utca
+Létra utca
+Lev Tolsztoj sétány
+Léva utca
+Lévay utca
+Levedi utca
+Levél utca
+Leveles utca
+Levendula utca
+Levente utca
+Libella köz
+Libertás utca
+Lidérc köz
+Lidérc utca
+Lídia utca
+Liezen-Mayer sétány
+Liget sor
+Liget tér
+Liget utca
+Ligeti György utca
+Likőr utca
+Lila utca
+Lilaakác utca
+Lilaorgona utca
+Lili major köz
+Lilik utca
+Liliom utca
+Liliomfa utca
+Lilla utca
+Lillafüred utca
+Limanova köz
+Limanova tér
+Limanova utca
+Linda tér
+Linzi lépcső
+Lipcse utca
+Lipót utca
+Lipótmezei út
+Lipótvár utca
+Lippa utca
+Lipthay utca
+Liptó utca
+Liptói utca
+Líra utca
+Lisznyai utca
+Lisszabon sétány
+Liszt Ferenc köz
+Liszt Ferenc tér
+Liszt Ferenc út
+Liszt Ferenc utca
+Liszt utca
+Litva utca
+Liva-malom utca
+Lívia utca
+Ljubljana tér
+Lóállás utca
+Lobbanó utca
+Lobó utca
+Lobogó utca
+Lóca utca
+Lóczy Lajos utca
+Locsoló utca
+Logodi utca
+Lóherés utca
+Lohr Ferenc sétány
+Lokátor utca
+Lokomotív utca
+Lókos utca
+Lomb utca
+Lombos utca
+Lomnic utca
+Lomnici utca
+Lonka utca
+Lónyay utca
+Lóránt köz
+Lóránt út
+Lorántffy Zsuzsanna lépcső
+Lorántffy Zsuzsanna út
+Lorántffy Zsuzsanna utca
+Lórév utca
+Losonc utca
+Losonci tér
+Losonci utca
+Lósy Imre utca
+Lotz Károly utca
+Lovag utca
+Lovarda utca
+Lovas út
+Lovas utca
+Lóvásár utca
+Lovassy László utca
+Lóvasút köz
+Lovasvölgyi utca
+Lovász utca
+Lóverseny tér
+Lőcs utca
+Lőcse utca
+Lőcsei út
+Lőcsei utca
+Lőcsevár utca
+Lőpor utca
+Lőpormalom utca
+Lőportár köz
+Lőportár utca
+Lőportorony utca
+Lőrinc pap tér
+Lőrinc tér
+Lőrinci út
+Lőrincz utca
+Lőtér utca
+Löveg utca
+Lövész köz
+Lövész utca
+Lövőház utca
+Lövölde tér
+Lőwy Izsák utca
+Lublói utca
+Luca köz
+Lucerna köz
+Lucernás köz
+Lucernás utca
+Lucfenyő utca
+Lúd utca
+Ludány köz
+Ludány utca
+Ludas utca
+Ludovika Campus körút
+Ludovika tér
+Lugas utca
+Lugos utca
+Lugosi utca
+Lujza utca
+Lukács György utca
+Lukács Miklós út
+Lukács utca
+Lukácsi Sándor utca
+Lupény utca
+Luther Márton utca
+Luther utca
+Lyka Károly utca
+Maci köz
+Mackó utca
+Macskajáték utca
+Mácsonya utca
+Madách Imre tér
+Madách Imre út
+Madách Imre utca
+Madách utca
+Madár lépcső
+Madár utca
+Madaras utca
+Madarassy László utca
+Madarász köz
+Madarász utca
+Madarász Viktor utca
+Madárdomb köz
+Madárhegyi út
+Madéfalva utca
+Maderspach Károlyné út
+Maderspach Károlyné utca
+Maderspach Viktor sétány
+Mádi köz
+Mádi utca
+Madridi utca
+Mády Lajos utca
+Madzsar Jószef utca / Hadrianus utca
+Madzsar József utca
+Madzsarné Jászi Alice utca
+Mag utca
+Magas út
+Magas utca
+Magasház utca
+Magasházy utca
+Magaslati utca
+Magasles utca
+Magasút dűlő
+Magasúti köz
+Magasúti lejtő
+Magdolna utca
+Maglódi út
+Máglya köz
+Mágnes utca
+Magnólia utca
+Magor utca
+Magtár utca
+Magvető utca
+Magyar László utca
+Magyar Nobel-díjasok útja
+Magyar szárnyak dűlő
+Magyar utca
+Magyarádi utca
+Magyarfalu utca
+Magyarhida utca
+Magyari István utca
+Magyarok Nagyasszonya tér
+Magyarvár utca
+Mahunka Imre tér
+Majális utca
+Majolika utca
+Major köz
+Major utca
+Majoranna utca
+Majori út
+Majorsági dűlő
+Majosháza utca
+Május 1. tér
+Május 1. utca
+Május utca
+Májusfa utca
+Mák utca
+Makád utca
+Makk utca
+Makkos utca
+Makkosi út
+Makó Pál utca
+Makói utca
+Makovecz Imre utca
+Mákvirág köz
+Maláta köz
+Maláta utca
+Maléter Pál utca
+Málna köz
+Málna utca
+Malomárok utca
+Malomház utca
+Malomkerék tér
+Malomkerék utca
+Malomkő utca
+Malomrét utca
+Malomvíz utca
+Mályinka utca
+Mályva köz
+Mályva tér
+Mályva utca
+Mályvarózsa utca
+Mandula utca
+Mandulafa utca
+Mandulavirág utca
+Mansfeld Péter utca
+Mányoki Ádám utca
+Mányoki út
+Mányoki utca
+Marabu utca
+Máramaros köz
+Máramaros út
+Máramarosi út
+Máramarosi utca
+Máramarossziget utca
+Marcell utca
+Március 15. tér
+Március 15. utca
+Március utca
+Marcus Aurelius köz
+Marczali tér
+Marczibányi tér
+Marek József utca
+Márfa utca
+Márffy utca
+Márga köz
+Márga utca
+Margaréta utca
+Margit körút
+Margit utca
+Margitháza utca
+Margitliget utca
+Margitta utca
+Margó Tivadar utca
+Margó utca
+Mária királyné útja
+Mária tér
+Mária Terézia utca
+Mária út
+Mária utca
+Máriahegy dűlő
+Máriahegy utca
+Máriaremetei út
+Máriás utca
+Máriássy utca
+Marina sétány
+Markó utca
+Markovits Iván utca
+Márkus Emília utca
+Markusovszky tér
+Márna utca
+Marógép utca
+Marokszedő utca
+Maros köz
+Maros utca
+Marosfő utca
+Maroshévíz utca
+Marosújvár utca
+Marosvásárhely utca
+Marót utca
+Mars utca
+Marschall György utca
+Márta utca
+Martin köz
+Martin utca
+Martinász utca
+Martinovics Ignác utca
+Martinovics tér
+Martinovics utca
+Mártírok útja
+Mártírok útja / Nagysándor József utca
+Márton Áron tér
+Márton köz
+Márton út
+Márton utca
+Mártonfa utca
+Mártonffy utca
+Mártonhegyi út
+Mártonlak utca
+Mártonvölgy utca
+Márvány utca
+Máté apostol utca
+Máté utca
+Mátéháza utca
+Mátészalka utca
+Matild utca
+Mátka utca
+Mátra köz
+Mátra utca
+Mátrafüred utca
+Mátray utca
+Matróz utca
+Matrózszálló út
+Mátyás Balázs Tamás tér
+Mátyás király köz
+Mátyás király tér
+Mátyás király út
+Mátyás király utca
+Mátyás tér
+Mátyás utca
+Mátyásdomb tér
+Mátyásföldi tér
+Mátyáshegyi köz
+Mátyáshegyi út
+Matyó utca
+Mayerffy Ferenc utca
+Mázoló utca
+Mázsa tér
+Mázsa utca
+Mazsola utca
+Mecenzéf utca
+Mechwart András út
+Mechwart lépcső
+Mechwart tér
+Mecseki utca
+Mécses utca
+Mecset utca
+Mécsvirág utca
+Meddőhányó utca
+Medence utca
+Meder utca
+Medgyessy Ferenc utca
+Mednyánszky utca
+Medve utca
+Medvehagyma utca
+Medveszőlő utca
+Medvetalp utca
+Megyer utca
+Megyeri út
+Meggy utca
+Meggyes utca
+Meggyfa utca
+Meggyvágó utca
+Méh utca
+Méhecske utca
+Méhes utca
+Méhész utca
+Méhkas köz
+Meixner Ildikó tér
+Melczer utca
+Melinda út
+Melocco köz
+Mély utca
+Mélyfúró utca
+Mélykút utca
+Mélytó utca
+Mendei utca
+Menedékes utca
+Menedékház utca
+Ménes utca
+Ménesi út
+Menta utca
+Mentő utca
+Menyasszony utca
+Menyecske utca
+Menyét út
+Menyhért utca
+Méra utca
+Meredek utca
+Merész utca
+Merkúr utca
+Mérleg utca
+Mérnök utca
+Mérő utca
+Merzse utca
+Mese köz
+Mese utca
+Mesgye utca
+Mester utca
+Mester utca / Ferenc körút
+Mesterházi utca
+Mész utca
+Mészáros József utca
+Mészáros Lőrinc utca
+Mészáros utca
+Mészégető utca
+Meszes utca
+Mészkő utca
+Mészöly utca
+Méta utca
+Meténg utca
+Méter utca
+Metró utca
+Mexikói út
+Méz utca
+Mézes utca
+Mézesfehér utca
+Mézeskalács tér
+Mező köz
+Mező utca
+Mezőcsát utca
+Mezőhegyes utca
+Mezőkövesd út
+Mezőlak utca
+Mezőőr utca
+Mezősas utca
+Mezőtárkány utca
+Mezőtúr utca
+Mezővár köz
+Mezővár utca
+Miatyánk utca
+Micimackó utca
+Mihalik Sándor utca
+Mihálkovics utca
+Mihály utca
+Mikes Kelemen köz
+Mikes Kelemen utca
+Mikes utca
+Miklós tér
+Miklós utca
+Miklósvár utca
+Mikó Sándor utca
+Mikó utca
+Mikoviny utca
+Mikszáth Kálmán tér
+Mikszáth Kálmán út
+Mikszáth Kálmán utca
+Mikszáth utca
+Milán utca
+Mildenberger köz
+Mildenberger utca
+Millennium utca
+Millenniumi sétány
+Mimóza utca
+Minár Gyula utca
+Mindszenty József bíboros tér
+Mindszenty József tér
+Minerva utca
+Minta utca
+Mintaasztalos utca
+Mintakert utca
+Mirtusz utca
+Miskolci utca
+Mocsaras dűlő
+Mocsaras utca
+Modori utca
+Moesz Gusztáv sétány
+Mogyoró utca
+Mogyoród útja
+Mogyoródi út
+Mogyorós utca
+Moha köz
+Moha utca
+Mohács utca
+Mohai köz
+Mohai út
+Mokány utca
+Mókus út
+Mókus utca
+Molnár C. Pál lejtő
+Molnár Ferenc tér
+Molnár István sétány
+Molnár József utca
+Molnár utca
+Molnár Viktor utca
+Molnárfecske utca
+Monda utca
+Mongol utca
+Monoki utca
+Monori utca
+Monostori út
+Montevideo utca
+Mór utca
+Móra Ferenc utca
+Móri utca
+Móricz Zsigmond út
+Móricz Zsigmond utca
+Morzsa utca
+Mosoly utca
+Mosonyi utca
+Moszkva sétány
+Mosztár utca
+Motor utca
+Motorkerékpár utca
+Mozaik utca
+Mozdonyfűtő utca
+Mozdonyvezető utca
+Mozsár utca
+Muflon utca
+Muhar utca
+Muhi utca
+Munkács utca
+Munkácsy Mihály út
+Munkácsy Mihály utca
+Munkácsy utca
+Munkás utca
+Munkásház utca
+Munkásotthon utca
+Mura utca
+Muraköz utca
+Muraközi utca
+Murányi utca
+Muránykő utca
+Muskátli utca
+Muskétás utca
+Muskotály köz
+Muskotály utca
+Muskotályos utca
+Must utca
+Mustár utca
+Mutatványos tér
+Múzeum körút
+Múzeum utca
+Muzsika utca
+Muzsla utca
+Műkő utca
+Műszerész utca
+Művelődés utca
+Művész sétány
+Művész út
+Művezető utca
+Nád utca
+Nadály utca
+Nádas utca
+Nádasdy Ferenc utca
+Nádasdy Kálmán utca
+Nádasdy utca
+Nádaspart utca
+Nádastó utca
+Náday Ferenc utca
+Nádirigó utca
+Nádor Ödön utca
+Nádor utca
+Nádorliget utca
+Nádszál utca
+Nádudvar utca
+Nádvágó utca
+Nágocs utca
+Nagy Balogh János utca
+Nagy Diófa utca
+Nagy Fuvaros utca
+Nagy Győry István köz
+Nagy Győry István utca
+Nagy Ignác utca
+Nagy Imre tér
+Nagy Jenő utca
+Nagy Kőbánya utca
+Nagy Lajos király útja
+Nagy Lajos király útja / Czobor utca
+Nagy Lajos körút
+Nagy Lajos tér
+Nagy Templom utca
+Nagyajtai utca
+Nagybánya utca
+Nagybányai lépcső
+Nagybányai út
+Nagybecskerek tér
+Nagybecskerek utca
+Nagyboldogasszony tér
+Nagyboldogasszony utca
+Nagydobos utca
+Nagy-Duna sor
+Nagyenyed utca
+Nagy-Hangács köz
+Nagy-Hangács utca
+Nagyicce sor
+Nagyicce utca
+Nagyida köz
+Nagyida utca
+Nagykalapács utca
+Nagykanizsa utca
+Nagykapos utca
+Nagykároly utca
+Nagy-Káros-híd dűlő
+Nagykevély utca
+Nagykikinda utca
+Nagykovácsi út
+Nagykőrösi út
+Nagylegelői utca
+Nagymákfa utca
+Nagymező utca
+Nagymihály utca
+Nagyréde utca
+Nagyrét utca
+Nagysalló utca
+Nagysándor József utca
+Nagysurány utca
+Nagyszalonta köz
+Nagyszalonta utca
+Nagyszeben tér
+Nagyszeben út
+Nagyszeben utca
+Nagyszékes utca
+Nagyszénás utca
+Nagyszentmiklósi út
+Nagyszombat utca
+Nagyszombati utca
+Nagyszőlős utca
+Nagytarcsai út
+Nagytétényi út
+Nagyvárad tér
+Nagyvárad utca
+Nagyváradi utca
+Nagyvázsony utca
+Nánási köz
+Nánási út
+Nándor utca
+Nándorfejérvár köz
+Nándorfejérvári út
+Nap köz
+Nap utca
+Napfény utca
+Napfürdő utca
+Naphal utca
+Naphegy tér
+Naphegy utca
+Napkelet köz
+Napkelet utca
+Napkelte utca
+Napközi utca
+Naplás út
+Naplemente utca
+Napló utca
+Napmátka utca
+Nápoly utca
+Napóra utca
+Napos út
+Napraforgó köz
+Napraforgó utca
+Naprét utca
+Naprózsa utca
+Napsugár lépcső
+Napsugár utca
+Napvirág utca
+Narancs utca
+Narancsvirág utca
+Nárcisz utca
+Násfa utca
+Naspolya utca
+Naszád utca
+Násznagy utca
+Naszód utca
+Natasa utca
+Nebántsvirág utca
+Nebuló utca
+Nedecvár utca
+Nedű utca
+Nefelejcs utca
+Negyed utca
+Négylovas utca
+Nehézfémforma-öntő utca
+Nektár utca
+Nemes Nagy Ágnes sétány
+Nemes utca
+Nemesbük utca
+Nemeske utca
+Német utca
+Németh József utca
+Németh László sétány
+Németh László utca
+Németi Ernő utca
+Németpróna utca
+Németvölgyi lépcső
+Németvölgyi út
+Nemez utca
+Népes utca
+Népfelkelő utca
+Népfürdő utca
+Népligeti út
+Népsziget út
+Népszínház utca
+Neptun utca
+Neszmélyi köz
+Neszmélyi út
+Neumann János utca
+Nevegy köz
+Nevegy utca
+Nevelő utca
+Névtelen tér
+Névtelen utca
+Nezsider utca
+Nimród utca
+Noémi utca
+Nógrádi köz
+Nógrádi utca
+Nógrádkövesd utca
+Nógrádverőce dűlő
+Nógrádverőce út
+Nonn János utca
+Nóra utca
+Normafa út
+Noszlopy utca
+Nótafa utca
+Nótárius utca
+Nőegylet utca
+Nőszirom utca
+Növény utca
+Nővér utca
+Nyár utca
+Nyárád utca
+Nyaraló utca
+Nyárfa utca
+Nyárfás sor
+Nyárfás utca
+Nyárs utca
+Nyáry Pál utca
+Nyéki út
+Nyél utca
+Nyereg út
+Nyereg utca
+Nyeremény utca
+Nyerges köz
+Nyerges utca
+Nyerő utca
+Nyest utca
+Nyíl utca
+Nyílhegy utca
+Nyílpuska utca
+Nyílvessző utca
+Nyír utca
+Nyírbátor utca
+Nyíregyháza utca
+Nyírfa utca
+Nyírfajd utca
+Nyírfás köz
+Nyírpalota út
+Nyírség utca
+Nyitány utca
+Nyitra utca
+Nyitrai utca
+Nyomda utca
+Nyomdász utca
+Nyomdok utca
+Nyugati tér
+Nyugati út
+Nyúl utca
+Nyuszi sétány
+Nyuszt utca
+Ó utca
+Óarany utca
+Oázis köz
+Oázis utca
+Óbarack utca
+Óbester utca
+Óbor köz
+Óbor utca
+Obsitos utca
+Óbudai utca
+Obulus köz
+Obulus utca
+Óceánárok utca
+Ócsai út
+Ocskay László út
+Óda utca
+Ódry Árpád utca
+Ófalu utca
+Ógyalla köz
+Ógyalla tér
+Ógyalla utca
+Óhegy dűlő
+Óhegy utca
+Óhuta utca
+Október 6. utca
+Október huszonharmadika utca
+Októberi sétány
+Olaj utca
+Olajbogyó utca
+Olajfa utca
+Olajhegy utca
+Olajkikötő utca
+Olajliget köz
+Olajliget utca
+Olaszfa utca
+Olaszliszka utca
+Olasztelek utca
+Olcsva utca
+Olga utca
+Olíva köz
+Olló utca
+Olof Palme sétány
+Ólom utca
+Olt utca
+Oltárkő utca
+Olthíd utca
+Oltó utca
+Oltvány köz
+Oltvány utca
+Omnibusz utca
+Ond utca
+Ond vezér sétány
+Ond vezér útja
+Ónodi köz
+Ónodi utca
+Opál utca
+Oportó utca
+Óra köz
+Óra út
+Óradna utca
+Orbán Balázs út
+Orbán Balázs utca
+Orbán István utca
+Orbán utca
+Orbánhegyi dűlő
+Orbánhegyi út
+Orbó utca
+Orchidea utca
+Orczy tér
+Orczy út
+Ordas köz
+Ordas út
+Ordas utca
+Orgona köz
+Orgona utca
+Orgonafüzér utca
+Orgonás utca
+Orgoványi utca
+Orgoványiszőlő dűlő
+Orion utca
+Orkán utca
+Orlay utca
+Orló utca
+Ormánság utca
+Ormay Norbert utca
+Ormódi utca
+Ormos utca
+Orom utca
+Orosháza utca
+Oroszlán utca
+Oroszvár köz
+Oroszvár utca
+Oroszvég lejtő
+Oroszvég utca
+Orsika tér
+Orsó utca
+Orsolya utca
+Orsova utca
+Orsovahida utca
+Orsovai utca
+Ország út
+Országalma utca
+Országbíró utca
+Országh Tivadar utca
+Országház utca
+Ortaháza utca
+Orvos lépcső
+Orvos utca
+Ostor utca
+Ostorhegy utca
+Ostoros út
+Ostrom utca
+Osvát utca
+Oszkár utca
+Oszkó utca
+Oszlány utca
+Oszlop utca
+Osztag köz
+Osztag utca
+Osztály utca
+Otthon utca
+Ottó utca
+Óvár utca
+Óvoda utca
+Óvodás köz
+Óvónő utca
+Ózdi utca
+Ozmán utca
+Ózon utca
+Ozorai utca
+Öböl dűlő
+Ököl utca
+Ökörszem köz
+Ökörszem utca
+Ökrös köz
+Ökrös utca
+Ölyv utca
+Önkéntes utca
+Öntő utca
+Öntöde utca
+Öntőház lépcső
+Öntőház utca
+Öntöző utca
+Őr utca
+Ördögárok utca
+Ördögmalom utca
+Ördögorom lejtő
+Ördögorom út
+Ördögszekér utca
+Ördögszikla köz
+Ördögszikla út
+Öregbükk utca
+Öregfalusi utca
+Őrgébics utca
+Őrhalom utca
+Őrhely utca
+Őrjárat utca
+Őrjáró tér
+Örkény István utca
+Őrlő köz
+Őrlő utca
+Örmény utca
+Őrmester utca
+Őrmezei út
+Őrnagy utca
+Örökzöld utca
+Öröm utca
+Örömvölgy utca
+Örs utca
+Örs vezér útja
+Őrség utca
+Örsöddűlő út
+Őrszem utca
+Őrtorony utca
+Őrtűz utca
+Örvény utca
+Őrvezető utca
+Örvös köz
+Örvös utca
+Ősagárd utca
+Ősrepülő utca
+Ösvény utca
+Ősz utca
+Őszapó utca
+Őszibarack utca
+Őszike utca
+Őszirózsa utca
+Összefogás sétány
+Összefogás utca
+Összekötő utca
+Ötpacsirta utca
+Ötvenes utca
+Ötvös János utca
+Öv utca
+Övezet utca
+Őz köz
+Őz utca
+Őzgida utca
+Őzike köz
+Őzike út
+Őzláb utca
+Őzsuta utca
+Paál László út
+Pablo Neruda utca
+Pácoló utca
+Pacsirta köz
+Pacsirta tér
+Pacsirta utca
+Pacsirtafű utca
+Pacsirtamező utca
+Padka utca
+Padlizsán utca
+Páfrány út
+Páfránykert utca
+Páfrányliget utca
+Páfrányos út
+Pagony utca
+Pagus utca
+Pais Dezső utca
+Pajkos utca
+Pajor utca
+Pajta utca
+Pajtás utca
+Pajzs utca
+Pákász utca
+Pakos Imre utca
+Pákozd utca
+Pál apostol utca
+Pál utca
+Pala utca
+Palánk utca
+Palánta utca
+Palást utca
+Palatinus utca
+Palicsi utca
+Pálinkás Antal utca
+Pallér utca
+Palló köz
+Pallós utca
+Pálma utca
+Palóc utca
+Pálos utca
+Palota út
+Palotás tér
+Palotás utca
+Pálvölgyi köz
+Pálvölgyi út
+Pálya utca
+Pályaudvar sor
+Pállya Celesztin utca
+Pamut utca
+Páncél utca
+Pancsova utca
+Pándorfalu utca
+Panel utca
+Pannonhalmi út
+Pannónia út
+Pannónia utca
+Panoráma utca
+Pántlika utca
+Pányva utca
+Pap Károly utca
+Pápay István utca
+Papír utca
+Papírgyár utca
+Papnövelde utca
+Papp László sétány
+Papp László tér
+Paprika utca
+Paprikás köz
+Papucsvirág utca
+Pára utca
+Paradicsom utca
+Parány utca
+Párás utca
+Parázs utca
+Párduc utca
+Paripa utca
+Parittya utca
+Párizsi utca
+Park utca
+Párkány utca
+Parkmozi köz
+Parlag dűlő
+Parlagfű utca
+Párnás utca
+Párta köz
+Párta utca
+Partfutó utca
+Parti sétány
+Pasaréti köz
+Pasaréti tér
+Pasaréti út
+Paskál köz
+Paskál utca
+Paskálmalom utca
+Páskom utca
+Páskomliget utca
+Passuth László utca
+Paszomány utca
+Paszternák utca
+Pásztó utca
+Pásztor lépcső
+Pásztordomb tér
+Pásztorének utca
+Pásztorfalva utca
+Pásztorlány utca
+Pásztortáska utca
+Pásztortűz utca
+Patak sétány
+Patak utca
+Patakhegyi utca
+Patakhegyi utca 17. II. sor
+Patakhegyi utca 17. III. sor
+Patakhegyi utca 17. IV. sor
+Patakpart utca
+Pataksor utca
+Patakvölgyi lejtő
+Patkó köz
+Patkó utca
+Patkószeg utca
+Patróna utca
+Pattantyús utca
+Pattogós utca
+Patvar utca
+Páty utca
+Pátyod utca
+Patyolat köz
+Patyolat utca
+Paula utca
+Paulay Ede utca
+Pauler utca
+Páva utca
+Pazeller Jakab utca
+Pázmánd utca
+Pázmány Péter sétány
+Pázmány Péter utca
+Pázsit utca
+Pázsitfű utca
+Pázsitos sétány
+Péceli út
+Péceli utca
+Péch Antal utca
+Pecz Ármin sétány
+Pecz Samu utca
+Pécsi Sándor sétány
+Pécsi utca
+Pedellus utca
+Pehely utca
+Pejkó utca
+Pék utca
+Pékerdő utca
+Pelikán Imre utca
+Pelikán utca
+Pelsőc utca
+Pelyvás köz
+Pemete tér
+Pemetefű utca
+Pengő köz
+Pengő utca
+Pentele utca
+Pentelei Molnár utca
+Pentelényi János utca
+Perbete utca
+Perc utca
+Perczel Mór utca
+Pércsi Lajos lépcső
+Perec utca
+Pered utca
+Peregi út
+Perem dűlő
+Perem út
+Perem utca
+Perényi köz
+Perényi lejtő
+Perényi út
+Perényi Zsigmond utca
+Peres utca
+Pereszke köz
+Pereszke utca
+Perje utca
+Perjés utca
+Permet utca
+Pesti Gábor utca
+Pesti srácok sétány
+Pesti út
+Pestújhelyi tér
+Pestújhelyi út
+Pestvidéki utca
+Peták utca
+Péter apostol utca
+Péter Pál köz
+Péter Pál utca
+Péter utca
+Peterdy köz
+Peterdy utca
+Péterfy Sándor utca
+Péterhalmi út
+Péterhegyi dűlő
+Péterhegyi köz
+Péterhegyi lejtő
+Péterhegyi út
+Péteri út
+Péterke utca
+Pétervárad utca
+Pethe Ferenc tér
+Pethényi köz
+Pethényi út
+Petneházy köz
+Petneházy utca
+Petőfi Sándor utca
+Petőfi tér
+Petőfi utca
+Petra utca
+Petrence utca
+Petrencés utca
+Petrezselyem utca
+Petri utca
+Petróleum utca
+Petrőczy utca
+Petúnia utca
+Petur utca
+Petz Ármin sétány
+Petz Ferenc utca
+Petzvál József utca
+Pezsgő utca
+Pézsma utca
+Piac tér
+Piac utca
+Piactér utca
+Piarista köz
+Piarista utca
+Pici sétány
+Pici utca
+Pihenő köz
+Pikkely utca
+Pikó utca
+Pilinszky János köz
+Pilisi utca
+Pillangó dűlő
+Pillangó utca
+Pille köz
+Pille utca
+Pilóta utca
+Pilvax köz
+Pimpó utca
+Pince köz
+Pincemester utca
+Pincér utca
+Pinceszer utca
+Pint utca
+Pintér József utca
+Pintér utca
+Pinty utca
+Pintyőke utca
+Piócás dűlő
+Pipa utca
+Pipacs utca
+Pipishegy utca
+Pipiske utca
+Pipitér utca
+Pirkadat utca
+Pirók Gyula utca
+Piroska köz
+Piroska utca
+Pirosrózsa utca
+Piski utca
+Pistahegyi köz
+Pistahegyi út
+Piszke utca
+Pisztráng utca
+Pitvar utca
+Pitypang utca
+Platán sor
+Platán utca
+Platánliget utca
+Platina utca
+Plébánia utca
+Plútó utca
+Podhorszky utca
+Podmaniczky Frigyes tér
+Podmaniczky utca
+Podmaniczky Zsuzsanna utca
+Podolin utca
+Pogány köz
+Pogány utca
+Pogánytorony utca
+Pógyor István utca
+Pohár utca
+Pók utca
+Polgár utca
+Pollack Mihály tér
+Pomázi köz
+Pomázi út
+Pongrácz köz
+Pongrácz út
+Pongrátz Gergely tér
+Pontos utca
+Ponty utca
+Popieluszko utca
+Poprád utca
+Poprádi út
+Poprádi utca
+Pór Bertalan köz
+Por köz
+Porcelán utca
+Portyázó út
+Porzó utca
+Pósa Lajos utca
+Posta köz
+Postakocsi utca
+Postakürt utca
+Postamester utca
+Postás utca
+Poszáta utca
+Posztó utca
+Posztógyár köz
+Posztógyár utca
+Póth Irén utca
+Povl Bang-Jensen utca
+Pozsony utca
+Pozsonyi út
+Pozsonyi utca
+Pöfeteg utca
+Pöltenberg Ernő utca
+Pöltenberg utca
+Pörge utca
+Pöröly utca
+Pöstyén tér
+Pöstyén utca
+Pöszméte utca
+Pöttyös köz
+Pöttyös utca
+Práter utca
+Prém utca
+Prés utca
+Présház utca
+Prielle Kornélia utca
+Prímás utca
+Privigye utca
+Prodám utca
+Prohászka Ottokár utca
+Prokopp Sándor utca
+Promontor utca
+Psota Irén utca
+Puczi Béla tér
+Puli köz
+Puli sétány
+Pulszky Ferenc sétány
+Pulszky utca
+Puskapor utca
+Puskás Ferenc utca
+Puskás Öcsi tér
+Puskás Tivadar utca
+Puskin utca
+Puszta köz
+Puszta utca
+Pusztadombi köz
+Pusztadombi utca
+Pusztakamarás utca
+Pusztakúti köz
+Pusztakúti út
+Pusztaszeri köz
+Pusztaszeri út
+Putnok utca
+Puttonyos utca
+Pünkösdfürdő utca
+Püspök utca
+Rába utca
+Ráby Mátyás utca
+Ráckeve utca
+Rácz Aladár köz
+Rácz Aladár út
+Rácsos utca
+Ráday Gedeon utca
+Ráday utca
+Rädda Barnen utca
+Räde Károly sétány
+Radics Béla utca
+Rádió utca
+Radna utca
+Radnó utca
+Radnóti Miklós út
+Radnóti Miklós utca
+Radóc utca
+Radovic Dusán köz
+Radvány utca
+Rahó utca
+Rajka utca
+Rajki Márton tér
+Rák utca
+Rákász utca
+Rakéta utca
+Rákó utca
+Rákóczi Ferenc utca
+Rákóczi tér
+Rákóczi út
+Rákóczi utca
+Rákóczikert utca
+Rakodó utca
+Rákos köz
+Rákos tér
+Rákos út
+Rákos utca
+Rákoscsaba utca
+Rákosi út
+Rákoskerti utca
+Rákosmezei Repülők útja
+Rákosmezei tér
+Rákosmezei út
+Rákosmező köz
+Rákosmező utca
+Rákospalotai körvasút sor
+Rákospalotai út
+Rákospatak utca
+Rákosvölgyi köz
+Rákosvölgyi utca
+Rákosszeg utca
+Raktár utca
+Raktárház utca
+Raktártorony utca
+Rámás utca
+Rámhegy utca
+Ramocsa utca
+Ránki utca
+Raoul Wallenberg utca
+Rapaics Raymund sétány
+Ráskay Lea utca
+Ráspoly utca
+Ráth György utca
+Ratkóc köz
+Ratkóc utca
+Rátót utca
+Rátz László utca
+Reáltanoda utca
+Réce utca
+Recés utca
+Rege út
+Regele János utca
+Regélő utca
+Regény utca
+Regényes utca
+Régész utca
+Reggel utca
+Régi Fóti út
+Régi posta utca
+Régi tér
+Regina köz
+Régivám köz
+Régivám utca
+Regőcze utca
+Regőczi István tér
+Regöly utca
+Regős köz
+Regős utca
+Reguly Antal utca
+Reichl Kálmán utca
+Reitter Ferenc utca
+Rejtő Jenő utca
+Réka utca
+Rekettye utca
+Remény utca
+Reményi Ede utca
+Reményik Sándor utca
+Reménység utca
+Remete köz
+Remete út
+Remete utca
+Remetehegyi út
+Remetevölgyi utca
+Remíz sétány
+Remíz utca
+Rend utca
+Rendelő utca
+Rendőr utca
+Répa utca
+Répásy Mihály utca
+Repce utca
+Repcsény utca
+Repkény út
+Repkény utca
+Repülő utca
+Repülőtéri út
+Rerrich Béla sétány
+Rés utca
+Reszelő utca
+Részes utca
+Rét köz
+Rét utca
+Rétalja lejtő
+Retek utca
+Réti csík utca
+Rétifarkas utca
+Rétifű utca
+Rétihéja utca
+Rétkerülő út
+Rétköz utca
+Rétsár utca
+Rétvége utca
+Retyezáti út
+Rév utca
+Révay köz
+Révay utca
+Révész utca
+Reviczky ezredes utca
+Reviczky Gyula utca
+Reviczky köz
+Reviczky utca
+Rezeda utca
+Rezgő köz
+Rezgő utca
+Rezgőfű utca
+Rézmű utca
+Rézműraktár utca
+Reznek utca
+Rézöntő utca
+Rézüst utca
+Rézvirág utca
+Rézsű utca
+Rhédey utca
+Riadó utca
+Rianás utca
+Ribáry utca
+Ribizli lépcső
+Richter Gedeon utca
+Riedl Frigyes utca
+Riesz Frigyes utca
+Rigmus utca
+Rigó utca
+Rím utca
+Rimaszombat utca
+Rimaszombati út
+Ringató utca
+Ringló út
+Rippl-Rónai utca
+Riszti János utca
+Ritka köz
+Ritka utca
+Rizling utca
+Rizskalász utca
+Robert Bosch utca
+Róbert Károly körút
+Róbert utca
+Robogó utca
+Rodostó utca
+Roham utca
+Rohonc utca
+Róka utca
+Rókahegyi út
+Rókaláb utca
+Rókales utca
+Rókavár utca
+Rokolya utca
+Rokon utca
+Rókushegyi lépcső
+Római sétány
+Római tér
+Római út
+Római utca
+Román utca
+Rómer Flóris utca
+Romhány utca
+Romhányi József utca
+Róna köz
+Róna utca
+Ronyva utca
+Roskovics utca
+Rosta utca
+Róth Miksa utca
+Rottenbiller utca
+Rovás utca
+Rovátka utca
+Róza köz
+Rozália sor
+Rozália utca
+Rozgonyi köz
+Rozgonyi Piroska utca
+Rozgonyi utca
+Rozmaring utca
+Rozs utca
+Rózsa dűlő
+Rózsa köz
+Rózsa utca
+Rózsabarack utca
+Rózsabimbó utca
+Rózsabokor utca
+Rózsadomb utca
+Rózsafa utca
+Rózsahegy utca
+Rózsakert utca
+Rózsakert utca / Minta utca
+Rózsakvarc utca
+Rózsalevél utca
+Rózsaliget köz
+Rózsás utca
+Rózsaszál utca
+Rózsaszirom utca
+Rózsaszőlő utca
+Rózsatő utca
+Rózsavölgyi tér
+Rózsavölgyi utca
+Rozsda utca
+Rozsdafarkú utca
+Rozsnyay utca
+Rozsnyó köz
+Rozsnyó tér
+Rozsnyó utca
+Rozsos utca
+Rőf utca
+Rögös utca
+Rökk Szilárd utca
+Röntgen utca
+Röppentyű köz
+Röppentyű utca
+Rövid utca
+Rőzse köz
+Rőzse utca
+Rubik Ernő út
+Rubin utca
+Ruca utca
+Rudavszky utca
+Rudnyánszky utca
+Rugó utca
+Rumbach Sebestyén utca
+Rupphegyi köz
+Rupphegyi út
+Ruszti út
+Rutafa utca
+Ruthén út
+Ruttka utca
+Rügy utca
+Sabrák utca
+Sáfár Péter utca
+Sáfrány utca
+Sági utca
+Sajka utca
+Sajó utca
+Sajtó utca
+Sajtoló utca
+Salak utca
+Salamon utca
+Saláta utca
+Salétrom utca
+Salgótarjáni utca
+Sámfa utca
+San Marco utca
+Sánc utca
+Sándor István utca
+Sándor Móric lépcső
+Sándor utca
+Sándy Gyula köz
+Sáránd utca
+Sárbogárdi út
+Sárfű utca
+Sárgabarack utca
+Sárgarigó utca
+Sárgarózsa utca
+Sarjú út
+Sarkad utca
+Sarkadi Imre utca
+Sarkantyú utca
+Sárkány utca
+Sárkányhajó dűlő
+Sárköz utca
+Sarló utca
+Sarlósfecske utca
+Sármány utca
+Saroglya köz
+Saroglya utca
+Sarolta utca
+Sárosi utca
+Sárospatak út
+Sárpatak utca
+Sárrét utca
+Saru utca
+Sas köz
+Sas utca
+Sás utca
+Sasadi köz
+Sasadi út
+Sasbérc utca
+Sasfészek utca
+Sasfiók utca
+Sásfű köz
+Sashalmi köz
+Sashalmi sétány
+Sashalmi tér
+Sashalom utca
+Sashegyi út
+Sáska utca
+Saskő tér
+Sásliliom utca
+Sasvár utca
+Sasszem utca
+Sátor utca
+Sáv utca
+Savanyúkút utca
+Savoyai Jenő tér
+Schaub Mihály utca
+Scheiber Sándor utca
+Schell Gyuláné tér
+Schön Győző utca
+Schulek Frigyes lépcső
+Schulek Frigyes sétány
+Schüller út
+Schwartzer Ferenc utca
+Schweidel József utca
+Schweidel utca
+Sebestyén utca
+Sebész köz
+Sebész utca
+Segesvár utca
+Segner János utca
+Seidl lépcső
+Sellő utca
+Selmec utca
+Selmecbánya utca
+Selmeci utca
+Selyem utca
+Selyemakác utca
+Selyemfonó utca
+Selyemkóró köz
+Semmelweis utca
+Semsey Andor utca
+Seneca köz
+Sepsiszentgyörgy utca
+Septimius Severus utca
+Sereg utca
+Seregély köz
+Seregély utca
+Seregélyes utca
+Serény utca
+Serfőző utca
+Serleg utca
+Serpenyő köz
+Serpenyő utca
+Sibrik Miklós út
+Sík utca
+Sikló utca
+Siklórepülő köz
+Silvanus sétány
+Sima utca
+Simándi tér
+Simándi utca
+Simándy József utca
+Simon Bolivar sétány
+Simon utca
+Simonfa utca
+Simongát utca
+Simongáti köz
+Simonkai Lajos sétány
+Simonyi Géza utca
+Simonyi Zsigmond utca
+Sín utca
+Sina Simon sétány
+Sinkovits Imre utca
+Sínpár utca
+Sió utca
+Sion lépcső
+Síp utca
+Sipka utca
+Sipos Pál utca
+Sipos tér
+Sirály sétány
+Sirály utca
+Sírkert út
+Siroki utca
+Sisak utca
+Sisakos sáska utca
+Sisakvirág utca
+Smaragd utca
+Só utca
+Sobieski János utca
+Sóderes utca
+Sóderos utca
+Sodrás utca
+Sodronyos utca
+Sógor utca
+Sóhaj utca
+Sóház utca
+Solt utca
+Sólyatér utca
+Solymár köz
+Solymár utca
+Solymárvölgyi út
+Solymász utca
+Sólyom köz
+Sólyom lépcső
+Sólyom utca
+Sólyomvölgy utca
+Som utca
+Somberek sor
+Somfa köz
+Somfa utca
+Somkút utca
+Somlay Artúr sétány
+Somló köz
+Somló lépcső
+Somlói út
+Somlókert utca
+Somlyó Zoltán utca
+Somlyói Nagy Sándor utca
+Somlyói utca
+Sommás utca
+Somogyi Béla utca
+Somogyi József köz
+Somogyi László sétány
+Somogyi út
+Somorjai utca
+Somos utca
+Somoskő utca
+Soó Miksa sétány
+Soó Rezső sétány
+Sopron út
+Sorház utca
+Soroksári út
+Sorompó utca
+Sós utca
+Sósfürdő utca
+Sóska utca
+Sósmocsár út
+Sota Rusztaveli tér
+Sóvári utca
+Sóvirág utca
+Söjtör utca
+Sörétgyár utca
+Sörgyár utca
+Sörház utca
+Sörös utca
+Sörraktár utca
+Sötétvágás utca
+Sövény utca
+Spanyolrét út
+Sport utca
+Sportcsarnok utca
+Sportpálya utca
+Sporttelep utca
+Sramli utca
+Stáció utca
+Stáhly utca
+Stefan Wyszyński utca
+Stefánia út
+Stefánia utca
+Steindl Imre út
+Steindl Imre utca
+Stoczek utca
+Stollár Béla utca
+Strand lépcső
+Strand sétány
+Strázsa köz
+Strázsa utca
+Strázsahegy utca
+Strázsahegyi dűlő
+Stróbl Alajos út
+Stróbl Alajos utca
+Stromfeld Aurél út
+Stubnyai utca
+Suba utca
+Sudár utca
+Sugár út
+Suháng utca
+Sujtás utca
+Sulyok utca
+Sulyom utca
+Surányi Ferenc utca
+Susogó utca
+Susulyka utca
+Sügér utca
+Sükösd utca
+Süllő utca
+Sülysápi utca
+Sümegvár köz
+Sümegvár utca
+Sün utca
+Sürgöny utca
+Süss Nándor sétány
+Sütő utca
+Sütöde utca
+Süveg utca
+Süvöltő utca
+Svachulay Sándor utca
+Svájci út
+Szabács utca
+Szabad Hongkong út
+Szabad köz
+Szabad rét utca
+Szabad sajtó út
+Szabadföld út
+Szabadharcosok útja
+Szabadhatár utca
+Szabadka utca
+Szabadkai út
+Szabadkai utca
+Szabadság köz
+Szabadság sétány
+Szabadság tér
+Szabadság utca
+Szabadszó utca
+Szabina út
+Szablya utca
+Szabó Antal utca
+Szabó Dezső sétány
+Szabó Ervin tér
+Szabó Ervin utca
+Szabó Ilonka utca
+Szabó József köz
+Szabó József utca
+Szabó köz
+Szabó Lőrinc utca
+Szabó Magda sétány
+Szabó utca
+Szabóky Rezső utca
+Szabolcs köz
+Szabolcs utca
+Szabolcsi Bence tér
+Szabolcska Mihály utca
+Szacsvay köz
+Szacsvay utca
+Szádelő köz
+Szádelő utca
+Szajkó utca
+Szajol utca
+Szák utca
+Szakács utca
+Szakadék út
+Szakajtó köz
+Szakály utca
+Szakiskola utca
+Szakóca utca
+Szakolca utca
+Szakolcai utca
+Szakoly utca
+Szalafő utca
+Szalag lépcső
+Szalag utca
+Szalamandra köz
+Szalamandra út
+Szalánci utca
+Szalárdi Mór utca
+Szalaska dűlő
+Szalay utca
+Szálfa utca
+Szállás köz
+Szállás utca
+Szállító utca
+Szalma utca
+Szalmarózsa tér
+Szalmarózsa utca
+Szalóki utca
+Szalonka köz
+Szalonka út
+Szalonka utca
+Szalonkales utca
+Szalontai utca
+Számadó utca
+Szamaránszki dűlő
+Szamóca köz
+Szamóca utca
+Szamorodni utca
+Szamos köz
+Szamos utca
+Szamovár utca
+Szanatórium utca
+Szánkó utca
+Szánkózó út
+Szántás utca
+Szánthó Géza utca
+Szántó utca
+Szántóföld utca
+Szapáry utca
+Száraz utca
+Szárazhegy köz
+Szárazhegy út
+Száraznád utca
+Szárcsa utca
+Szárhegy utca
+Szarka utca
+Szarkaláb utca
+Szárny utca
+Szárnyas utca
+Szárnyaskerék út
+Szarvas csárda tér
+Szarvas Gábor út
+Szarvas tér
+Szarvas út
+Szarvas utca
+Szarvashegy utca
+Szász Károly utca
+Szászváros utca
+Szatmár utca
+Szatmárhegy utca
+Szatmári utca
+Szatmárnémeti utca
+Száva utca
+Százados út
+Százdi utca
+Százház utca
+Százszorszép köz
+Százszorszép utca
+Szebeni utca
+Széchenyi István köz
+Széchenyi István tér
+Széchenyi István utca
+Széchenyi Ödön utca
+Széchenyi tér
+Széchenyi út
+Széchenyi utca
+Széchenyi-emlék út
+Szeder lépcső
+Szeder utca
+Szederfa utca
+Szederkény utca
+Szedersor utca
+Szedres utca
+Szeg utca
+Szegedi Róza utca
+Szegedi út
+Szegély utca
+Szegfű köz
+Szegfű utca
+Szegvári utca
+Széher út
+Székács utca
+Székely Bertalan utca
+Székely Elek út
+Székely György utca
+Székely Mihály utca
+Székely utca
+Székelyhíd utca
+Székelykapu utca
+Székelykeresztúr utca
+Székelyszenttamás utca
+Székelyudvarhely utca
+Szekér utca
+Szekerce utca
+Szekeres utca
+Székes utca
+Székesdűlő sor
+Szekfű Gyula utca
+Székfűvirág utca
+Székicsér utca
+Székpatak utca
+Szekszárdi utca
+Széky Endre utca
+Szél utca
+Szelence utca
+Szeles Erika tér
+Szelesdomb utca
+Szélfű utca
+Szélkakas utca
+Széll Kálmán tér
+Szellő utca
+Szellőrózsa utca
+Szellős út
+Szélmalom utca
+Szélső utca
+Széltető köz
+Szélvész utca
+Szemafor köz
+Szemafor utca
+Szemere István tér
+Szemere köz
+Szemere Miklós utca
+Szemere utca
+Szemlőhegy utca
+Szén utca
+Széna tér
+Szénás köz
+Szénás utca
+Széncinke utca
+Szenczi Molnár Albert utca
+Szendi utca
+Szendrő köz
+Szendrő utca
+Szenes Iván tér
+Szenice utca
+Szent Adalbert tér
+Szent Benedek utca
+Szent Erzsébet tér
+Szent Flórián utca
+Szent Gellért lépcső
+Szent Gellért tér
+Szent Gellért utca
+Szent György tér
+Szent György utca
+Szent Imre herceg út
+Szent Imre herceg utca
+Szent Imre tér
+Szent Imre utca
+Szent István körút
+Szent István köz
+Szent István tér
+Szent István út
+Szent István utca
+Szent János utca
+Szent József utca
+Szent kereszt tér
+Szent Korona utca
+Szent Korona útja
+Szent Kristóf utca
+Szent Lajos tér
+Szent László tér
+Szent László út
+Szent László utca
+Szent Lőrinc sétány
+Szent Mihály utca
+Szent Orbán tér
+Szent Sebestyén köz
+Szent Teréz utca
+Szentendrei út
+Szentendrei út/Vasút sor
+Szentendrei utca
+Szentes utca
+Szentgotthárd utca
+Szentgyörgyi Dezső utca
+Szentháromság tér
+Szentháromság utca
+Szentimrey utca
+Szentkereszt út
+Szentkirályi utca
+Szentlélek tér
+Szentlőrinci út
+Szentmihályi út
+Szentmiklósi út
+Szentpétery utca
+Szenttamás utca
+Szép Ernő sétány
+Szép Ilona utca
+Szép Juhászné köz
+Szép Juhászné út
+Szép utca
+Szepes utca
+Szepesi utca
+Szepesség utca
+Széphalom utca
+Széphegy utca
+Szépkilátás út
+Szépkilátó utca
+Széplak utca
+Szépvölgyi dűlő
+Szépvölgyi köz
+Szépvölgyi út
+Szerb Antal út
+Szerb Antal utca
+Szerb utca
+Szerdahely utca
+Szerdahelyi utca
+Szerecsendió utca
+Szered utca
+Szerelmey Miklós utca
+Szerelvény köz
+Szerémi sor
+Szerémi út
+Szeréna köz
+Szeréna út
+Szerenád utca
+Szerencs utca
+Szerencse utca
+Szerkocsi utca
+Szertár utca
+Szérű utca
+Szérűraktár utca
+Szérűskert utca
+Szervét Mihály tér
+Szervián utca
+Szervita tér
+Szeszgyár köz
+Szeszgyár utca
+Szidu Evdoxia utca
+Sziget köz
+Szigetbecse utca
+Szigetcsárda utca
+Szigetcsép utca
+Szigetdűlő belső útja
+Szigetdűlő középső útja
+Szigethalom utca
+Szigeti József utca
+Szigeti Kálmán utca
+Szigetújfalu utca
+Szigetvár utca
+Szigetvári köz
+Szigetvári utca
+Szigligeti utca
+Szigony utca
+Szihalom utca
+Szíjgyártó utca
+Szikes utca
+Szikla utca
+Szikra utca
+Szikratávíró utca
+Szikszó utca
+Szil utca
+Szilágyi Dezső tér
+Szilágyi Dezső utca
+Szilágyi Erzsébet fasor
+Szilágyi Erzsébet utca
+Szilágyi Mihály utca
+Szilágyi utca
+Szilágyság utca
+Szilágysomlyó utca
+Szilaj utca
+Szilánk utca
+Szilárd utca
+Szilas út
+Szilasliget utca
+Szilaspatak sor
+Szilaspatak utca
+Szilassy út
+Szilfa utca
+Szilfás utca
+Szilke utca
+Szilva utca
+Szilvafa utca
+Szilváni utca
+Szindbád tér
+Szindbád utca
+Színes utca
+Színesfém utca
+Színház köz
+Színház utca
+Színjátszó utca
+Szinva utca
+Szinyei Merse utca
+Szipka utca
+Szirmos utca
+Szirom utca
+Szirt utca
+Szirtes út
+Szita köz
+Szitakötő utca
+Szitás köz
+Szitás utca
+Szitnya utca
+Szittya utca
+Szív utca
+Szivacs utca
+Szivarfa utca
+Szivattyú utca
+Szívvirág utca
+Szlacsányi Ferenc utca
+Szlanka utca
+Szlatina utca
+Szlávy köz
+Szlávy utca
+Szlovák út
+Szobi utca
+Szobor utca
+Szoboszlai utca
+Szobránc köz
+Szobránc utca
+Szófia utca
+Szolnoki út
+Szolyva utca
+Szombathelyi tér
+Szomjas Gáspár utca
+Szomolány köz
+Szomolány utca
+Szomolnok utca
+Szomorúfűz utca
+Szomory Dezső tér
+Szomszéd utca
+Szonáta utca
+Szondi tér
+Szondi utca
+Szováta utca
+Szőcs Bertalan utca
+Szöcske utca
+Sződemeter utca
+Sződliget utca
+Szög utca
+Szökőár utca
+Szőlő köz
+Szőlő utca
+Szőlődomb utca
+Szőlőfürt köz
+Szőlőfürt utca
+Szőlőhegy utca
+Szőlőkert köz
+Szőlőkert utca
+Szőlőlugas utca
+Szőlőműves utca
+Szőlős utca
+Szőlősor utca
+Szőlőtelep utca
+Szőlővész utca
+Szőlővirág utca
+Szőnyeg utca
+Szőnyi István köz
+Szőnyi István utca
+Szőnyi köz
+Szőnyi út
+Szörény utca
+Szövet utca
+Szövetség utca
+Szövő utca
+Szövőgyár utca
+Szövőszék utca
+Szpáhi utca
+Sztárai Mihály tér
+Sztehlo Gábor utca
+Sztregova köz
+Sztregova utca
+Szugló utca
+Szugló utca / Nagy Lajos király útja
+Szuglói körvasút sor
+Szúnyog utca
+Szunyogh út
+Szurdok utca
+Szurmay Sándor fasor
+Szurmay Sándor út
+Szurmay tábornok utca
+Szűcs István utca
+Szűcs utca
+Szűr utca
+Szüret utca
+Szürkebarát utca
+Szürkebegy utca
+Szűz utca
+Tabán utca
+Tábla utca
+Táblás köz
+Táblás utca
+Tabódy Ida tér
+Tábor utca
+Táborhegyi lépcső
+Táborhegyi út
+Táborhely utca
+Tábornok utca
+Tagló utca
+Tahi utca
+Tájék utca
+Tájkép utca
+Takács Menyhért utca
+Takács Sándor utca
+Takács utca
+Takarék utca
+Takaros utca
+Taksony sor
+Taksony utca
+Talaj utca
+Tálas utca
+Taliga utca
+Taling utca
+Tallér utca
+Talpas utca
+Tálpatak utca
+Talpfa köz
+Talpfa utca
+Táltos utca
+Tállya utca
+Tamara utca
+Tamás köz
+Tamás utca
+Tamási Áron utca
+Tambura utca
+Tanár utca
+Táncos utca
+Táncsics Mihály út
+Táncsics Mihály utca
+Táncsics utca
+Tanító utca
+Tanműhely köz
+Tanoda tér
+Tanuló utca
+Tanya utca
+Tápió tér
+Tápió utca
+Tápióbicske utca
+Tápiógyörgye utca
+Tápiósüly utca
+Tápiószecső utca
+Tápiószele utca
+Tapló utca
+Tapolca utca
+Tapolcsányi utca
+Tar utca
+Tarack utca
+Tarasz Sevcsenko tér
+Tarcali utca
+Tarcsai köz
+Tarcsai út
+Tárcsás utca
+Tardoskedd utca
+Tárház utca
+Tarhos utca
+Tarján utca
+Tarka köz
+Tarkagéb utca
+Tarkarét utca
+Tárkony utca
+Tarkő utca
+Tarló utca
+Tárna utca
+Tárnok utca
+Táró utca
+Tárogató lejtő
+Tárogató út
+Tarpai tér
+Tarpai utca
+Tarpatak utca
+Tarpataki utca
+Társ utca
+Társasház utca
+Tarsoly utca
+Tarsolylemez utca
+Tartsay utca
+Tartsay Vilmos utca
+Tas utca
+Tas vezér utca
+Táska utca
+Tatai utca
+Tatárka utca
+Tatárvirág utca
+Tátika utca
+Tatjána utca
+Tátra tér
+Tátra utca
+Tátrafüred tér
+Tátraszirt sor
+Tavas utca
+Tavasz utca
+Tavaszmező utca
+Távcső utca
+Távíró köz
+Távíró utca
+Tavirózsa tér
+Tavirózsa utca
+Tbiliszi tér
+Tearózsa utca
+Technikus utca
+Tegez utca
+Téglaégető utca
+Téglagyár köz
+Téglagyár tér
+Téglagyár utca
+Téglagyártó utca
+Téglavető köz
+Téglavető utca
+Tegzes köz
+Tegzes utca
+Teherkocsi utca
+Tejút utca
+Tekercselő utca
+Tekerőpatak utca
+Tekla utca
+Teknő utca
+Tél utca
+Tél utca / Pozsonyi utca
+Tél utca /Pozsonyi utca
+Telefondűlő út
+Telek utca
+Telekes utca
+Teleki Blanka utca
+Teleki László tér
+Teleki Pál köz
+Teleki utca
+Telep utca
+Telepes utca
+Telepy utca
+Teleszkóp utca
+Télisás utca
+Telkes utca
+Teller Ede út
+Temes utca
+Temesvár köz
+Temesvár utca
+Temesvár utca / Mártírok útja
+Temesvári út
+Temesvári utca
+Temető köz
+Temető sor
+Temető utca
+Temetőkert utca
+Templom köz
+Templom tér
+Templom utca
+Tengelice utca
+Tengeri utca
+Tengerszem köz
+Tengerszem utca
+Tenkefürdő utca
+Tenkes utca
+Terebesi utca
+Terelő utca
+Teremszeg utca
+Terény utca
+Térey Pál utca
+Teréz körút
+Teréz utca
+Tergenye utca
+Termál utca
+Termény utca
+Termő utca
+Tersánszky Józsi Jenő köz
+Tersánszky Józsi Jenő sétány
+Terv utca
+Tervező utca
+Tessedik tér
+Testvér köz
+Testvérhegyi köz
+Testvérhegyi lejtő
+Testvérhegyi út
+Testvériség tér
+Testvériség utca
+Teszársz Károly utca
+Tétényi köz
+Tétényi út
+Tétényi utca
+Tétényliget utca
+Teve utca
+Textilgyár utca
+Thallóczy Lajos utca
+Thaly Kálmán utca
+Than Károly utca
+Thék Endre utca
+Thomán István utca
+Thorma János utca
+Thorotzkay Péter gróf utca
+Thököly út
+Thököly utca
+Thurzó utca
+Tibavár utca
+Tibor utca
+Tiborc utca
+Tigris utca
+Tigriskő utca
+Tihamér utca
+Tihany tér
+Tihany utca
+Tihanyi utca
+Tilinkó köz
+Tímár utca
+Timföld utca
+Timót utca
+Timur utca
+Tinódi Lantos Sebestyén köz
+Tinódi utca
+Tinóru utca
+Tipegő utca
+Tippan utca
+Tisza István utca
+Tisza köz
+Tisza utca
+Tiszafa utca
+Tiszafüred utca
+Tiszakömlő utca
+Tiszanána utca
+Tiszaörs utca
+Tiszavirág utca
+Tisztes utca
+Titán utca
+Titel utca
+Tivadar utca
+Tizedes utca
+Tó utca
+Tóalmás utca
+Tóberek utca
+Toborzó köz
+Toborzó utca
+Toboz utca
+Tófalva utca
+Tóga utca
+Tokaji utca
+Tóköz utca
+Tolcsvai utca
+Toldalagi Pál utca
+Toldás köz
+Toldi Miklós utca
+Toldi sor
+Toldi utca
+Toldy Ferenc utca
+Toldy lépcső
+Toldy utca
+Tolnai Lajos utca
+Tolnay Károly utca
+Tolsztoj tér
+Tom Lantos sétány
+Tomaj utca
+Tómalom utca
+Tomori köz
+Tomori Pál utca
+Tomori utca
+Tompa köz
+Tompa Mihály utca
+Tompa utca
+Tompaház utca
+Tonyó dűlő
+Topánka utca
+Tópart köz
+Tópart utca
+Topáz utca
+Topolya utca
+Toportyán utca
+Torbágy utca
+Torda utca
+Tordai út
+Tordai utca
+Torma Károly utca
+Torma utca
+Torma Zsófia sétány
+Tornagörgő utca
+Tornalja utca
+Tornavár utca
+Tornóc utca
+Torockó köz
+Torockó tér
+Torockó utca
+Torontál utca
+Toronya köz
+Toronya utca
+Toronyház utca
+Torzsa utca
+Tószeg utca
+Tótasszonyi út
+Tótfalusi Kis Miklós sétány
+Tóth Ágoston utca
+Tóth Aladár út
+Tóth Aladár utca
+Tóth Árpád sétány
+Tóth Árpád utca
+Tóth István utca
+Tóth József utca
+Tóth Kálmán utca
+Tóth Lőrinc utca
+Tóváros út
+Tóvirág utca
+Tő utca
+Töhötöm utca
+Töhötöm vezér utca
+Tőke utca
+Tökhegyi út
+Tölcsér utca
+Tölgy utca
+Tölgyerdő utca
+Tölgyes út
+Tölgyesi utca
+Tölgyfa köz
+Tölgyfa utca
+Töltény utca
+Töltés köz
+Töltés tér
+Töltés utca
+Tömb utca
+Tömlős utca
+Tömő utca
+Tömörkény utca
+Tömös utca
+Tőr utca
+Törcsvár utca
+Törek utca
+Töretlen utca
+Törköly utca
+Törley tér
+Törő utca
+Török Bálint utca
+Török Flóris utca
+Török Ignác utca
+Török köz
+Török Pál utca
+Török utca
+Törökbálinti út
+Törökbecse utca
+Törökkő utca
+Törökőr utca
+Törökszegfű tér
+Törökugrató utca
+Törökverő út
+Törökvész lejtő
+Törökvész út
+Törpe utca
+Törpegém utca
+Törpeharcsa utca
+Törvény utca
+Törzs utca
+Tövis utca
+Tövishát utca
+Tőzeg utca
+Trafó dűlő
+Traianus tér
+Transzformátorgyár utca
+Trautmann Róbert sétány
+Trefort utca
+Trencsén utca
+Trencséni utca
+Trinitárius utca
+Trófea utca
+Trombitás út
+Tuba utca
+Tubarózsa utca
+Tujafa utca
+Tulipán dűlő
+Tulipán utca
+Tulipánfa utca
+Tungsram utca
+Tura utca
+Turán tér
+Turán utca
+Turay Ida köz
+Turbán utca
+Turbina utca
+Turbolya köz
+Túri István út
+Turista út
+Turján köz
+Turjános körút
+Túrkeve utca
+Turóc utca
+Túróci Balázs utca
+Turóci utca
+Turul köz
+Turul utca
+Tusa utca
+Tusnád utca
+Tusnádi köz
+Tusnádi utca
+Tutaj utca
+Tutajos utca
+Túzok köz
+Túzok utca
+Tű utca
+Tücsök lépcső
+Tücsök utca
+Tüköry utca
+Tűlevél utca
+Tülök utca
+Tünde utca
+Tündér lépcső
+Tündér utca
+Tündérfürt utca
+Tündérhegyi út
+Tündérkert utca
+Tündérliget utca
+Tündérrózsa utca
+Tündérvár utca
+Tündérvirág utca
+Türbe tér
+Türkiz utca
+Türr István utca
+Tüske köz
+Tüske utca
+Tüskés utca
+Tüzér utca
+Tűzföld utca
+Tűzkő utca
+Tűzliliom utca
+Tűzmester utca
+Tűzoltó utca
+Tűztövis utca
+Tűzvirág utca
+Udvard utca
+Udvarhely utca
+Udvarhelyi utca
+Ugarszél köz
+Ugarszél út
+Ugocsa utca
+Ugor utca
+Ugró Gyula sor
+Ugron Gábor utca
+Új barázda utca
+Új élet utca
+Új Kőbánya utca
+Új utca
+Újarad utca
+Újbor utca
+Újfalusi út
+Ujgur mártírok útja
+Újház utca
+Újházy utca
+Újhegyi sétány
+Újhegyi út
+Újkisház utca
+Újlak köz
+Újlak utca
+Újlaki utca
+Újliget sétány
+Újmajor utca
+Újmajori dűlő
+Újmajori utca
+Újmegyeri tér
+Újpalotai út
+Újsor utca
+Újszász utca
+Újszilvás utca
+Újtelep út
+Újvár utca
+Újvidék sétány
+Újvidék tér
+Újvidék utca
+Újvilág utca
+Ulászló utca
+Ungvár köz
+Ungvár utca
+Ungvári utca
+Unoka utca
+Úrbéres utca
+Úri utca
+Uszály utca
+Uszoda utca
+Úszódaru utca
+Úszóláp utca
+Utas utca
+Utász utca
+Útilapu utca
+Utód utca
+Úttörő utca
+Úttörők útja
+Úz utca
+Uzsok tér
+Uzsok utca
+Uzsoki utca
+Üde utca
+Üdülő sor
+Üdülő út
+Ügető utca
+Ügyész utca
+Üllői köz
+Üllői út
+Ültetvény utca
+Űrhajós utca
+Ürmény utca
+Üröm utca
+Ürömfű utca
+Ürömhegyi lejtő
+Ürömhegyi út
+Ürömi köz
+Ürömi út
+Ürömi utca
+Üst utca
+Üstökös utca
+Üteg utca
+Ütköző sor
+Üveges utca
+Üvegház utca
+Üzbég utca
+V. utca
+Vácbottyán utca
+Vácduka tér
+Vácegres utca
+Váchartyán utca
+Váci Mihály tér
+Váci út
+Váci utca
+Vackor utca
+Vácrátót tér
+Vadalma utca
+Vadaskerti utca
+Vadász utca
+Vadászhegyi köz
+Vadászhegyi utca
+Vadászkürt utca
+Vadászles utca
+Vadetető utca
+Vadevezős utca
+Vadgalamb utca
+Vadgesztenye utca
+Vadkacsa utca
+Vadkert utca
+Vadkörte utca
+Vadlúd utca
+Vadóc utca
+Vadon utca
+Vadorzó utca
+Vadőr utca
+Vadréce utca
+Vadrepce köz
+Vadrezeda köz
+Vadrózsa utca
+Vadruca utca
+Vadszőlő utca
+Vadvirág utca
+Vadvíz utca
+Vág utca
+Vágány utca
+Vágány utca / Róbert Károly körút
+Vágás utca
+Vágfarkasd utca
+Vághó Ferenc utca
+Vági utca
+Vágó köz
+Vágó utca
+Vágóhíd utca
+Vagon köz
+Vágsellye utca
+Vágújhely utca
+Vahot utca
+Vajda János utca
+Vajda Lajos sétány
+Vajda Péter utca
+Vajda utca
+Vajdahunyad sétány
+Vajdahunyad utca
+Vajk fejedelem utca
+Vajk utca
+Vajkay utca
+Vak Bottyán utca
+Vakond utca
+Valéria tér
+Valéria utca
+Váli utca
+Valkói utca
+Váltó köz
+Váltó utca
+Váltóőr utca
+Vályog utca
+Vám utca
+Vámház körút
+Vámosgyörk utca
+Vándor Sándor utca
+Vándor utca
+Vanília utca
+Vannay József utca
+Ványoló utca
+Vár utca
+Váradi utca
+Váralja utca
+Varannó utca
+Varázs utca
+Varázséji Béla tér
+Várfok utca
+Varga Katalin utca
+Vargánya utca
+Várgede utca
+Vargha Gyula utca
+Vargyas utca
+Várhegy utca
+Variházy Oszkár utca
+Varjú Kálmán utca
+Varjú utca
+Varjúháj utca
+Varjútövis köz
+Várkapitány utca
+Vármegye utca
+Várna utca
+Városfal köz
+Városfal utca
+Városház tér
+Városház utca
+Városkapu utca
+Városkúti köz
+Városkúti út
+Városligeti fasor
+Városmajor utca
+Varró utca
+Varrógép utca
+Varrógépgyár utca
+Varsa utca
+Varsányi Irén utca
+Varsó utca
+Várvíz utca
+Váry köz
+Vas Gereben köz
+Vas Gereben utca
+Vas Gereben utca / Ady Endre út
+Vas Gereben utca/ Ady Endre út
+Vas utca
+Vasad utca
+Vásár tér
+Vásár utca
+Vásárfia utca
+Vásárhelyi Pál út
+Vásárhelyi Pál utca
+Vásárló utca
+Vasas köz
+Vasas utca
+Vasbakter köz
+Vasfű utca
+Vasgolyó utca
+Vasgyár utca
+Vaskapu utca
+Vaskő utca
+Vaskút utca
+Vasláb utca
+Vaslemez utca
+Vasöntő utca
+Vaspálya utca
+Vasrózsa utca
+Vastáncos köz
+Vasút sor
+Vasút utca
+Vasutasház utca
+Vasutaskert utca
+Vasutastelep utca
+Vasútőr utca
+Vasvári Pál utca
+Vasvirág sor
+Vattagyár utca
+Vay Ádám utca
+Váza utca
+Vazul utca
+Vázsonyi Vilmos sétány
+Vécs köz
+Vecseház utca
+Vecsés út
+Vecsési utca
+Vecsey Ferenc utca
+Vécsey Károly utca
+Vécsey köz
+Vécsey utca
+Veder utca
+Védgát utca
+Védő utca
+Vedres Márk utca
+Vég utca
+Végvár utca
+Vegyész utca
+Vegyigépgyár utca
+Vegyszer utca
+Véka utca
+Velence utca
+Véménd utca
+Vencel utca
+Vend utca
+Vendég utca
+Vendel sétány
+Vendel utca
+Venetianer utca
+Vénusz utca
+Venyige utca
+Vép utca
+Vera utca
+Verbéna utca
+Verbó utca
+Vércse köz
+Vércse utca
+Veréb utca
+Verebély utca
+Verecke köz
+Verecke lépcső
+Verecke út
+Vereckei köz
+Vereckei utca
+Verejték utca
+Verem utca
+Veres Pálné utca
+Veres Péter út
+Veresegyházi utca
+Vereskő utca
+Verespatak utca
+Vergilius köz
+Vérhalom tér
+Vérhalom utca
+Verhovina utca
+Vermes Miklós utca
+Vérmező út
+Verona angyalai sétány
+Veronika utca
+Verőce köz
+Verőce utca
+Verőfény utca
+Vers utca
+Versec sor
+Versec utca
+Verseci utca
+Verseghy Ferenc utca
+Verseny utca
+Vérszerződés utca
+Vértanú utca
+Vértes Marcell utca
+Vértesi utca
+Vésnök utca
+Véső utca
+Vesta köz
+Veszprémi utca
+Vessző utca
+Vesszősfia János utca
+Vetés utca
+Vető utca
+Vezekény köz
+Vezekény utca
+Vezér utca
+Vezeték utca
+Vezseny utca
+VI. utca
+Viador utca
+Victor Hugo utca
+Vida dűlő
+Vidám utca
+Vidámvásár utca
+Vidámverseny utca
+Vidor utca
+Vidra utca
+Víg utca
+Vigadó tér
+Vigadó utca
+Vígszínház utca
+Vigyázó Ferenc utca
+Vihar utca
+Viharhegyi út
+Viharvédő utca
+Vihorlát út
+Vihorlát utca
+VII. utca
+VIII. utca
+Vika köz
+Vikár Béla utca
+Villa utca
+Villám utca
+Villamos utca
+Villany utca
+Villányi út
+Villanytelep utca
+Villő utca
+Vilma út
+Vilmos utca
+Vincellér út
+Vincellér utca
+Viola utca
+Virág Benedek utca
+Virág utca
+Virágkertész utca
+Virágos utca
+Virágoskert utca
+Virágosnyereg út
+Virágpatak út
+Virágvölgy köz
+Virágvölgy utca
+Virányos köz
+Virányos út
+Virradat utca
+Visegrádi köz
+Visegrádi utca
+Visi Imre utca
+Visnyovszky Lajos utca
+Visonta utca
+Visszatérő köz
+Visszatérő utca
+Visszhang utca
+Vitéz utca
+Vitkovics Mihály utca
+Vitorla utca
+Vitorlás utca
+Vitorlázó út
+Vívó utca
+Viza utca
+Vizafogó sétány
+Vizafogó utca
+Vízakna utca
+Vízér utca
+Vizes utca
+Vízesés utca
+Vízforrás utca
+Vízgát utca
+Vízhordó lépcső
+Vízhordó utca
+Vízi utca
+Víziboglárka utca
+Vízimalom sétány
+Vízimalom utca
+Vízimenta utca
+Vízimolnár köz
+Vízimolnár utca
+Víziorgona utca
+Vízisport utca
+Vízkerék utca
+Vízmosás lejtő
+Vízmosás utca
+Vízmű utca
+Víznyelő utca
+Vízöntő utca
+Vízpart utca
+Víztorony köz
+Víztorony tér
+Víztorony utca
+Víztükör utca
+Vizsla köz
+Vizsla utca
+Volán utca
+Volkmann utca
+Vonal utca
+Vonás utca
+Vonat utca
+Vöcsök utca
+Vőfély utca
+Vőlegény utca
+Völgy utca
+Völgycsillag utca
+Völgyhajó utca
+Vörösbegy utca
+Vörösberkenye utca
+Vörösdinka utca
+Vörösfenyő utca
+Vöröskereszt utca
+Vöröskő utca
+Vöröskővár utca
+Vörösmajor utca
+Vörösmarty Mihály út
+Vörösmarty Mihály utca
+Vörösmarty tér
+Vörösmarty utca
+Vöröstorony lejtő
+Vöröstorony lépcső
+Vöröstorony utca
+Vörösvári út
+Vulkán utca
+Wagner utca
+Wahrmann Mór köz
+Warga László út
+Wartha Vince utca
+Washington György sétány
+Wass Albert tér
+Wéber Károly utca
+Wein János út
+Weiner Leó utca
+Weiss Manfréd út
+Weiss Márton utca
+Wekerle Sándor utca
+Wesselényi utca
+Wesselényi utca / Erzsébet körút
+Wigner Jenő Pál tér
+Winston Churchill sétány
+Winterl Jakab József sétány
+Wittmann Viktor utca
+Wlassics Gyula utca
+Wolfner utca
+Wysocki utca
+X. utca
+Xantus utca
+XI. utca
+XII. utca
+XIII. utca
+XIV. utca
+XIX. utca
+XV. utca
+XVI. utca
+XVII. utca
+XVIII. utca
+XX. utca
+XXI. utca
+XXII. utca
+XXIII. utca
+XXIV. utca
+XXIX. utca
+XXV. utca
+XXVI. utca
+XXVII. utca
+XXVIII. utca
+Ybl Miklós tér
+Ybl Miklós út
+Zab utca
+Zabfű utca
+Zabla utca
+Zabola utca
+Zách utca
+Zádor utca
+Zafír utca
+Zágon utca
+Zágrábi köz
+Zágrábi utca
+Zagyva utca
+Záhony utca
+Zajzon utca
+Zakariás József utca
+Zala György utca
+Zala utca
+Zalaegerszeg utca
+Zalai út
+Zalán utca
+Zaláta utca
+Zalatna utca
+Zalatnai utca
+Zalavár utca
+Zamárdi utca
+Zambelli Lajos utca
+Zamenhof utca
+Zámori utca
+Zápor utca
+Zaránd köz
+Zaránd utca
+Zárda utca
+Zászlós utca
+Zászlóvivő utca
+Zátony dűlő
+Závodszky Zoltán utca
+Zay utca
+Zboró köz
+Zebegény utca
+Zeke utca
+Zelk Zoltán út
+Zeller utca
+Zemplén Győző utca
+Zemplén utca
+Zengő utca
+Zenta utca
+Zentai út
+Zerge lépcső
+Zerge utca
+Zerind vezér utca
+Zeyk Domokos utca
+Zichy Géza utca
+Zichy Jenő utca
+Zichy Mihály út
+Zichy Mihály utca
+Zichy utca
+Zielinski Szilárd sétány
+Zilah utca
+Zilahi utca
+Zimony utca
+Zimonyi utca
+Zipernovszky Károly utca
+Zirzen Janka utca
+Zivatar utca
+Zobor utca
+Zoborhegy tér
+Zoborhegy utca
+Zodony utca
+Zoltán utca
+Zólyom utca
+Zólyomi köz
+Zólyomi lépcső
+Zólyomi út
+Zománc utca
+Zombor utca
+Zombori utca
+Zöld körút
+Zöld utca
+Zöldfa utca
+Zöldházi dűlő
+Zöldike utca
+Zöldkert út
+Zöldkő utca
+Zöldlomb utca
+Zöldmáli lejtő
+Zöldmező utca
+Zöldpálya utca
+Zöldséges utca
+Zrínyi Ilona utca
+Zrínyi Miklós út
+Zrínyi utca
+Zrínyiász utca
+Zugligeti út
+Zúgó köz
+Zuhany utca
+Zuhatag sor
+Zuhatag utca
+Zulejka utca
+Zúzmara köz
+Zúzmara utca
+Zuzmó utca
+Zsadány utca
+Zsák Hugó utca
+Zsák Károly utca
+Zsák utca
+Zsalu utca
+Zsálya utca
+Zsámbéki utca
+Zsámoly utca
+Zsarátnok utca
+Zsarnó utca
+Zsázsa utca
+Zseb utca
+Zselic utca
+Zsellér dűlő
+Zsellér utca
+Zsélyi Aladár utca
+Zsemlékes út
+Zsemlye Elemér utca
+Zsemlye utca
+Zsenge utca
+Zsibói utca
+Zsigárd utca
+Zsigmond köz
+Zsigmond tér
+Zsigmond utca
+Zsigmondy Vilmos utca
+Zsil utca
+Zsilip utca
+Zsilvölgy utca
+Zsilvölgyi út
+Zsindely utca
+Zsineg utca
+Zsinór utca
+Zsira utca
+Zsirai Miklós utca
+Zsíroshegyi út
+Zsitva utca
+Zsivaj utca
+Zsófia utca
+Zsókavár utca
+Zsolna utca
+Zsolnai utca
+Zsolnay Vilmos utca
+Zsolt fejedelem utca
+Zsolt utca
+Zsoltina köz
+Zsombék utca
+Zsombékos utca
+Zsombolyai utca
+Zsombor utca
+Zsukó utca
+Zsurló köz
+Zsurló utca
+Zsuzsanna sor
+Zsuzsanna tér
+Zsuzsanna utca
