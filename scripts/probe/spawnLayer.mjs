@@ -11,6 +11,7 @@ import { SEA_LEVEL } from "../../src/world/cells/areaField.ts";
 import { addLand, inRegion, landOf, levelColour, levelLabel, regionRadius, regionTiles, spawnMarks, spawnRegion, speciesColour, summarise, SPAWN_REGION_MAX_HALF, SPAWN_TILE } from "../../src/debug/spawnLayer.ts";
 import { createDimension } from "../../src/sim/dimension.ts";
 import { DEFAULT_MOTOR } from "../../src/world/collision/characterMotor.ts";
+import { COLLISION_CHUNK_SIZE } from "../../src/sim/collisionStreamer.ts";
 
 let checks = 0, failures = 0;
 const check = (what, ok, detail = "") => { checks++; if (!ok) { failures++; console.log(`FAIL ${what}${detail ? `: ${detail}` : ""}`); } };
@@ -75,28 +76,54 @@ check("zones thinnest first", s.zones.every((z, i) => i === 0 || s.zones[i - 1].
 check("densities finite", [s.pointsPerKm2, s.creaturesPerKm2, ...s.zones.map((z) => z.creaturesPerKm2)].every(Number.isFinite));
 check("a square of sea has no land and no density", summarise([], landOf({ x: world.worldExtent * 2, z: 0, half: 500 }, landAt)).creaturesPerKm2 === 0);
 
-// --- on the page, a point's room check builds the trees round it: a tile must fit in a few frames ---
-// The server's own field (the game's room check, a dimension's trunks) on tiles away from the start.
+// --- on the page, a point's room check builds the collision chunks round it: steps must stay small ---
+// The page's steps (debugMap.ts pumpCreatures: one tile's points a step), with the server's own field
+// and room check (a dimension's trunk field), on the same 800 m square the old way (160 m tiles) and
+// the new (SPAWN_TILE), each on a dimension of its own so neither finds the other's chunks built.
 console.log = (...a) => (String(a[0]).startsWith("[") ? undefined : log(...a));
-const dim = createDimension(def.id, { world });
+const dims = [createDimension(def.id, { world }), createDimension(def.id, { world })];
 console.log = log;
 const ROOM = DEFAULT_MOTOR.radius + 0.3;
-const live = createSpawnPointField(def.id, world, rules, zones, [def.spawn], (x, z) => dim.trunks.clear(x, z, ROOM));
-const away = regionTiles({ x: def.spawn.x + 2500, z: def.spawn.z, half: 400 }, { x: def.spawn.x + 2500, z: def.spawn.z });
-let worst = 0, total = 0, livePoints = 0;
-for (const t of away) {
-  const t0 = performance.now();
-  livePoints += spawnMarks(live.near(t.x, t.z, regionRadius(t)), t, () => false).length;
-  const ms = performance.now() - t0;
-  worst = Math.max(worst, ms);
-  total += ms;
+function steps(dim, at, tileSize) {
+  const live = createSpawnPointField(def.id, world, rules, zones, [def.spawn], (x, z) => dim.trunks.clear(x, z, ROOM));
+  const square = { x: def.spawn.x + at[0], z: def.spawn.z + at[1], half: 400 };
+  const times = [];
+  let points = 0;
+  for (const t of regionTiles(square, square, tileSize)) {
+    const t0 = performance.now();
+    points += spawnMarks(live.near(t.x, t.z, regionRadius(t)), t, () => false).length;
+    landOf(t, landAt);
+    times.push(performance.now() - t0);
+  }
+  times.sort((a, b) => a - b);
+  return { points, n: times.length, worst: times.at(-1), p95: times[Math.floor(times.length * 0.95)], total: times.reduce((a, b) => a + b, 0) };
 }
-const perKm2 = total / ((away.length * SPAWN_TILE ** 2) / 1e6);
-check("a tile with the real room checks within a few frames", worst < 400, `worst ${worst.toFixed(0)} ms`);
+const oldWay = steps(dims[0], [2500, 0], 160);
+const newWay = steps(dims[1], [2500, 0], SPAWN_TILE);
+const newGrove = steps(dims[1], [2500, -3500], SPAWN_TILE);
+check("the same points either way", oldWay.points === newWay.points, `${oldWay.points} vs ${newWay.points}`);
+check("a step well under the old worst", newWay.worst < oldWay.worst * 0.6, `${newWay.worst.toFixed(0)} vs ${oldWay.worst.toFixed(0)} ms`);
+check("no more work in all than the old way", newWay.total < oldWay.total * 1.3, `${newWay.total.toFixed(0)} vs ${oldWay.total.toFixed(0)} ms`);
+
+// One 64 m chunk's build in the trunk field, for the record (SLICE.md, the tree collision task): a
+// room check at the middle of chunks no one has asked for, which builds that chunk alone.
+const chunkMs = [];
+for (let k = 0; k < 40; k++) {
+  const x = (Math.floor((def.spawn.x - 3000) / COLLISION_CHUNK_SIZE) + 0.5 + k * 3) * COLLISION_CHUNK_SIZE;
+  const z = (Math.floor((def.spawn.z + 3000) / COLLISION_CHUNK_SIZE) + 0.5) * COLLISION_CHUNK_SIZE;
+  const t0 = performance.now();
+  dims[0].trunks.clear(x, z, 1);
+  chunkMs.push(performance.now() - t0);
+}
+chunkMs.sort((a, b) => a - b);
 
 log(`start's 3 km square: ${s.points} points, ${s.creatures} creatures on ${s.landKm2.toFixed(1)} km² of land: ${s.pointsPerKm2.toFixed(0)} points, ${s.creaturesPerKm2.toFixed(0)} creatures per km² (made in ${made.toFixed(0)} ms without room checks)`);
 log(`  by zone: ${s.zones.map((z) => `${world.areaNames.get(z.zone) ?? z.zone} ${z.creaturesPerKm2.toFixed(0)}/km²`).join(", ")}`);
 log(`  by species: ${s.species.map((x) => `${x.species} ${x.creatures}`).join(", ")}`);
-log(`with the game's room checks: ${away.length} tiles, ${livePoints} points, worst tile ${worst.toFixed(0)} ms, mean ${(total / away.length).toFixed(0)} ms; ${(perKm2 / 1000).toFixed(1)} s a km², so the ${(SPAWN_REGION_MAX_HALF * 2) / 1000} km square fills in about ${((perKm2 * (2 * SPAWN_REGION_MAX_HALF / 1000) ** 2) / 1000).toFixed(0)} s of frames`);
+const line = (name, r) => `${name}: ${r.n} steps, worst ${r.worst.toFixed(0)} ms, 95% under ${r.p95.toFixed(1)} ms, ${(r.total / 640).toFixed(2)} s a km² (${r.points} points)`;
+log(`steps with the game's room checks, 0.64 km² each: ${line("old (160 m tiles)", oldWay)}`);
+log(`  ${line(`new (${SPAWN_TILE} m tiles)`, newWay)}`);
+log(`  ${line("new, in The Sleeping Grove", newGrove)}`);
+log(`one 64 m chunk's build in the trunk field (40 fresh chunks): median ${chunkMs[20].toFixed(1)} ms, worst ${chunkMs.at(-1).toFixed(1)} ms`);
 log(`${checks - failures}/${checks} checks passed`);
 process.exit(failures ? 1 : 0);

@@ -487,8 +487,10 @@ Each leaves the game working: dev server, `npm run probe`, `npm run server`, `np
   left out): spawn points and creatures per km², and per zone, thinnest first. The points are made the
   first time they are asked for, and on the page each one's room check builds the trees of the
   collision chunks round it (about 0.7 s a km² headless): asked for at once, a 6 km square froze the
-  page for minutes. So the layer makes them in 160 m tiles, nearest the player first, 24 ms of them a
-  frame, and draws them as they come (the panel says how far it has got). A view larger than 4 km (the
+  page for minutes. So the layer makes them in 40 m tiles, nearest the player first, 12 ms of them a
+  frame, and draws them as they come; the panel says how far it has got and how long its steps take on
+  the page (mean and worst). 160 m tiles ran 6 fps on the page with frames up to 1.7 s; headless,
+  40 m tiles cut the worst step from 64 to 17 ms for the same work. A view larger than 4 km (the
   World view) shows the 4 km square round the player instead, outlined. Read only. Dungeon creatures are in
   their dungeons' own dimensions and are not on the surface map. On the default world (seed 1338) the
   start's 3 km square has about 90 points and 112 creatures per km² of land (59 to 146 by zone).

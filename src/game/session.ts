@@ -563,10 +563,12 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     // The debug map's creature layer (debug/spawnLayer.ts), from this page's own server: single player only.
     if (server.debug.creatures) {
       const dimension = transfer.dimension;
-      next.debugMap.setSpawnSource((region) => ({
-        marks: spawnMarks(server.debug.creatures?.debug.points(dimension, region.x, region.z, regionRadius(region)) ?? [], region, (key) => server.debug.delta.get(key) !== undefined),
-        playerLevel: progressMirror.progress?.disciplines.find((d) => d.discipline === progressionRules.config.level)?.level ?? null,
-      }));
+      next.debugMap.setSpawnSource({
+        points: (region) => ({
+          marks: spawnMarks(server.debug.creatures?.debug.points(dimension, region.x, region.z, regionRadius(region)) ?? [], region, (key) => server.debug.delta.get(key) !== undefined),
+          playerLevel: progressMirror.progress?.disciplines.find((d) => d.discipline === progressionRules.config.level)?.level ?? null,
+        }),
+      });
     }
     dungeon = createDungeonPresence(next, connection.rules.dungeons, feedback.flames);
     minimap.setCache(next.mapTiles);
