@@ -833,6 +833,9 @@ session when the owner releases it (WORKFLOW.md).
   grid per 64 m chunk (~6-10 ms) only to throw it away, and its 96-chunk cache thrashes (~330 builds for ~170
   chunks per km²). Task (creatures/world lane): trees without the ground grid (scatter with a cheap ground
   probe), and/or a larger cache. Speeds up spawn room checks in the game and the Creatures map layer.
+- Spawning puts creatures on steep slopes and in unreachable places (owner, 2026-11-29). Spawn points should
+  check slope and reachability; that needs the ground heights, so the trunk-field fix above is better done as
+  part of this (reuse the chunk's ground for both, with a larger cache) than by dropping the ground grid.
 
 **Features and compounds**
 - Villages need places for trainers and other people (a smithy, a shop, a hall), not people waiting on the street.
