@@ -152,18 +152,29 @@ A zone is an area of the world (`primaryAreaId` in the terrain sample), with its
 Worked out lazily, one lattice cell at a time, from the seed and the cell's coordinates, so the
 world needs no list of them and a 50 km world costs nothing until someone walks it.
 
-- **Candidates**: one per cell of a lattice at `spacing` (default 80 m), moved by a roll within 0.4
-  of a spacing of the cell's middle. A candidate is dropped when it stands in water or on ground too steep
-  (`maxSlope`), on a road, inside a settlement or a compound's ground, inside a building, or within
-  `safeRadius` (default 60 m) of the dimension's spawn or a link. One that falls on a tree - in its
+- **Candidates**: one per cell of a lattice at `spacing` (65 m; 80 until 2026-11-29, when the owner
+  asked for a third more: 114 creatures a km² round the default world's start became 152), moved by
+  a roll within 0.4 of a spacing of the cell's middle. A candidate is dropped when it stands in water
+  or on ground too steep (`maxSlope`, the grade to any point 2 m round it on the collision grid the
+  bodies walk), on a road, inside a settlement or a compound's ground and a margin round it (8 m and
+  5 m; 25 and 15 until 2026-11-29 - the clear ring round them was too wide), inside a building, or
+  within `safeRadius` (default 60 m) of the dimension's spawn or a link. One that falls on a tree - in its
   trunk, or its roots where they stand higher than a step - moves to the nearest spot with room for a
   body, up to 16 m off, before it is dropped.
+- **Reachable** (SLICE.md playtest: creatures on steep slopes and in unreachable places): a point is
+  kept only where a body can walk 24 m off over the ground - the collision grid's points flooded from
+  it, a step taken where it rises or falls at most 45 degrees (under the motor's 52), over dry land -
+  so never on a ledge in a cliff or in a hollow walled in.
 - **Room for a body** (`src/sim/trunks.ts`): every spot a creature is put down at - the point, each
   member's, a respawn, a wander goal - keeps a body's radius and some clear of every tree and building.
   A tree is rings round its foot: how high its collision pieces stand at each distance, all the way
   round, from its kind's hulls; it is in the way where a piece stands higher than a step and lower
   than a head over the ground there. The trees are the ones the server's collision chunks scatter,
-  so the check holds whether that chunk's collision is in yet or not.
+  so the check holds whether that chunk's collision is in yet or not - and the ones drawn (checked
+  2026-11-29: 40 wooded chunks, the same trees at all three levels of detail). The field keeps each
+  chunk's ground too, its grid's heights and dry land, which the grade and the reachability read
+  (one sampling for both), for its 640 most recently asked-for chunks (96 until 2026-11-29, which
+  thrashed: some 330 builds for 170 chunks a km²; now about one build a chunk).
 - **What stands there** is drawn from the roster of the zone it is in: a kind, and how many - a
   lone creature, a pair, or the species' `group` size - or, with `campChance`, a camp. A small share
   of points (`emptyChance`) stay empty so the land is not a lattice.

@@ -72,6 +72,10 @@ interface Drawn {
   flash: { r: number; g: number; b: number; at: number; seconds: number } | null;
 }
 
+/** How much larger a hostile creature is drawn than its body says (SLICE.md playtest: enemies a little
+ *  larger, so they are spotted from further off). Only the body drawn: its collision and reach stay. */
+const ENEMY_ENLARGE = 1.15;
+
 /** Seconds a capsule's flinch takes, and how far it is pushed at full strength, in metres. */
 const PUSH_TIME = 0.22;
 const PUSH_DISTANCE = 0.12;
@@ -144,7 +148,8 @@ export function createEntityMeshes(scene: Scene, mirror: EntityMirror, rules: Ga
     // The entity's own choices over its template's - a player's race, outfit and sex.
     const race = entity.look.race || look.race;
     const sex = entity.look.sex || look.sex;
-    const wanted: BodyLook | null = race ? { race, outfit: entity.look.outfit || look.outfit, sex: sex === "male" || sex === "female" ? sex : undefined, seed: entity.look.seed, choices: entity.look.choices } : null;
+    const enlarge = entity.template?.hostility === "hostile" ? ENEMY_ENLARGE : 1;
+    const wanted: BodyLook | null = race ? { race, outfit: entity.look.outfit || look.outfit, sex: sex === "male" || sex === "female" ? sex : undefined, seed: entity.look.seed, choices: entity.look.choices, enlarge } : null;
     if (race && !bodies.kit.races.has(race)) console.warn(`Entity #${entity.id} (${entity.templateId}) wants race "${race}", which these packs lack - a stand-in race is drawn.`);
     const beast = look.beast && bodies.beasts?.plans.has(splitBeastLook(look.beast).plan) ? look.beast : "";
     if (look.beast && !beast) console.warn(`Entity #${entity.id} (${entity.templateId}) wants beast "${look.beast}", which these packs lack - its capsule stays.`);
@@ -188,7 +193,7 @@ export function createEntityMeshes(scene: Scene, mirror: EntityMirror, rules: Ga
     entry.building = true;
     const asked = performance.now();
     const look = entity.template?.look ?? fallback;
-    createBeastBody(scene, `entity${entity.id}Beast`, bodies.beasts, { beast: entry.beast, templateId: entity.templateId, seed: entity.look.seed, color: look.color })
+    createBeastBody(scene, `entity${entity.id}Beast`, bodies.beasts, { beast: entry.beast, templateId: entity.templateId, seed: entity.look.seed, color: look.color, enlarge: entity.template?.hostility === "hostile" ? ENEMY_ENLARGE : 1 })
       .then((body) => {
         entry.building = false;
         entry.built = entry.beast;

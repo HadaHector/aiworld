@@ -138,7 +138,7 @@ await section("zones and points", () => {
   check("none near the spawn", points.every((p) => Math.hypot(p.x - def.spawn.x, p.z - def.spawn.z) >= rules.config.safeRadius));
   const ground = points.map((p) => world.sampleTerrain(p.x, p.z));
   check("none in water or on roads", ground.every((g) => g.isLand && g.height > 0.5 && g.roadGap >= 8 && g.riverGap >= 10));
-  check("none in settlements", points.every((p) => world.settlementLayouts.every((l) => Math.hypot(p.x - l.x, p.z - l.z) >= l.radius + 25)));
+  check("none in settlements", points.every((p) => world.settlementLayouts.every((l) => Math.hypot(p.x - l.x, p.z - l.z) >= l.radius + 8)));
   check("members are of the zone's roster or its camp", points.every((p) => (p.camp ? p.members.every((m) => m.kind.species === "bandit") : p.members.every((m) => zones[p.zone].roster.some((r) => r.kind === m.kind)))));
   check("levels in the zone's band (camps' captains above)", points.every((p) => p.members.every((m) => m.level >= zones[p.zone].levels[0] - 1 && m.level <= zones[p.zone].levels[1] + 3)));
   check("groups, pairs and singles all occur", [1, 2].every((n) => points.some((p) => !p.camp && p.members.length === n)) && points.some((p) => !p.camp && p.members.length > 2));
@@ -246,7 +246,7 @@ await section("brain", async () => {
       const g = t.dim().world.sampleTerrain(x, z);
       const far = t.dim().world.sampleTerrain(x + 90, z + 40);
       // (The far point is where the leash test sends the player: dry, as the wolf is stopped at a shore.)
-      if (g.isLand && g.height > 1 && g.roadGap > 20 && far.height > 1 && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 70)) spot = { x, z };
+      if (g.isLand && g.height > 1 && g.roadGap > 20 && far.height > 1 && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 50)) spot = { x, z };
     }
   }
   check("an empty spot for the brain's tests", !!spot);
@@ -397,7 +397,7 @@ await section("navigation", async () => {
     for (let a = 0; a < 12 && !spot; a++) {
       const x = Math.sin(a) * r, z = Math.cos(a) * r;
       const g = t.dim().world.sampleTerrain(x, z);
-      if (g.isLand && g.height > 1 && g.roadGap > 20 && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 70)) spot = { x, z };
+      if (g.isLand && g.height > 1 && g.roadGap > 20 && pts.every((p) => Math.hypot(p.x - x, p.z - z) > 50)) spot = { x, z };
     }
   }
   check("an empty spot for navigation's tests", !!spot);

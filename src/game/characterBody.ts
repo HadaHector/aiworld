@@ -22,6 +22,8 @@ export interface BodyLook {
   choices?: LookChoices;
   /** Gear pieces from what it wears (ITEMS.md, *Equipment*), in place of the outfit when given. */
   gear?: BodyGear[];
+  /** Drawn this much larger than its height and build say (an enemy, to be seen from further off); 1 if not given. */
+  enlarge?: number;
 }
 
 /** A gear piece an item puts on the body, and the item's tint over the piece's own ("" for none). */
@@ -121,7 +123,8 @@ export async function createCharacterBody(scene: Scene, name: string, kit: BodyK
   for (const mesh of character.meshes) mesh.isPickable = false;
   // Its height and build: the one default body of its race, scaled (the gear meshes are its children).
   const [scaleX, scaleY, scaleZ] = dressed.scale;
-  character.mesh.scaling.set(scaleX, scaleY, scaleZ);
+  const enlarge = look.enlarge ?? 1;
+  character.mesh.scaling.set(scaleX * enlarge, scaleY * enlarge, scaleZ * enlarge);
   const animator: Animator = createAnimator(dressed.race.skeleton, kit.animations);
   // What its weapons play in place of an action's animation, the main hand's first (weapons/, CHARACTERS.md).
   const actions: Record<string, string> = {};

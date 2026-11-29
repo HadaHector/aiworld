@@ -162,6 +162,13 @@ export interface ChunkCollisionSource {
  * drawn chunk at the same level has, since both come from sampleChunkGround.
  */
 export function buildChunkCollision(request: ChunkBuildRequest, context: ChunkGroundContext & { scatterTrees: TreeScatter }): ChunkCollisionSource {
+  return buildChunkCollisionOnGround(request, context).source;
+}
+
+/** buildChunkCollision, and the ground it was built on - for one that reads the ground too (the
+ *  simulation's trunk field: slopes and reachability on the same grid its trees stand on), without
+ *  sampling it twice. The ground is not kept by the collision chunk itself (its samples are large). */
+export function buildChunkCollisionOnGround(request: ChunkBuildRequest, context: ChunkGroundContext & { scatterTrees: TreeScatter }): { source: ChunkCollisionSource; ground: ChunkGround } {
   const { size, originX, originZ } = request;
   const ground = sampleChunkGround(request, context);
   const gridSize = ground.subdivisions + 1;
@@ -176,5 +183,5 @@ export function buildChunkCollision(request: ChunkBuildRequest, context: ChunkGr
     }
   }
   const trees = context.scatterTrees(originX - size / 2, originZ - size / 2, originX + size / 2, originZ + size / 2, ground.probeGround);
-  return { shadowPositions, trees };
+  return { source: { shadowPositions, trees }, ground };
 }

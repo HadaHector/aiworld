@@ -8,7 +8,9 @@ import type { PlacedBuildings } from "../world/buildings/buildingCollision";
 /** Chunks this wide, at this many squares a side - the drawn world's full detail, so the server's
  *  ground is the same heightfield the client draws near the player. */
 export const COLLISION_CHUNK_SIZE = 64;
-const SUBDIVISIONS = 24;
+/** A collision chunk's grid squares a side (its ground is this plus one, squared, heights). */
+export const COLLISION_SUBDIVISIONS = 24;
+const SUBDIVISIONS = COLLISION_SUBDIVISIONS;
 
 /** What builds a chunk's collision: the same request for the same chunk every time, so whoever
  *  else scatters its trees (see trunks.ts) gets the trees it holds. */

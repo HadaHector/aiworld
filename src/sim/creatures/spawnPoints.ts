@@ -38,16 +38,27 @@ export interface SpawnPoint {
   members: SpawnMember[];
 }
 
-/** Ground no creature stands on: roads and their verges, water, settlements, yards. */
+/** Ground no creature stands on: roads and their verges, water, settlements, yards. A settlement's and
+ *  a yard's margins were 25 and 15 m (the owner, 2026-11-29: the clear ring round them too wide). */
 const ROAD_CLEARANCE = 8;
 const RIVER_CLEARANCE = 10;
-const SETTLEMENT_CLEARANCE = 25;
-const YARD_CLEARANCE = 15;
+const SETTLEMENT_CLEARANCE = 8;
+const YARD_CLEARANCE = 5;
 /** Ground under this much over the sea is the shore or under water. */
 const SHORE_HEIGHT = 0.6;
 /** How far a point that fell on a tree or a wall may move to find room, and in what steps. */
 const NUDGE = 16;
 const NUDGE_STEP = 1;
+
+/** The ground as bodies walk it, where the server has it (the trunk field's collision grid, trunks.ts):
+ *  its grade round a point, and whether a point is part of the walkable ground at all. */
+export interface SpawnTerrain {
+  grade(x: number, z: number, r: number): number;
+  reachable(x: number, z: number): boolean;
+}
+
+/** How far round a point its ground's grade is measured: a body's footprint and a little. */
+const GRADE_REACH = 2;
 
 export interface SpawnPointField {
   /** Every spawn point whose place is within `radius` of (x, z): worked out the first time it is
@@ -72,6 +83,9 @@ export function createSpawnPointField(
   keepOut: readonly { x: number; z: number }[],
   /** Whether a body standing at a point is clear of every tree and building (see trunks.ts). */
   roomAt: (x: number, z: number) => boolean = () => true,
+  /** The walked ground, for grades and reachability; without it, grades from the world's heights and
+   *  every point taken as reachable. */
+  terrain?: SpawnTerrain,
 ): SpawnPointField {
   const { config } = rules;
   const spacing = config.spacing;
@@ -91,7 +105,7 @@ export function createSpawnPointField(
     const s = world.sampleTerrain(x, z);
     if (!s.isLand || s.height < SEA_LEVEL + SHORE_HEIGHT || s.lakeFactor > 0.05) return false;
     if (s.riverGap < RIVER_CLEARANCE || s.roadGap < ROAD_CLEARANCE) return false;
-    if (slope(x, z, s.height) > config.maxSlope) return false;
+    if ((terrain ? terrain.grade(x, z, GRADE_REACH) : slope(x, z, s.height)) > config.maxSlope) return false;
     if (world.buildingAt(x, s.height + 1, z)) return false;
     for (const l of world.settlementLayouts) if (Math.hypot(x - l.x, z - l.z) < l.radius + SETTLEMENT_CLEARANCE) return false;
     for (const c of world.compoundLayouts) if (Math.hypot(x - c.yard.x, z - c.yard.z) < c.yard.radius + YARD_CLEARANCE) return false;
@@ -159,6 +173,8 @@ export function createSpawnPointField(
     const room = roomNear(jitteredX, jitteredZ);
     if (!room) return null;
     const { x, z } = room;
+    // Not a ledge in a cliff or a hollow walled in: a body there can walk off into the country.
+    if (terrain && !terrain.reachable(x, z)) return null;
     const zone = zones[world.sampleTerrain(x, z).primaryAreaId];
     if (!zone || zone.roster.length === 0) return null;
     const band = zone.levelsAt(x, z);

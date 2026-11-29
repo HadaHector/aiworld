@@ -32,6 +32,8 @@ export interface BeastLook {
   seed: number;
   /** The template's colour: the tint for a variant its plan has no palette for. */
   color: ColorTuple;
+  /** Drawn this much larger than its plan says (an enemy, to be seen from further off); 1 if not given. */
+  enlarge?: number;
 }
 
 /** How many different individuals a kind is drawn as: seeds fold onto these, so a camp of one kind
@@ -58,7 +60,7 @@ export async function createBeastBody(scene: Scene, name: string, kit: BeastKit,
   const { body } = made;
   const beast = createBeastMesh(scene, name, body, made.painted);
   for (const mesh of beast.meshes) mesh.isPickable = false;
-  beast.mesh.scaling.setAll(body.size);
+  beast.mesh.scaling.setAll(body.size * (look.enlarge ?? 1));
   const animator = createBeastAnimator(made.def, body, made.baked, seed);
   // The mouth is the head bone's far end; the feet the walking limbs' last bones.
   const headBone = body.places.mouth ?? 0;

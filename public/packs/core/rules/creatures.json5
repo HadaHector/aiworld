@@ -3,7 +3,7 @@
 {
   rosterSize: [3, 5],              // kinds per zone
   campsPerZone: [1, 2],            // camp kinds per zone, of those whose habitat fits
-  spacing: 80,                     // metres between spawn points, jittered
+  spacing: 65,                     // metres between spawn points, jittered (80 until 2026-11-29: a third more creatures now)
   emptyChance: 0.15,
   campChance: 0.08,
   groups: { single: 1, pair: 0, group: 0 },  // alone, for now: no packs (pairs and groups later)

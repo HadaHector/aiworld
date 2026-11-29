@@ -116,6 +116,10 @@ const SPAWN_EVERY = 0.5;
 const PRUNE_EVERY = 10;
 /** How far a creature is put down from any trunk or wall: its body's radius, and some room. */
 const ROOM = DEFAULT_MOTOR.radius + 0.3;
+/** A spawn point is put only where a body can walk this far off over the ground (trunks.ts,
+ *  reachable), never steeper than this grade a step - 45 degrees, under the motor's 52. */
+const REACH = 24;
+const REACH_GRADE = 1;
 
 export function createCreatureSystem(rules: GameRules, creatures: CreatureRules, skills: SkillSystem, world: CreatureWorld): CreatureSystem {
   const { config } = creatures;
@@ -341,7 +345,8 @@ export function createCreatureSystem(rules: GameRules, creatures: CreatureRules,
       const zones = createZones(dimension.world, creatures, starts[0] ?? definition.spawn, definition.creatureLevels);
       const atStarts = starts.flatMap((s) => [s, s.home, ...s.entities]);
       const keepOut = [definition.spawn, ...definition.links.map((l) => l.at), ...definition.entities.map((e) => e.at), ...atStarts];
-      const field = createSpawnPointField(dimension.id, dimension.world, creatures, zones, keepOut, (x, z) => dimension.trunks.clear(x, z, ROOM));
+      const terrain = { grade: dimension.trunks.grade, reachable: (x: number, z: number) => dimension.trunks.reachable(x, z, REACH, REACH_GRADE) };
+      const field = createSpawnPointField(dimension.id, dimension.world, creatures, zones, keepOut, (x, z) => dimension.trunks.clear(x, z, ROOM), terrain);
       states.set(dimension.id, { dimension, definition, zones, field, extra: new Map(), active: new Map(), loose: new Set(), looseNear: new Map() });
     },
     unload(id) {
