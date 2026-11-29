@@ -1,0 +1,184 @@
+import type { SpawnPoint } from "../sim/creatures/spawnPoints";
+
+/**
+ * The debug map's creature layer (CREATURES.md, *Spawn points*): what the world's spawn points hold,
+ * a mark each - coloured by species, labelled with its level - and how dense they stand, so "there
+ * are too few creatures" becomes a number. Read only: it shows the points the server's field makes,
+ * and changes nothing about where or what.
+ */
+
+/** One spawn point as the map draws it. */
+export interface SpawnMark {
+  key: string;
+  x: number;
+  z: number;
+  /** The zone (area id) it is in. */
+  zone: number;
+  /** Its first member's species and kind: what it is coloured by. */
+  species: string;
+  kind: string;
+  /** The levels of its members, lowest and highest. */
+  levels: [number, number];
+  /** Members it holds. */
+  count: number;
+  /** Its camp's id, or "". */
+  camp: string;
+  /** Every member dead and waiting to come back. */
+  dead: boolean;
+  hostile: boolean;
+  title: string;
+}
+
+/** The square a layer was worked out for: the map's view, or (when the view is too large to make
+ *  every point in it) a square of the largest size round the player. */
+export interface SpawnRegion {
+  x: number;
+  z: number;
+  half: number;
+}
+
+/** The largest square the layer makes points for, half its side in metres: a zone view fits, the
+ *  whole world does not (the points are made, with their room checks, the first time one is asked for). */
+export const SPAWN_REGION_MAX_HALF = 3000;
+
+/** The region for a view: the view itself, or the largest square round the player when it is bigger. */
+export function spawnRegion(view: SpawnRegion, player: { x: number; z: number }): { region: SpawnRegion; clipped: boolean } {
+  if (view.half <= SPAWN_REGION_MAX_HALF) return { region: view, clipped: false };
+  return { region: { x: player.x, z: player.z, half: SPAWN_REGION_MAX_HALF }, clipped: true };
+}
+
+/** The radius that holds the whole square, for SpawnPointField.near. */
+export const regionRadius = (r: SpawnRegion): number => r.half * Math.SQRT2;
+
+export const inRegion = (r: SpawnRegion, x: number, z: number): boolean => Math.abs(x - r.x) <= r.half && Math.abs(z - r.z) <= r.half;
+
+/** Spawn points as marks, those in the region only; `isDead` says whether a member's key is waiting to respawn. */
+export function spawnMarks(points: readonly SpawnPoint[], region: SpawnRegion, isDead: (memberKey: string) => boolean): SpawnMark[] {
+  const marks: SpawnMark[] = [];
+  for (const p of points) {
+    if (!inRegion(region, p.x, p.z) || p.members.length === 0) continue;
+    const first = p.members[0];
+    const levels = p.members.map((m) => m.level);
+    marks.push({
+      key: p.key,
+      x: p.x,
+      z: p.z,
+      zone: p.zone,
+      species: first.kind.species,
+      kind: first.kind.id,
+      levels: [Math.min(...levels), Math.max(...levels)],
+      count: p.members.length,
+      camp: p.camp?.id ?? "",
+      dead: p.members.every((m) => isDead(m.key)),
+      hostile: p.members.some((m) => m.kind.template.hostility === "hostile"),
+      title: `${p.key}${p.camp ? ` - camp ${p.camp.id}` : ""}: ${p.members.map((m) => `${m.name || m.kind.template.name} L${m.level}`).join(", ")}`,
+    });
+  }
+  return marks;
+}
+
+/** A level label: "4", or "3-5" for a group of several. */
+export const levelLabel = (m: SpawnMark): string => (m.levels[0] === m.levels[1] ? String(m.levels[0]) : `${m.levels[0]}-${m.levels[1]}`);
+
+/** A level's colour against the player's, as MMOs tint a name: grey far below, green, yellow even,
+ *  orange above, red well above. White when the player's level is not known. */
+export function levelColour(level: number, player: number | null): string {
+  if (player === null) return "rgb(255,255,255)";
+  const d = level - player;
+  if (d <= -5) return "rgb(160,160,160)";
+  if (d <= -3) return "rgb(110,220,110)";
+  if (d <= 2) return "rgb(250,230,90)";
+  if (d <= 4) return "rgb(255,150,60)";
+  return "rgb(255,70,60)";
+}
+
+/** Well-told colours for the core species, by name; any other gets one from its name. */
+const SPECIES_COLOURS: Record<string, string> = {
+  wolf: "rgb(160,170,190)",
+  boar: "rgb(190,120,70)",
+  bear: "rgb(120,75,40)",
+  spider: "rgb(40,40,50)",
+  stag: "rgb(230,190,120)",
+  lynx: "rgb(240,150,200)",
+  bandit: "rgb(230,50,50)",
+  undead: "rgb(235,235,190)",
+  crocodile: "rgb(70,150,60)",
+  rat: "rgb(140,120,110)",
+  scorpion: "rgb(250,200,40)",
+  beetle: "rgb(40,150,170)",
+  ant: "rgb(170,60,200)",
+};
+
+export function speciesColour(species: string): string {
+  const known = SPECIES_COLOURS[species];
+  if (known) return known;
+  let h = 0;
+  for (let i = 0; i < species.length; i++) h = (h * 31 + species.charCodeAt(i)) >>> 0;
+  return `hsl(${h % 360}, 65%, 58%)`;
+}
+
+export interface SpawnSummary {
+  /** Land in the region, km² (sampled). */
+  landKm2: number;
+  points: number;
+  creatures: number;
+  /** Per km² of land. */
+  pointsPerKm2: number;
+  creaturesPerKm2: number;
+  /** Each zone with land in the region: its land there and what stands on it, densest last. */
+  zones: { zone: number; landKm2: number; points: number; creatures: number; creaturesPerKm2: number }[];
+  /** Each species in the region, most creatures first. */
+  species: { species: string; colour: string; points: number; creatures: number }[];
+}
+
+/** The grid the region's land is sampled on, a side. */
+const LAND_GRID = 48;
+
+/** How dense the region's creatures stand, over its land (sea and lakes left out), and by zone and species. */
+export function summarise(marks: readonly SpawnMark[], region: SpawnRegion, landAt: (x: number, z: number) => { land: boolean; zone: number }): SpawnSummary {
+  const cellKm2 = ((2 * region.half) / LAND_GRID) ** 2 / 1e6;
+  const land = new Map<number, number>();
+  let landKm2 = 0;
+  for (let i = 0; i < LAND_GRID; i++) {
+    for (let j = 0; j < LAND_GRID; j++) {
+      const x = region.x - region.half + ((i + 0.5) / LAND_GRID) * 2 * region.half;
+      const z = region.z - region.half + ((j + 0.5) / LAND_GRID) * 2 * region.half;
+      const s = landAt(x, z);
+      if (!s.land) continue;
+      landKm2 += cellKm2;
+      land.set(s.zone, (land.get(s.zone) ?? 0) + cellKm2);
+    }
+  }
+  const creatures = marks.reduce((n, m) => n + m.count, 0);
+  const zones = new Map<number, { points: number; creatures: number }>();
+  const species = new Map<string, { points: number; creatures: number }>();
+  for (const m of marks) {
+    const z = zones.get(m.zone) ?? { points: 0, creatures: 0 };
+    z.points++;
+    z.creatures += m.count;
+    zones.set(m.zone, z);
+    const s = species.get(m.species) ?? { points: 0, creatures: 0 };
+    s.points++;
+    s.creatures += m.count;
+    species.set(m.species, s);
+  }
+  const per = (n: number, km2: number) => (km2 > 0 ? n / km2 : 0);
+  return {
+    landKm2,
+    points: marks.length,
+    creatures,
+    pointsPerKm2: per(marks.length, landKm2),
+    creaturesPerKm2: per(creatures, landKm2),
+    zones: [...new Set([...land.keys(), ...zones.keys()])]
+      .map((zone) => {
+        const z = zones.get(zone) ?? { points: 0, creatures: 0 };
+        const km2 = land.get(zone) ?? 0;
+        return { zone, landKm2: km2, points: z.points, creatures: z.creatures, creaturesPerKm2: per(z.creatures, km2) };
+      })
+      .filter((z) => z.landKm2 >= 0.05 || z.points > 0)
+      .sort((a, b) => a.creaturesPerKm2 - b.creaturesPerKm2),
+    species: [...species]
+      .map(([id, s]) => ({ species: id, colour: speciesColour(id), ...s }))
+      .sort((a, b) => b.creatures - a.creatures),
+  };
+}

@@ -9,6 +9,16 @@ import { describeCheck, mainReason, type CellPlacement } from "../world/features
 import type { DimensionLink } from "../world/content/dimensions";
 import type { RoadClassId } from "../world/roads/roadConfig";
 import type { RoadNetwork } from "../world/roads/roadNetwork";
+import { levelColour, levelLabel, speciesColour, spawnRegion, summarise, type SpawnMark, type SpawnRegion, type SpawnSummary } from "./spawnLayer";
+
+export type SpawnSource = (region: SpawnRegion) => { marks: SpawnMark[]; playerLevel: number | null };
+
+// The creature layer: a dot per spawn point, coloured by species, a square for a camp, bigger for a
+// group; its level written beside it once the view is this close.
+const SPAWN_LABEL_MAX_HALF_SIZE = 1600;
+// A view too large to make every point in (spawnLayer.ts) shows the square round the player; that
+// square moves in these steps, so walking does not make the points again every frame.
+const SPAWN_REGION_STEP = 500;
 
 const SAMPLE_RESOLUTION = 400; // internal sample grid, kept modest since this is a debug tool
 const DISPLAY_SIZE_CSS = "min(85vw, 80vh)"; // large, centered, capped to fit the viewport
@@ -80,6 +90,9 @@ export interface DebugMap {
   updateMarker: (worldX: number, worldZ: number, headingRadians: number) => void;
   /** Marks spawn points (CREATURES.md): a dot each, coloured, with a tooltip; null clears them. */
   setSpawnPoints: (points: { x: number; z: number; color: string; title: string }[] | null) => void;
+  /** The creature layer's source (spawnLayer.ts): the spawn points in a region, and the player's
+   *  level to tint their levels by. Null hides the layer's toggle (no local server to ask). */
+  setSpawnSource: (source: SpawnSource | null) => void;
   /** Quests on the map (QUESTS.md, *Map markers*): "!" and "?" over NPCs, and soft circles where
    *  tracked objectives are. */
   setQuestMarks: (marks: { x: number; z: number; radius: number; mark: string; colour: string; title: string }[]) => void;
@@ -165,6 +178,8 @@ export function createDebugMap(
 
   const settlementToggle = createOverlayToggle(`Settlements (${settlements.length})`);
   const roadToggle = createOverlayToggle(`Roads (${roads.links.length})`);
+  const creatureToggle = createOverlayToggle("Creatures");
+  creatureToggle.style.display = "none";
 
   const displayCanvas = document.createElement("canvas");
   displayCanvas.width = SAMPLE_RESOLUTION;
@@ -187,6 +202,10 @@ export function createDebugMap(
   mapFrame.appendChild(markerLayer);
 
   overlay.appendChild(mapFrame);
+  // Under the map while the creature layer is on: its legend and how dense the creatures stand.
+  const creaturePanel = document.createElement("div");
+  creaturePanel.style.cssText = `display: none; width: ${DISPLAY_SIZE_CSS}; font-size: 12px; line-height: 1.4; color: #ddd;`;
+  overlay.appendChild(creaturePanel);
   document.body.appendChild(overlay);
 
   const displayCtx = displayCanvas.getContext("2d");
@@ -207,6 +226,11 @@ export function createDebugMap(
   let showRoads = true;
   let spawnPoints: { x: number; z: number; color: string; title: string }[] = [];
   let questMarks: { x: number; z: number; radius: number; mark: string; colour: string; title: string }[] = [];
+  let spawnSource: SpawnSource | null = null;
+  let showCreatures = false;
+  // The layer worked out for one region, kept until the region changes or the map is opened again
+  // (when the dead may have come back).
+  let creatures: { key: string; region: SpawnRegion; clipped: boolean; marks: SpawnMark[]; playerLevel: number | null; summary: SpawnSummary } | null = null;
   let markerX = 0;
   let markerZ = 0;
   let heading = 0;
@@ -457,6 +481,82 @@ export function createDebugMap(
     highlight(zoneTabButton, viewMode === "zone");
     settlementToggle.style.background = showSettlements ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.1)";
     roadToggle.style.background = showRoads ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.1)";
+    creatureToggle.style.background = showCreatures ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.1)";
+  }
+
+  /** The creature layer for the view showing: made for its region the first time, then kept. */
+  function creatureLayer(): typeof creatures {
+    if (!showCreatures || !spawnSource) return null;
+    const v = activeViewport();
+    const step = (n: number) => Math.round(n / SPAWN_REGION_STEP) * SPAWN_REGION_STEP;
+    const { region, clipped } = spawnRegion({ x: v.centerX, z: v.centerZ, half: v.halfSize }, { x: step(markerX), z: step(markerZ) });
+    const key = `${region.x.toFixed(0)},${region.z.toFixed(0)},${region.half.toFixed(0)}`;
+    if (creatures?.key === key) return creatures;
+    const { marks, playerLevel } = spawnSource(region);
+    const summary = summarise(marks, region, (x, z) => {
+      const s = sampleTerrain(x, z);
+      return { land: s.isLand && s.height > SEA_LEVEL && s.lakeFactor <= 0.05, zone: s.primaryAreaId };
+    });
+    creatures = { key, region, clipped, marks, playerLevel, summary };
+    drawCreaturePanel(creatures);
+    return creatures;
+  }
+
+  function drawCreaturePanel(layer: NonNullable<typeof creatures>): void {
+    const { summary: s, clipped, region } = layer;
+    const f = (n: number) => (n >= 10 ? n.toFixed(0) : n.toFixed(1));
+    const where = clipped ? `the ${(region.half * 2) / 1000} km square round you (outlined; zoom to a zone for its own)` : "the view";
+    const swatches = s.species
+      .map((x) => `<span style="white-space:nowrap;margin-right:10px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.colour};border:1px solid #000;vertical-align:-1px"></span> ${x.species} ${x.creatures}</span>`)
+      .join("");
+    const zones = s.zones
+      .map((z) => `${areaNames.get(z.zone) ?? `zone ${z.zone}`}: ${f(z.creaturesPerKm2)}/km² (${z.creatures} in ${f(z.landKm2)} km²)`)
+      .join(" · ");
+    creaturePanel.innerHTML =
+      `<b>Creatures</b> in ${where}: ${s.points} spawn points, ${s.creatures} creatures on ${f(s.landKm2)} km² of land - ` +
+      `<b>${f(s.pointsPerKm2)} points, ${f(s.creaturesPerKm2)} creatures per km²</b>. ` +
+      `Dot = a point (square = a camp, larger = a group; faded = all dead), its level beside it when zoomed in, tinted against yours.<br>` +
+      `${swatches}<br><span style="color:#aaa">By zone, thinnest first: ${zones || "none"}</span>`;
+  }
+
+  function drawCreatures(): void {
+    // Overlays are drawn while hidden too (a quest mark changing); the points wait for the map.
+    const layer = visible ? creatureLayer() : null;
+    creaturePanel.style.display = layer ? "block" : "none";
+    if (!layer) return;
+    const pct = (px: number) => `${(px / SAMPLE_RESOLUTION) * 100}%`;
+    if (layer.clipped) {
+      const a = worldToPixel(layer.region.x - layer.region.half, layer.region.z + layer.region.half);
+      const b = worldToPixel(layer.region.x + layer.region.half, layer.region.z - layer.region.half);
+      const box = document.createElement("div");
+      box.style.cssText = `position: absolute; left: ${pct(a.x)}; top: ${pct(a.y)}; width: ${pct(b.x - a.x)}; height: ${pct(b.y - a.y)};
+        border: 1px dashed rgba(255,255,255,0.6); box-sizing: border-box;`;
+      markerLayer.appendChild(box);
+    }
+    const labelled = activeViewport().halfSize <= SPAWN_LABEL_MAX_HALF_SIZE;
+    for (const m of layer.marks) {
+      const { x, y } = worldToPixel(m.x, m.z);
+      if (x < 0 || y < 0 || x > SAMPLE_RESOLUTION || y > SAMPLE_RESOLUTION) continue;
+      const size = m.camp ? 9 : m.count > 1 ? 8 : 6;
+      const dot = document.createElement("div");
+      dot.title = m.title;
+      dot.style.cssText = `
+        position: absolute; left: ${pct(x)}; top: ${pct(y)};
+        width: ${size}px; height: ${size}px; margin: ${-size / 2}px 0 0 ${-size / 2}px; border-radius: ${m.camp ? "1px" : "50%"};
+        background: ${speciesColour(m.species)}; border: 1px solid ${m.camp ? "rgb(255,255,255)" : "rgba(0,0,0,0.85)"}; box-sizing: border-box;
+        opacity: ${m.dead ? 0.35 : 1}; pointer-events: auto;
+      `;
+      markerLayer.appendChild(dot);
+      if (!labelled) continue;
+      const text = document.createElement("div");
+      text.textContent = levelLabel(m) + (m.count > 1 ? `×${m.count}` : "");
+      text.style.cssText = `
+        position: absolute; left: ${pct(x)}; top: ${pct(y)}; transform: translate(${size / 2 + 2}px, -50%);
+        font: 600 10px/1 sans-serif; white-space: nowrap; color: ${levelColour(m.levels[1], layer.playerLevel)};
+        text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 1px #000; opacity: ${m.dead ? 0.5 : 1};
+      `;
+      markerLayer.appendChild(text);
+    }
   }
 
   /** Every road in frame as one SVG path, cased in dark so a pale line stays legible over sand and
@@ -562,6 +662,7 @@ export function createDebugMap(
         markerLayer.appendChild(tag);
       }
     }
+    drawCreatures();
     for (const point of spawnPoints) {
       const { x, y } = worldToPixel(point.x, point.z);
       if (x < 0 || y < 0 || x > SAMPLE_RESOLUTION || y > SAMPLE_RESOLUTION) continue;
@@ -725,6 +826,7 @@ export function createDebugMap(
     visible = next;
     overlay.style.display = visible ? "flex" : "none";
     if (visible) {
+      creatures = null;
       if (viewMode === "zone") zoneAreaId = areaIdAtMarker();
       updateTabStyles();
       redraw();
@@ -747,6 +849,12 @@ export function createDebugMap(
   });
   roadToggle.addEventListener("click", () => {
     showRoads = !showRoads;
+    updateTabStyles();
+    if (visible) redraw();
+  });
+  creatureToggle.addEventListener("click", () => {
+    showCreatures = !showCreatures;
+    creatures = null;
     updateTabStyles();
     if (visible) redraw();
   });
@@ -784,6 +892,14 @@ export function createDebugMap(
     setSpawnPoints(points) {
       spawnPoints = points ?? [];
       drawOverlays();
+    },
+    setSpawnSource(source) {
+      spawnSource = source;
+      creatures = null;
+      creatureToggle.style.display = source ? "" : "none";
+      if (!source) showCreatures = false;
+      updateTabStyles();
+      if (visible) redraw();
     },
     dispose() {
       window.removeEventListener("keydown", onKey);

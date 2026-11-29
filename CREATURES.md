@@ -479,6 +479,16 @@ Each leaves the game working: dev server, `npm run probe`, `npm run server`, `np
   point, brain state, distance from home and from the pull). `__aiworld.creatures` - `kinds()`,
   `zone()`, `points(r)`, `showPoints(r)` (dots on the debug map: red hostile, yellow neutral, purple
   camps, grey all dead), `spawn(kind, level)`, `delta()`, `kills()`, `server()`.
+- **The debug map's Creatures layer** (Shift+M, the *Creatures* toggle; single player, since it asks the
+  page's own server; `src/debug/spawnLayer.ts`, probe `spawnLayer`): every spawn point in the view, a
+  dot coloured by species (a square for a camp, larger for a group, faded when all are dead), its level
+  written beside it when zoomed in and tinted against the player's (grey far below to red well above).
+  Under the map: a legend with each species' count, and the density over the view's land (sea and lakes
+  left out): spawn points and creatures per km², and per zone, thinnest first. A view larger than 6 km
+  (the World view) shows the 6 km square round the player instead, outlined, since the points are
+  made, with their room checks, the first time they are asked for. Read only. Dungeon creatures are in
+  their dungeons' own dimensions and are not on the surface map. On the default world (seed 1338) the
+  start's 3 km square has about 90 points and 112 creatures per km² of land (59 to 146 by zone).
 - **Bandits' bodies were a stall**: each humanoid body painted its 512² atlas in one go on the main
   thread, about 4 s, so walking up to a camp froze the page for seconds. The atlas's occlusion now
   buckets vertices under numeric keys without allocating (the same pixels, 5-6x faster), and the game

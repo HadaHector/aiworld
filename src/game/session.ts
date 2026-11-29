@@ -14,6 +14,7 @@ import { PROTOCOL_VERSION, type ClientMessage, type EntityMotion, type Transfer 
 import { createEntityMirror } from "./entityMirror";
 import { createEntityMeshes, type EntityMeshes } from "./entityMeshes";
 import { createEntityPanel } from "../debug/entityPanel";
+import { regionRadius, spawnMarks } from "../debug/spawnLayer";
 import { describeEntity } from "../sim/entityText";
 import { createDimensionView, DEFAULT_FOV, type DimensionView, type ViewSettings } from "./dimensionView";
 import { DEFAULT_AMBIENT_OCCLUSION } from "../world/lighting/ambientOcclusion";
@@ -559,6 +560,14 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     });
     connection.provide(transfer.dimension, next.shared);
     view = next;
+    // The debug map's creature layer (debug/spawnLayer.ts), from this page's own server: single player only.
+    if (server.debug.creatures) {
+      const dimension = transfer.dimension;
+      next.debugMap.setSpawnSource((region) => ({
+        marks: spawnMarks(server.debug.creatures?.debug.points(dimension, region.x, region.z, regionRadius(region)) ?? [], region, (key) => server.debug.delta.get(key) !== undefined),
+        playerLevel: progressMirror.progress?.disciplines.find((d) => d.discipline === progressionRules.config.level)?.level ?? null,
+      }));
+    }
     dungeon = createDungeonPresence(next, connection.rules.dungeons, feedback.flames);
     minimap.setCache(next.mapTiles);
     worldMap.setCache(next.mapTiles);

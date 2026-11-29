@@ -63,7 +63,7 @@ times) can allow for the shared CPU.
 | placement | vale, starts, abandonedCamp |
 | dungeons | dungeons, navigation; worklists caves, caveMouths |
 | terrain-water | water, riverLevels, mapTiles, swim, vale |
-| gameplay | abilities, entities, collision, creatures, beast, chat, feedback, ambience |
+| gameplay | abilities, entities, collision, creatures, spawnLayer, beast, chat, feedback, ambience |
 | rules | balance, skillBank, items, progression, quests, npcs, saves, starts, duel |
 | art | body, beast, icons, feedback |
 
@@ -80,6 +80,7 @@ All 26 pass; `all` takes 213 s, about as long as quests does beside the others.
 | quests | 108 | 185 | 429 | quest runtime, the generator over worlds (3 tiny, 2 small), weighting, the intro chain |
 | dungeons | 45 | 66 | 12959 (full ~113000) | 20 crypt layouts quick (1000 full) on the real terrain, every rule, walked on the motor |
 | creatures | 24 | 45 | 99 | creature rules, spawner, brain, the hunting bot |
+| spawnLayer | 15 | - | 21 | the debug map's creature layer: marks, regions, density by zone and species |
 | npcs | 25 | 42 | 433 | factions, standing, casts, NPCs in the world, services |
 | navigation | 24 | 38 | 465 | crypt walk-line graph, motor walks, a wolf through rooms and up an inn's stairs |
 | starts | 14 | 21 | 68 (full more) | start sites from the dimension rule, 2 seeds a config quick (8 full), saved characters |
