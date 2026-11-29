@@ -68,6 +68,19 @@ export interface EntityMirror {
   onDespawn: (listener: (entity: MirroredEntity) => void) => () => void;
 }
 
+/** Templates as some entity is seen over its own hostility (a calmed creature), made once each. */
+const sided = new Map<string, TemplateDef>();
+
+/** Its template, or a copy that players see as `hostility` - so every screen reading the template's
+ *  hostility (plates, bars, the target frame) treats it so without knowing why. */
+function sidedTemplate(template: TemplateDef | null, hostility: TemplateDef["hostility"] | undefined): TemplateDef | null {
+  if (!template || !hostility || hostility === template.hostility) return template;
+  const key = `${template.id}|${hostility}`;
+  let copy = sided.get(key);
+  if (!copy) sided.set(key, (copy = { ...template, hostility }));
+  return copy;
+}
+
 export function createEntityMirror(rules: GameRules): EntityMirror {
   const entities = new Map<number, MirroredEntity>();
   const own: OwnSpells = { spells: [], gcdUntil: 0, attacking: false, inCombat: false };
@@ -97,7 +110,7 @@ export function createEntityMirror(rules: GameRules): EntityMirror {
         remove(message.id);
         const entity: MirroredEntity = {
           id: message.id,
-          template: rules.templates.get(message.template) ?? null,
+          template: sidedTemplate(rules.templates.get(message.template) ?? null, message.hostility),
           templateId: message.template,
           name: message.name,
           title: message.title ?? "",

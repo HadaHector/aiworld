@@ -578,6 +578,21 @@ export function createServer(options: ServerOptions): Server {
     },
     award: (entity, xp) => progression?.award(entity, "quest", xp),
     changeStanding: (entity, faction, amount) => void changeStanding(entity, faction, amount),
+    calm: (creature, faction, name) => {
+      // At peace (QUESTS.md, *Use*): renamed, on the giver's folk's side - so no player may fight it -
+      // and every fight with it dropped; clients are told it anew (replication sees the change).
+      creature.name = name;
+      creature.faction = faction;
+      creature.hostility = "friendly";
+      skills.stopCast(creature);
+      skills.setAttacking(creature, false);
+      skills.setTarget(creature, 0);
+      creature.combat?.threat?.clear();
+      for (const unit of loaded.get(creature.dimension)?.entities.values() ?? []) {
+        unit.combat?.threat?.delete(creature.id);
+        if (unit.combat?.target === creature.id && unit.combat.attacking) skills.setAttacking(unit, false);
+      }
+    },
     level: (entity) => entityStat(rules, entity, "level", 1),
     send: (entity, message) => connectionOf(entity)?.end.send(message),
   });
@@ -636,6 +651,11 @@ export function createServer(options: ServerOptions): Server {
           places,
           others,
           intro,
+          // Gathering goes among hostile creatures (QUESTS.md, *Ground objects*): the spawn points near a place.
+          guards: (x, z, radius) =>
+            (creatureSystem?.debug.points(dimension, x, z, radius) ?? [])
+              .filter((p) => p.members.some((m) => m.kind.template.hostility === "hostile"))
+              .map((p) => ({ x: p.x, z: p.z, level: Math.max(...p.members.map((m) => m.level)) })),
           folk: `folk@${dimension}/${site.areaId}`,
           rules,
           items: options.items ?? null,

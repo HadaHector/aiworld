@@ -8,15 +8,37 @@
   // So a long walk pays, a hunt pays more than a word with the innkeeper, and a letter to the next
   // village pays for the road. As the character outgrows a quest by `grey` levels it falls to
   // `greyShare`.
-  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1 },
+  // A deliver is the carrying as well as the word (`deliver`), and a gathering among guards is a fight
+  // as much as a stoop (`guarded`, a factor on `gather`).
+  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, deliver: 1.2, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1, guarded: 1.4 },
+  // How big a quest with something to count is (QUESTS.md, *Size*): its kills, drops and gatherings
+  // are scaled so its effort is drawn between balance's questEffortMin and questEffortMax at its level
+  // (4-6 kill-equivalents at 1, 8-12 at 10), so counts vary and grow with the level. A gathering aims
+  // at `gather` of that; no count is over `maxCount`. Errands (a word, a letter) are paid as they are.
+  size: { gather: 0.75, maxCount: 15 },
+  // The kinds of quest the generator steers to, as shares of all a world's quests (QUESTS.md, *The
+  // mix*): hunts (kill, drop, use), gatherings and errands (talk, deliver, go). `pull` is how hard a
+  // kind under its share is wanted (0: not at all, the plots' weights alone).
+  mix: { hunt: 0.45, gather: 0.25, errand: 0.3, pull: 2 },
+  // A plain quest (no item choice) of at least `minEffort` gives, with `chance`, one item of the reward
+  // templates below at about its level, of `rarity` at most (the ladder's: a white piece where one is
+  // near, else what the ladder has there).
+  rewardItem: { chance: 0.35, minEffort: 3, rarity: "common" },
+  // Gathering goes where hostile creatures are (QUESTS.md, *Ground objects*): a place's guards are the
+  // hostile spawn points within `reach` metres of it, of the zone's levels give or take `levels`; the
+  // area takes in the place and the guards, and the quest is at their level. A gathering at a place
+  // with no guards is `unguarded` times as likely.
+  guards: { reach: 100, levels: 1, unguarded: 0.15 },
   xp: { base: 45, perLevel: 5, rate: 1.5, grey: 6, greyShare: 0.1 },
   money: { base: 4, perLevel: 2 },
   // A chain's last quest also pays this share of everything the rest of it paid.
   finale: 0.3,
   // Standing with the giver's faction.
   standing: 250,
-  // Ground objects for gathering: how many stand at once, how soon a taken one is back (seconds).
-  objects: { count: 8, respawn: 30, template: "questObject" },
+  // Ground objects for gathering: how many stand at once, how soon a taken one is back (seconds), and
+  // the area they are spread over (metres, the least and the most): the whole of it is filled while a
+  // player on the quest is near, and the map marks just that.
+  objects: { count: 10, respawn: 30, template: "questObject", radius: [25, 55] },
   // How near an NPC to take or hand in its quests.
   talkRange: 6,
   // Level colours: red from 5 over, orange from 3 over, green from 3 under, grey from 6 under.
@@ -42,6 +64,9 @@
   },
   rewardTemplates: ["amulet", "axe", "bow", "buckler", "cloak", "clothChest", "clothFeet", "clothHands", "clothHead", "clothLegs", "clothShoulders", "clothWaist", "clothWrists", "dagger", "leatherChest", "leatherFeet", "leatherHands", "leatherHead", "leatherLegs", "leatherShoulders", "leatherWaist", "leatherWrists", "mace", "mailChest", "mailFeet", "mailHands", "mailHead", "mailLegs", "mailShoulders", "mailWaist", "mailWrists", "orb", "ring", "roundShield", "staff", "sword", "wand"],
   rewardChoices: 3,
+  // The ladder's roles a quest's items come from (ITEMS.md, *The ladder*): never trash. The start gear
+  // is what a level 1 quest has to give.
+  rewardRoles: ["start", "loot", "shop", "quest"],
   rewardRarity: { quest: "uncommon", finale: "rare" },
   // An item's level is within this many of the quest's, or it is not offered: a level 4 quest does not
   // give level 1 gear. Where nothing fits, the quest gives consumables instead.
@@ -80,7 +105,7 @@
   // How far round a settlement its quests look for places, in metres.
   reach: 1000,
   // Plurals by a name's last word; any other takes an "s".
-  plurals: { Wolf: "Wolves", Boar: "Boars", Spider: "Spiders", Thug: "Thugs", Hexer: "Hexers", Captain: "Captains", Feverfew: "Feverfew", Moss: "Moss", Gravebloom: "Gravebloom", Flint: "Flint", Head: "Heads", Lump: "Lumps", Bell: "Bells" },
+  plurals: { Wolf: "Wolves", Boar: "Boars", Spider: "Spiders", Thug: "Thugs", Hexer: "Hexers", Captain: "Captains", Feverfew: "Feverfew", Moss: "Moss", Gravebloom: "Gravebloom", Flint: "Flint", Head: "Heads", Lump: "Lumps", Bell: "Bells", Sage: "Sage", Mistletoe: "Mistletoe" },
   // The settlement's own fields: a place every settlement has, just out past a gate.
   fields: {
     objects: [

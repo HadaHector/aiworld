@@ -1,4 +1,4 @@
-import type { GameRules, TemplateDef } from "./rules/gameRules";
+import type { GameRules, Hostility, TemplateDef } from "./rules/gameRules";
 import { createStatBlock, statValue, type StatBlock } from "./stats";
 import { createResourceBlock, stepResourceBlock, tickPhase, type ResourceBlock } from "./resources";
 import type { PlayerBody } from "./playerBody";
@@ -64,6 +64,8 @@ export interface Entity {
   /** The faction it sides with, over its template's: a settlement's people are their zone's folk
    *  (`folk@mainland/3`, NPCS.md, *Factions*). */
   faction?: string;
+  /** How players see it, over its template's hostility: a creature a quest has calmed is friendly. */
+  hostility?: Hostility;
   /** Its standing with factions that keep reputation, by faction id (NPCS.md, *Factions*): a
    *  player's. A faction it has none with stands as it regards players. */
   standing?: Map<string, number>;

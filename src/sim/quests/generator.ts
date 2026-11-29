@@ -62,6 +62,14 @@ function workSpot(role: NpcRoleDef, place: ContextPlace): { x: number; z: number
   return { x: prop.x + (dx / length) * off, z: prop.z + (dz / length) * off, look: { x: prop.x, z: prop.z } };
 }
 
+/** A hostile spawn point near a place: what stands guard over a gathering there. */
+export interface QuestGuard {
+  x: number;
+  z: number;
+  /** Its creatures' level (the highest of them). */
+  level: number;
+}
+
 /** Another settlement down the road. */
 export interface ContextSettlement {
   name: string;
@@ -123,16 +131,21 @@ export interface GeneratorInput {
   items: ItemRules | null;
   /** What earlier settlements' quests have used; this one's are added as they are made. */
   world: WorldQuestState;
+  /** The hostile spawn points within `radius` of a point (QUESTS.md, *Ground objects*): where a
+   *  gathering goes. None given: every place is unguarded. */
+  guards?: (x: number, z: number, radius: number) => QuestGuard[];
 }
 
 type Rng = () => number;
 const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length) % list.length];
 const between = (rng: Rng, [lo, hi]: readonly [number, number]): number => lo + Math.floor(rng() * (hi - lo + 1));
 
-/** What lies about to gather is spread over an area this much wider than the place itself (and no wider than the cap),
- *  so it is not picked up in passing on the road. */
-const GATHER_RADIUS_FACTOR = 4;
-const GATHER_RADIUS_MAX = 200;
+/** A gathering's area: this much wider than its place when nothing guards it, so it is not all picked up in passing;
+ *  among guards, round the place and the guards both, this much over half the way between them. */
+const GATHER_PLACE_FACTOR = 1.5;
+const GATHER_GUARD_MARGIN = 15;
+/** A share of quests by kind is smoothed as if this many had been drawn at the target already. */
+const MIX_SMOOTHING = 3;
 const GENERATOR_SALT = 31_337;
 const ORDER_SALT = 41_011;
 
@@ -222,6 +235,40 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
   /** How likely a place is: near, little used, and not crowded with objectives. */
   const placeScore = (p: ContextPlace): number => (1 / (1 + (Math.hypot(p.x - site.x, p.z - site.z) / wt.distance) ** 2)) * reuse(placeKey(p), wt.reuse) * (1 / (1 + wt.crowding.each * crowded(p)));
   const kindScore = (c: ContextCreature): number => reuse(kindKey(c), wt.kind);
+  // --- guards (QUESTS.md, *Ground objects*): gathering goes where hostile creatures are ---
+  const guardCache = new Map<string, QuestGuard | null>();
+  /** The hostile spawn point nearest a place, within the rules' reach and of about the zone's levels; null if none. */
+  const guardOf = (p: ContextPlace): QuestGuard | null => {
+    const key = placeKey(p);
+    if (guardCache.has(key)) return guardCache.get(key)!;
+    const g = q.guards;
+    const near = input.guards && g.reach > 0 ? input.guards(p.x, p.z, p.radius + g.reach) : [];
+    const fits = near.filter((x) => x.level >= input.levels[0] - g.levels && x.level <= input.levels[1] + g.levels);
+    const best = fits.length === 0 ? null : fits.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
+    guardCache.set(key, best);
+    return best;
+  };
+  const gathers = (plot: QuestPlotDef): boolean => plot.quests.some((pq) => pq.parts.some((ref) => rules.quests.parts.get(ref.part)?.kind === "gather"));
+  /** A place for a plot: by the weights, and for a gathering, by whether creatures guard it. */
+  const placeScoreFor = (plot: QuestPlotDef) => (p: ContextPlace): number => placeScore(p) * (gathers(plot) && !guardOf(p) ? q.guards.unguarded : 1);
+  // --- the mix (QUESTS.md, *The mix*): hunts, gatherings and errands in the rules' shares, over the world's drawn quests (not the intro) ---
+  type MixKind = "hunt" | "gather" | "errand";
+  const MIX_KINDS: readonly MixKind[] = ["hunt", "gather", "errand"];
+  const partsKind = (kinds: readonly string[]): MixKind => (kinds.some((k) => k === "kill" || k === "loot" || k === "drop" || k === "use") ? "hunt" : kinds.includes("gather") ? "gather" : "errand");
+  const plotKinds = (plot: QuestPlotDef): MixKind[] => plot.quests.map((pq) => partsKind(pq.parts.map((ref) => rules.quests.parts.get(ref.part)?.kind ?? "")));
+  /** How much a plot is wanted for the mix: for each of its quests, by how far under its share its kind is so far -
+   *  so a chain growing by a quest is weighed by that quest's kind. */
+  const mixScore = (plot: QuestPlotDef): number => {
+    const m = q.mix;
+    if (m.pull <= 0) return 1;
+    const total = MIX_KINDS.reduce((sum, k) => sum + m[k], 0) || 1;
+    const drawn = MIX_KINDS.reduce((sum, k) => sum + (world.uses.get(`mix:${k}`) ?? 0), 0);
+    return plotKinds(plot).reduce((f, k) => {
+      const target = m[k] / total;
+      const share = ((world.uses.get(`mix:${k}`) ?? 0) + target * MIX_SMOOTHING) / (drawn + MIX_SMOOTHING);
+      return f * (target <= 0 ? 0 : (target / share) ** m.pull);
+    }, 1);
+  };
   /** One of a list by the score of each (evenly if all score nothing). */
   function pickBy<T>(rng: Rng, list: readonly T[], score: (item: T) => number): T {
     const weights = list.map(score);
@@ -272,7 +319,9 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     const beast = creature.length > 0 ? pickBy(local, creature, kindScore) : null;
     const placeList = plot.place ? places.filter(placeFits(plot.place)) : [];
     if (plot.place && placeList.length === 0) return null;
-    const place = placeList.length > 0 ? pickBy(local, placeList, placeScore) : null;
+    const place = placeList.length > 0 ? pickBy(local, placeList, placeScoreFor(plot)) : null;
+    // A gathering goes among the place's guards, if it has any, and is at their level.
+    const guard = place && gathers(plot) ? guardOf(place) : null;
     const other = plot.road ? input.others.find((o) => o.npc) : undefined;
     if (plot.road && !other) return null;
     // Its people: the giver's relations first, then anyone of the roles, then someone made new.
@@ -307,6 +356,15 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     const object = place ? pickBy(local, objectsHere.length > 0 ? objectsHere : place.quest.objects, (o) => reuse(objectKey(place, o.name), wt.reuse)) : undefined;
     const placeName = place ? place.quest.text.replace("{name}", place.name) : "";
     const plotLevel = level(beast);
+    // What lies about to gather: among the guards, round them and the place both; else round the place.
+    const [areaMin, areaMax] = q.objects.radius;
+    const gatherArea = ((): { dimension: string; x: number; z: number; radius: number } => {
+      const dimension = input.castInput.dimension;
+      const at = place ?? { x: fieldsAt.x, z: fieldsAt.z, radius: 25 };
+      if (!guard) return { dimension, x: at.x, z: at.z, radius: Math.max(areaMin, Math.min(areaMax, at.radius * GATHER_PLACE_FACTOR)) };
+      const apart = Math.hypot(guard.x - at.x, guard.z - at.z);
+      return { dimension, x: (at.x + guard.x) / 2, z: (at.z + guard.z) / 2, radius: Math.max(areaMin, Math.min(areaMax, apart / 2 + GATHER_GUARD_MARGIN)) };
+    })();
     // The arguments every text of the plot can use.
     // Someone else in the settlement the giver might speak of, and when it happened.
     const involved = new Set([...people.values()].map((p) => p.index));
@@ -346,11 +404,11 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
           case "loot":
           case "drop": units += (o.count / Math.max(0.05, o.chance * q.dropChance)) * e.loot * hard; break;
           case "use": units += o.count * e.use; break;
-          case "gather": units += o.count * e.gather; go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
+          case "gather": units += o.count * e.gather * (guard ? e.guarded : 1); go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "reach": units += e.reach; go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "talk": units += e.talk; go(away(o.npc)); break;
           case "receive": units += e.talk; go(away(o.from)); break;
-          case "deliver": units += e.talk; go(away(o.to)); break;
+          case "deliver": units += e.deliver; go(away(o.to)); break;
         }
       }
       return Math.max(0.25, units + ((oneWay ? metres : metres * 2) / 100) * e.travel);
@@ -424,7 +482,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
             objectives.push({ kind: "drop", item, from: filter, count, chance: ref.chance ?? part.chance, line: line({ count }) });
             break;
           case "gather":
-            objectives.push({ kind: "gather", object: object?.name ?? "", count, area: { ...area, radius: Math.min(GATHER_RADIUS_MAX, area.radius * GATHER_RADIUS_FACTOR) }, line: line({ count }) });
+            objectives.push({ kind: "gather", object: object?.name ?? "", count, area: gatherArea, line: line({ count }) });
             break;
           case "receive":
             // From the quest's own giver the item is simply handed over with the quest.
@@ -432,7 +490,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
             else objectives.push({ kind: "receive", item, from: who?.id ?? giver.id, line: line({ npc: who?.name ?? giver.name, item: itemName(item) }) });
             break;
           case "use":
-            objectives.push({ kind: "use", item, on: filter, below: part.below, count, line: line({ count, item: itemName(item) }) });
+            objectives.push({ kind: "use", item, on: filter, below: part.below, count, line: line({ count, item: itemName(item) }), ...(part.calm && beast ? { calm: t(part.calm) } : {}) });
             break;
           case "deliver":
             objectives.push({ kind: "deliver", item, to: who?.id ?? giver.id, line: line({ npc: who?.name ?? giver.name, item: itemName(item) }) });
@@ -442,8 +500,11 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
             break;
         }
       }
-      const fights = objectives.some((o) => o.kind === "kill" || o.kind === "loot" || o.kind === "use");
-      const lvl = fights ? plotLevel : ringLevel();
+      const fights = objectives.some((o) => o.kind === "kill" || o.kind === "loot" || o.kind === "drop" || o.kind === "use");
+      // A gathering among guards is at their level; one in empty land, the ring's.
+      const guarded = guard !== null && objectives.some((o) => o.kind === "gather");
+      const lvl = fights ? plotLevel : guarded ? Math.max(1, guard!.level) : ringLevel();
+      sizeQuest(local, objectives, lvl, effortOf);
       // The offer: a line from each group, the parts' motives where the plot says, in the giver's voice.
       const sentences = pq.offer.flatMap((group) => (group.motive ? motives : [pickLine(local, group, asked)]));
       const offer = tidy(sentences.filter((sentence) => sentence !== "").join(" "));
@@ -454,8 +515,11 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
       const effort = effortOf(objectives);
       const xp = Math.round(effort * (q.xp.base + q.xp.perLevel * lvl) * q.xp.rate);
       // An item to choose where the segment says, and the level allows; else perhaps consumables; else nothing.
-      const choice = pq.choice ? rewardChoice(local, lvl, plot.quests.length > 1 && n === plot.quests.length - 1, pq.reward) : [];
-      const consumables = choice.length === 0 && (pq.choice || local() < q.rewardConsumables.chance) ? consumablesFor(local, lvl, effort, pq.choice) : [];
+      const finaleOf = plot.quests.length > 1 && n === plot.quests.length - 1;
+      const choice = pq.choice ? rewardChoice(local, lvl, finaleOf ? q.rewardRarity.finale : q.rewardRarity.quest, q.rewardChoices, pq.reward) : [];
+      // A plain quest perhaps gives one item of the quest pool, else perhaps consumables.
+      const item = !pq.choice && effort >= q.rewardItem.minEffort && local() < q.rewardItem.chance ? rewardChoice(local, lvl, q.rewardItem.rarity, 1, pq.reward) : [];
+      const consumables = choice.length === 0 && item.length === 0 && (pq.choice || local() < q.rewardConsumables.chance) ? consumablesFor(local, lvl, effort, pq.choice) : [];
       const previous = n === 0 ? after : made[n - 1].id;
       made.push({
         id: id(n),
@@ -474,7 +538,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
           xp,
           money: Math.max(1, Math.round(effort * (q.money.base + q.money.perLevel * lvl))),
           choice,
-          items: consumables,
+          items: [...item, ...consumables],
           standing: [{ faction: input.folk, amount: q.standing }],
         },
         within: 0,
@@ -494,8 +558,39 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     }
     lines.set(giver.index, (lines.get(giver.index) ?? 0) + 1);
     usedPlots.add(plot.id);
+    // The mix counts what the generator draws: the intro is written as it is.
+    if (!plot.intro) for (const m of made) {
+      const key = `mix:${partsKind(m.objectives.map((o) => o.kind))}`;
+      world.uses.set(key, (world.uses.get(key) ?? 0) + 1);
+    }
     record(place, beast, object, made.flatMap((m) => m.objectives));
     return made;
+  }
+
+  /**
+   * Sizes a quest with something to count (QUESTS.md, *Size*): its kills, drops and gatherings are
+   * scaled so its effort is one drawn between the balance curves' least and most at its level (a
+   * gathering's at the rules' share of that) - so kill counts vary, and grow with the level. Its
+   * walking and its one-off steps stay; a count is at least 1 and at most the rules' `maxCount`.
+   */
+  function sizeQuest(local: Rng, objectives: Objective[], lvl: number, effortOf: (objectives: readonly Objective[]) => number): void {
+    const balance = input.items?.balance;
+    const counted = objectives.filter((o): o is Extract<Objective, { kind: "kill" | "loot" | "drop" | "gather" }> => o.kind === "kill" || o.kind === "loot" || o.kind === "drop" || o.kind === "gather");
+    if (!balance || counted.length === 0) return;
+    const lo = balance.curve("questEffortMin", lvl);
+    const hi = balance.curve("questEffortMax", lvl);
+    const hunts = counted.some((o) => o.kind !== "gather");
+    const target = (lo + local() * (hi - lo)) * (hunts ? 1 : q.size.gather);
+    const was = counted.map((o) => o.count);
+    const full = effortOf(objectives);
+    for (const o of counted) o.count = 0;
+    const fixed = effortOf(objectives);
+    const factor = full > fixed ? Math.max(0, target - fixed) / (full - fixed) : 1;
+    counted.forEach((o, i) => {
+      o.count = Math.max(1, Math.min(q.size.maxCount, Math.round(was[i] * factor)));
+      // Its line was made for it alone (`line()` copies the arguments), so its count can be put right.
+      if ("count" in o.line.args) (o.line.args as Record<string, string | number>).count = o.count;
+    });
   }
 
   function itemName(id: string): string {
@@ -521,14 +616,15 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
    * and again, so the quests of an area do not all give a sword; within a kind, the template used
    * least, and the type used least. No type twice in a choice.
    */
-  function rewardChoice(local: Rng, lvl: number, finale: boolean, allow: { only: string[]; not: string[] }): string[] {
+  function rewardChoice(local: Rng, lvl: number, rarityId: string, choices: number, allow: { only: string[]; not: string[] }): string[] {
     const items = input.items;
     if (!items) return [];
-    const aim = items.rarities.find((r) => r.id === (finale ? q.rewardRarity.finale : q.rewardRarity.quest))?.order ?? Infinity;
+    const aim = items.rarities.find((r) => r.id === rarityId)?.order ?? Infinity;
     const used = (key: string): number => world.uses.get(key) ?? 0;
     const bump = (key: string): void => void world.uses.set(key, used(key) + 1);
     /** A template's types within the rules' reach of the quest's level: none above it by more, none below. */
-    const nearLevel = (template: string) => (items.generated.get(template) ?? []).map((i) => items.types[i]).filter((t) => Math.abs(t.itemLevel - lvl) <= q.rewardLevel);
+    const roleFits = (t: { parts: Record<string, string> }): boolean => q.rewardRoles.length === 0 || !t.parts.role || q.rewardRoles.includes(t.parts.role);
+    const nearLevel = (template: string) => (items.generated.get(template) ?? []).map((i) => items.types[i]).filter((t) => Math.abs(t.itemLevel - lvl) <= q.rewardLevel && roleFits(t));
     const kindOf = (id: string): string => items.types[items.generated.get(id)?.[0] ?? 0]?.kind ?? "";
     // What the quest allows: its kinds or templates listed, and none of those it shuts out.
     const allowed = (id: string): boolean => (allow.only.length === 0 || allow.only.includes(id) || allow.only.includes(kindOf(id))) && !allow.not.includes(id) && !allow.not.includes(kindOf(id));
@@ -544,7 +640,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     // Kinds, the least offered first; ties by the draw.
     const kinds = [...new Set(templates.map((t) => kindOf(t.id)))].sort((a, b) => used(`reward:kind:${a}`) - used(`reward:kind:${b}`) || local() - 0.5);
     const out: string[] = [];
-    for (let i = 0; out.length < q.rewardChoices && i < q.rewardChoices * 3; i++) {
+    for (let i = 0; out.length < choices && i < choices * 3; i++) {
       const kind = kinds[i % kinds.length];
       const ofKind = templates.filter((t) => kindOf(t.id) === kind).sort((a, b) => used(`reward:template:${a.id}`) - used(`reward:template:${b.id}`) || local() - 0.5);
       const template = ofKind[Math.floor(i / kinds.length) % ofKind.length];
@@ -583,8 +679,8 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     if (!feasible(plot)) return 0;
     let f = 1;
     if (plot.creatures) f *= Math.max(...input.creatures.filter(creatureFits(plot.creatures)).map(kindScore));
-    if (plot.place) f *= Math.max(...places.filter(placeFits(plot.place)).map(placeScore));
-    return f;
+    if (plot.place) f *= Math.max(...places.filter(placeFits(plot.place)).map(placeScoreFor(plot)));
+    return f * mixScore(plot);
   }
 
   const fitnessOf = (list: readonly QuestSegmentDef[]): number => {

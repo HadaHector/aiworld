@@ -27,6 +27,8 @@ interface Known {
   flags: number;
   target: number;
   spells: string;
+  /** Its name and how players see it, as last told: a change (a calmed creature) is a fresh spawn. */
+  sides: string;
 }
 
 /** A combat event, and where it happened. */
@@ -77,6 +79,8 @@ export function createReplicator(rules: GameRules): Replicator {
     return { stats, resources };
   }
 
+  const sidesOf = (entity: Entity): string => `${entity.name}|${entity.hostility ?? ""}`;
+
   function remember(entity: Entity, into: Known | null): Known {
     const k = into ?? {
       stats: new Float64Array(rules.stats.length),
@@ -94,6 +98,7 @@ export function createReplicator(rules: GameRules): Replicator {
       flags: 0,
       target: 0,
       spells: "",
+      sides: sidesOf(entity),
     };
     if (entity.stats) k.stats.set(statValues(entity.stats));
     if (entity.resources) {
@@ -165,10 +170,12 @@ export function createReplicator(rules: GameRules): Replicator {
     let modifiers: ServerMessage | null = null;
     for (const entity of inView.values()) {
       const own = entity === viewer;
-      const last = known.get(entity.id) ?? null;
+      let last = known.get(entity.id) ?? null;
+      // Its name or side changed: told whole again, as if new (the client replaces what it had).
+      if (last && last.sides !== sidesOf(entity)) last = null;
       if (!last) {
         const { stats, resources } = values(entity, own, null);
-        out.push({ type: "entitySpawn", id: entity.id, template: entity.template.id, name: entity.name, title: entity.title ?? "", look: entity.look, x: entity.x, y: entity.y, z: entity.z, facing: entity.facing, stats, resources });
+        out.push({ type: "entitySpawn", id: entity.id, template: entity.template.id, name: entity.name, title: entity.title ?? "", look: entity.look, x: entity.x, y: entity.y, z: entity.z, facing: entity.facing, stats, resources, ...(entity.hostility ? { hostility: entity.hostility } : {}) });
       } else {
         const { stats, resources } = values(entity, own, last);
         if (stats.length > 0 || resources.length > 0) valueMessages.push({ type: "entityValues", id: entity.id, stats, resources });

@@ -91,7 +91,7 @@
       { name: "Rusted Axe Head", tags: ["lost", "evidence"] },
       { name: "Foreman's Tally Book", tags: ["evidence", "lost"] },
       { name: "Rotted Boot", tags: ["evidence"] },
-      { name: "Moss-grown Pelt", tags: ["material"] },
+      { name: "Scattered Tent Peg", tags: ["lost", "material"] },
     ],
     people: ["hermit", "forester"],
     text: "the abandoned camp at {name}",

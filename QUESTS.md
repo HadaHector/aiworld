@@ -195,7 +195,11 @@ quest: {
 - **Quest items** are item types with ITEMS.md's `quest: true` (a salve, a ward, a letter, a
   parcel): never dropped, taken away when the quest ends or is abandoned. A `use` item carries a skill
   (ITEMS.md, *Abilities*) whose effect on the target is what counts: a salve that calms, a snare that
-  binds, a ward that drives off.
+  binds, a ward that drives off. A `use` part may say what the creature is called once it is done
+  (`calm: "Healed {creature}"`, the salve's): it is at peace then - renamed, on the giver's folk's side
+  so no player can fight it, every fight with it dropped, and drawn as a friendly creature (the
+  server tells clients its spawn anew with `hostility: "friendly"`, protocol 17). Until it is let go
+  with its spawn point, when a hostile one stands there again.
   **An item belongs to its quest line, not to its type.** The *roll* of the item instance - which a
   quest item has no use for - is made from the line's id (the chain's, or the quest's own). A
   character can hold a letter for each of two errands made from the same template, because they are
@@ -247,6 +251,18 @@ quest: {
   spots in the part's area while a player with the objective is near, takable (the interact key)
   only by such players, each their own. One taken comes back for others at once and for the taker
   after a short `respawn`. They are filled and released as spawn points are.
+  **Among hostile creatures** (E10, the owner's playtest: pick-ups in empty land are dull). A place's
+  *guards* are the hostile spawn points within `guards.reach` (100 m) of it, of the zone's levels give
+  or take `guards.levels`; the nearest one is the gathering's. The area then takes in the place and
+  the guards both (centred half way, its radius half the way between them and a margin), and the
+  quest is at the guards' level. A gathering at a place with no guards is `guards.unguarded` (0.15)
+  times as likely, and keeps the place's area. **The whole marked area is filled**: its radius is
+  within `objects.radius` (25-55 m) and all `objects.count` (10) objects stand in it while a player
+  on the quest is near - the map's circle is the area, so nothing is marked that is not filled (the
+  old area was up to 200 m across with 8 objects, most out of sight).
+  **Believable things to pick up**: what a place offers is something that lies about there - a
+  scattered tent peg at an abandoned camp, a shed antler and wild sage by a hunting lodge, not a pelt
+  off the ground (pelts come from hunting, the `drop` of `huntPelts`).
 
 ## Segments
 
@@ -556,9 +572,10 @@ rerolls nothing.
 |---|---|
 | XP | The quest's **effort** times a kill's XP at its level times `rate`, through `progression.award(entity, "quest", ...)`, falling to `greyShare` as the character outgrows it |
 | Money | The effort times `money.base + money.perLevel x level` |
-| Item choice | `rewardChoices` (3) items from the reward templates, **balanced** (below). Only a chain's last quest gives one today |
+| Item choice | `rewardChoices` (3) items from the reward templates, **balanced** (below), where a segment says `choice: true` |
+| One item | A plain quest (no choice) of some effort gives one piece of the same pool now and then (`rewardItem`, below) |
 | Consumables | Some of the other quests give a few: bread, a healing draught - a fixed reward, not a choice (below) |
-| Nothing | **Most quests give no item at all**: XP and money are the reward. That is the default; only a segment that says `choice: true` asks for an item |
+| Nothing | **Many quests give no item at all**: XP and money are the reward |
 | Standing | With the giver's faction (NPCS.md, *Factions*), a flat amount per quest in rules |
 | Unlocks | PROGRESSION.md's `how: "quest"`: a quest may teach an ability or open a discipline |
 
@@ -571,8 +588,9 @@ take the player (`rules/quests.json5`'s `effort`):
 |---|---|
 | kill | 1 each, a tenth more for each level a kind stands above the zone's middle |
 | loot | 0.8 for each kill a drop takes (the count over its chance) |
-| gather | 0.7 each |
-| talk, receive, deliver | 0.4 each |
+| gather | 0.7 each, 1.4 times that among guards (`guarded`) |
+| talk, receive | 0.4 each |
+| deliver | 1.2: the carrying as well as the word |
 | use | 1.5 each |
 | reach | 0.5 |
 | **walking** | 0.4 per 100 m to the farthest place or person: out and back, but one way for a letter to the next settlement |
@@ -584,6 +602,26 @@ the kill XP of PROGRESSION.md's adventure discipline, and a quest's rate over it
 
 A chain's **last quest also pays a share** (`finale`, 0.3) of everything the rest of it paid, so a
 long story ends better than a short one.
+
+### Size
+
+A quest with something to count (kills, drops, gatherings) is **sized to its level** (E10): its
+counts are scaled so its effort is one drawn between the balance curves' `questEffortMin` and
+`questEffortMax` at its level (rules/balance.json5: 4-6 kill-equivalents at level 1, 8-12 at 10) - a
+gathering's at `size.gather` (0.75) of that, so a gathering still pays less than a hunt. Its walking
+and its one-off steps (a salve used, a word) stay as they are; a count is at least 1 and at most
+`size.maxCount` (15), and its log line says the new count. So kill counts vary (4 to 9 over the
+probe's worlds) and grow with the level. Errands (a word, a letter) are not sized: they pay what they
+ask.
+
+### The mix
+
+The generator steers its quests to shares of three kinds (`mix`: hunts 45%, gatherings 25%,
+errands 30%), over the world's drawn quests - the intro is written as it is and left out. A plot or
+a chain is weighed, for each of its quests, by `(share aimed for / share so far)^pull` for its kind
+(the shares smoothed as if a few had been drawn at the aim), so a kind under its share is wanted more
+and a chain growing by an errand when errands are many is less likely. `pull: 0` leaves the plots'
+weights alone. The probe's worlds come out about 46% hunts, 18-20% gatherings, 35% errands.
 
 ### Item choices
 
@@ -614,10 +652,16 @@ long story ends better than a short one.
 - **Not class-aware per character**: the quest does not know who takes it, so a class-specific item
   still needs the quest (or its giver's trade) to say so.
 
-### Consumables, and no item at all
+### One item, consumables, or no item at all
 
-A quest that gives no choice has `choice: []` and `items: []`, and pays XP, money and standing: that
-is most of them. Some give a **fixed reward of consumables** instead (`rewardConsumables`): a quest
+A plain quest (no choice) of at least `rewardItem.minEffort` (3) gives, with `rewardItem.chance`
+(0.35), **one item of the quest pool**: a reward template's piece at about its level, of
+`rewardItem.rarity` (common) at most - or what the ladder has there, a green at 7 - picked as a
+choice's options are, so the kinds still go round. No quest item, choice or not, is the ladder's grey
+trash (`rewardRoles`: start, loot, shop and quest pieces; the start gear is what a level 1 quest has).
+
+A quest that gives no choice and no item has `choice: []` and `items: []`, and pays XP, money and
+standing: a good share of them. Some give a **fixed reward of consumables** instead (`rewardConsumables`): a quest
 of at least `minEffort` gives some with probability `chance` - `perEffort` of them for each unit of
 effort, most `max` - of a kind available at its level (bread from level 1, a healing draught from 3).
 The client shows them together ("Bread x3"), the quest system gives each on hand-in, and a bag too

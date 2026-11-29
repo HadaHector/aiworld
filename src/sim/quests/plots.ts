@@ -121,6 +121,9 @@ export interface QuestPartDef {
   /** What the quest item it hands over or asks for is called, drawn from, with `{npcGiven}` the person
    *  it is about (the one it is delivered to, the one who gave it): "Letter for {npcGiven}". */
   itemName: Pool;
+  /** A use part's: what the creature is called once it is done - it is at peace then, and no one's to
+   *  fight ("Healed {creature}"); null leaves it as it was. */
+  calm: string | null;
 }
 
 // --- plots and segments ---
@@ -285,7 +288,7 @@ export function readQuestParts(entries: readonly { id: string; file: string; dat
   return entries.map((entry) => {
     const reader = new Reader(issues, entry.file);
     const obj = reader.object(entry.data, "");
-    reader.onlyKeys(obj, "", ["kind", "count", "chance", "below", "item", "line", "motive", "itemName"]);
+    reader.onlyKeys(obj, "", ["kind", "count", "chance", "below", "item", "line", "motive", "itemName", "calm"]);
     const kind = reader.oneOf(obj, "kind", "", PART_KINDS);
     const count: [number, number] = obj.count === undefined ? [1, 1] : typeof obj.count === "number" ? [obj.count, obj.count] : reader.range(obj, "count", "", { allowEqual: true });
     if ((kind === "receive" || kind === "use" || kind === "deliver" || kind === "drop") && obj.item === undefined) reader.fail("item", `a ${kind} part names its item`);
@@ -299,6 +302,7 @@ export function readQuestParts(entries: readonly { id: string; file: string; dat
       line: reader.string(obj, "line", ""),
       motive: poolAt(reader, obj, "motive", ""),
       itemName: poolAt(reader, obj, "itemName", ""),
+      calm: reader.optionalString(obj, "calm", "") ?? null,
     };
   });
 }

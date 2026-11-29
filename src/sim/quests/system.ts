@@ -3,6 +3,7 @@ import { hashString } from "../../world/content/dimensions";
 import type { Entity } from "../entity";
 import type { GameRules } from "../rules/gameRules";
 import type { ServerMessage } from "../protocol";
+import { fillText } from "../text";
 import { EVENT_KIND, type CombatEvent } from "../skills/events";
 import type { KillRecord } from "../creatures/system";
 import { bindOf, kindMatches, needed, type ActiveQuest, type Objective, type QuestDef, type QuestPart, type QuestRules, type SavedQuests } from "./quest";
@@ -38,6 +39,9 @@ export interface QuestWorld {
   pay(entity: Entity, money: number): void;
   award(entity: Entity, xp: number): void;
   changeStanding(entity: Entity, faction: string, amount: number): void;
+  /** A creature a quest's use has left at peace (a salved beast): called `name` now, it sides with
+   *  `faction` (the giver's folk) and stops fighting. */
+  calm?(creature: Entity, faction: string, name: string): void;
   level(entity: Entity): number;
   send(entity: Entity, message: ServerMessage): void;
 }
@@ -437,6 +441,8 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
           const health = target.resources ? target.resources.current[rules.health] / Math.max(1, target.resources.max[rules.health]) : 1;
           if (health > objective.below) continue;
           advance(player, def, active, index);
+          const folk = def.rewards.standing[0]?.faction;
+          if (objective.calm && folk) world.calm?.(target, folk, fillText(objective.calm.text, objective.calm.args));
         }
       }
     },

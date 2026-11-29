@@ -36,7 +36,7 @@ optional `min` and `max`. Fractions of a level interpolate; levels under 1 read 
 | `itemBudget` | 1 → 5.6 | Stat points of a common weapon-slot item; slots weigh `slotWeights`, rarities their own budget. A common kit about equals the level-up points (ITEMS.md, *The ladder*; was 4 → 24). |
 | `statPoints` | 3 at 2 → 5 at 10 | Level-up stat points (37 by ten), placed by class weights (SKILLBANK.md). |
 | `skillsActive`, `skillsPassive` | 2 → 7; 0 → 2 | Class skills known by level, auto-attack not counted (SKILLBANK.md). |
-| `tactics`, `questEffortMin/Max` | | Data for the tasks that use them (creature complexity, quests). |
+| `tactics`, `questEffortMin/Max` | | `tactics` is data for creature complexity; the quest effort curves size every quest with something to count (QUESTS.md, *Size*). |
 | `cellLevel` | 1 … 9 over 14 cells | Creature level of a land cell by its place in order of distance from the start, where a dimension sets levels by cell (the vale; CREATURES.md, *Zones*). |
 
 Beside the curves: `roles` (below), `priceMinutes` (potion 3, weapon 25), `sellRate` 0.25, `repairShare`

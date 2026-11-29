@@ -60,8 +60,8 @@
   quest: {
     tags: ["hunt", "wood", "remote"],
     objects: [
-      { name: "Antler Sheddings", tags: ["material", "hunt"] },
-      { name: "Dried Herbs", tags: ["material", "herb"] },
+      { name: "Shed Antler", tags: ["material", "hunt"] },
+      { name: "Wild Sage", tags: ["material", "herb"] },
     ],
     people: ["forester"],
     text: "{name}",

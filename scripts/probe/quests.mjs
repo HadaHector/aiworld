@@ -592,6 +592,10 @@ await section("the generator", async () => {
   const seen = new Set();
   /** Every quest's effort (its XP over a kill-equivalent's at its level) by kind of task, and every item choice. */
   const efforts = { talk: [], gather: [], hunt: [], road: [] };
+  /** Gathering objectives over the worlds, and those with hostile creatures in or by their area. */
+  const gatherings = { all: 0, guarded: 0 };
+  /** The intro's quests: written as they are, so out of the mix. */
+  const introIds = new Set();
   const choices = [];
   /** Every generated quest, for what the rewards do across them. */
   const allQuests = [];
@@ -615,6 +619,7 @@ await section("the generator", async () => {
       let length = 1;
       while (length < startQuests.length && startQuests[length].requires.quests[0] === startQuests[length - 1].id) length++;
       const intro = startQuests.slice(0, length);
+      for (const q of intro) introIds.add(`${tag}|${q.id}`);
       const story = intro.filter((q) => q.chain);
       const plot = w.rules.quests.plots.find((p) => p.draw);
       check(`${tag}: the start has an intro of ${length}, its story ${story.length}`, story.length >= plot.draw.min && story.length <= plot.draw.max, String(story.length));
@@ -630,7 +635,17 @@ await section("the generator", async () => {
       const to = npcIds.get(letter?.ender);
       check(`${tag}: the road on to another settlement`, letter?.objectives.at(-1)?.kind === "deliver" && to && !to.id.startsWith(`npc:mainland/${start.settlement}/`), letter?.ender);
       check(`${tag}: an item to choose at the story's end`, story.at(-1)?.rewards.choice.length >= 2, JSON.stringify(story.at(-1)?.rewards.choice));
-      allQuests.push(...w.quests);
+      allQuests.push(...w.quests.map((q) => Object.assign(q, { _items: w.items, _world: tag })));
+      // Gathering goes among hostile creatures (QUESTS.md, *Ground objects*), over an area that is filled whole.
+      {
+        const gathers = w.quests.flatMap((q) => q.objectives.filter((o) => o.kind === "gather").map((o) => ({ q, o })));
+        const guarded = gathers.filter(({ o }) => w.server.debug.creatures.debug.points("mainland", o.area.x, o.area.z, o.area.radius + 20).some((p) => p.members.some((m) => m.kind.template.hostility === "hostile")));
+        const [rLo, rHi] = w.rules.quests.objects.radius;
+        log(`${tag}: ${guarded.length} of ${gathers.length} gatherings have hostile creatures in or by their area; radii ${[...new Set(gathers.map(({ o }) => Math.round(o.area.radius)))].sort((a, b) => a - b).join(", ")} m`);
+        gatherings.all += gathers.length;
+        gatherings.guarded += guarded.length;
+        check(`${tag}: a gathering's area is one the objects fill (the rules' radius)`, gathers.every(({ o }) => o.area.radius >= rLo - 0.01 && o.area.radius <= rHi + 0.01));
+      }
       for (const q of w.quests) {
         const finale = q.chain && q.chain.index === q.chain.of;
         const kinds = q.objectives.map((o) => o.kind);
@@ -734,6 +749,7 @@ await section("the generator", async () => {
       log(`${tag}: ${w.quests.length} quests in ${w.casts.size} settlements, ${people.length} quest people (${[...new Set(people.map((p) => p.role))].join(", ")})`);
     }
   }
+  check("most gatherings are among hostile creatures", gatherings.guarded / Math.max(1, gatherings.all) >= 0.75, `${gatherings.guarded}/${gatherings.all}`);
   // Rewards follow the task.
   const mean = (list) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
   log(`effort in kill-equivalents (xp over a kill's at the quest's level): talk ${mean(efforts.talk).toFixed(1)} (${efforts.talk.length}), gather ${mean(efforts.gather).toFixed(1)} (${efforts.gather.length}), hunt ${mean(efforts.hunt).toFixed(1)} (${efforts.hunt.length}), a letter down the road ${mean(efforts.road).toFixed(1)} (${efforts.road.length})`);
@@ -769,12 +785,44 @@ await section("the generator", async () => {
   // Items match the quest's level, and not every quest gives one.
   check("every item offered is within the rules' reach of its quest's level", choices.every((c) => c.items.every((x) => Math.abs(x.itemLevel - c.quest.level) <= rules0.rewardLevel)), JSON.stringify(choices.filter((c) => c.items.some((x) => Math.abs(x.itemLevel - c.quest.level) > rules0.rewardLevel)).map((c) => [c.quest.level, c.items.map((x) => x.itemLevel)])));
   log(`item level minus quest level over the options: ${JSON.stringify(Object.fromEntries([...new Set(choices.flatMap((c) => c.items.map((x) => x.itemLevel - c.quest.level)))].sort().map((d) => [d, choices.flatMap((c) => c.items).filter((x, i) => x.itemLevel - choices.flatMap((c2) => c2.items.map(() => c2.quest.level))[i] === d).length])))}`);
-  const fixed = allQuests.filter((x) => x.rewards.items.length > 0);
+  // A plain quest's item (E10): one piece of the quest pool, at about its level, never start gear or trash.
+  const typeOf = (x, id) => x._items.types[x._items.typeIndex.get(id)];
+  const isGear = (x, id) => rules0.rewardTemplates.includes(typeOf(x, id)?.template);
+  const gearQuests = allQuests.filter((x) => x.rewards.items.some((id) => isGear(x, id)));
+  const fixed = allQuests.filter((x) => x.rewards.items.length > 0 && !gearQuests.includes(x));
   const none = allQuests.filter((x) => x.rewards.items.length === 0 && x.rewards.choice.length === 0);
-  check("a quest gives a choice or consumables, not both", allQuests.every((x) => x.rewards.items.length === 0 || x.rewards.choice.length === 0));
+  check("a quest gives a choice, an item or consumables, only one of them", allQuests.every((x) => (x.rewards.items.length === 0 || x.rewards.choice.length === 0) && (!gearQuests.includes(x) || x.rewards.items.length === 1)));
   check("consumables are ones the rules list, at most `max`, and consumed on use", fixed.every((x) => new Set(x.rewards.items).size === 1 && x.rewards.items.length <= rules0.rewardConsumables.max && rules0.rewardConsumables.items.some((k) => k.item === x.rewards.items[0] && k.from <= x.level)));
-  log(`${allQuests.length} quests: ${none.length} give no item, ${fixed.length} give consumables (${[...new Set(fixed.map((x) => x.rewards.items[0]))].join(", ")}), ${allQuests.filter((x) => x.rewards.choice.length > 0).length} a choice`);
-  check("most quests give no item at all", none.length > allQuests.length / 2, `${none.length}/${allQuests.length}`);
+  log(`${allQuests.length} quests: ${none.length} give no item, ${fixed.length} give consumables (${[...new Set(fixed.map((x) => x.rewards.items[0]))].join(", ")}), ${gearQuests.length} one item (${gearQuests.map((x) => x.rewards.items[0]).join(", ")}), ${allQuests.filter((x) => x.rewards.choice.length > 0).length} a choice`);
+  check("plain quests give an item of the quest pool now and then", gearQuests.length >= allQuests.length * 0.08, `${gearQuests.length}/${allQuests.length}`);
+  check("...of about the quest's level, of the ladder's loot, shop and quest pieces", gearQuests.every((x) => { const t = typeOf(x, x.rewards.items[0]); return Math.abs(t.itemLevel - x.level) <= rules0.rewardLevel && rules0.rewardRoles.includes(t.parts.role); }), JSON.stringify(gearQuests.map((x) => [x.level, x.rewards.items[0]])));
+  check("choices are of those pieces too", allQuests.every((x) => x.rewards.choice.every((id) => !typeOf(x, id)?.parts.role || rules0.rewardRoles.includes(typeOf(x, id).parts.role))));
+  check("still, a good share of quests give nothing but XP and money", none.length >= allQuests.length / 4, `${none.length}/${allQuests.length}`);
+  // Quest size (E10): a quest with something to count is sized between the balance curves at its level.
+  {
+    const balance = itemRules0.balance;
+    const counted = allQuests.filter((x) => !(x.chain && x.chain.index === x.chain.of && x.chain.of > 1) && x.objectives.some((o) => o.kind === "kill" || o.kind === "drop" || o.kind === "loot" || o.kind === "gather"));
+    const sized = counted.map((x) => {
+      const effort = x.rewards.xp / ((rules0.xp.base + rules0.xp.perLevel * x.level) * rules0.xp.rate);
+      const hunt = x.objectives.some((o) => o.kind === "kill" || o.kind === "drop" || o.kind === "loot");
+      const share = hunt ? 1 : rules0.size.gather;
+      return { effort, lo: balance.curve("questEffortMin", x.level) * share, hi: balance.curve("questEffortMax", x.level) * share, x };
+    });
+    const within = sized.filter((s) => s.effort >= s.lo - 1 && s.effort <= s.hi + 1.5);
+    log(`quest size: ${within.length} of ${sized.length} counted quests within their level's effort (+-1); off: ${JSON.stringify(sized.filter((s) => !within.includes(s)).slice(0, 6).map((s) => [s.x.level, +s.effort.toFixed(1), s.lo, s.hi]))}`);
+    check("counted quests are sized to the balance curves at their level", within.length >= sized.length * 0.85, `${within.length}/${sized.length}`);
+    const kills = allQuests.flatMap((x) => x.objectives.filter((o) => o.kind === "kill").map((o) => o.count));
+    log(`kill counts: ${JSON.stringify(Object.fromEntries([...new Set(kills)].sort((a, b) => a - b).map((k) => [k, kills.filter((c) => c === k).length])))}`);
+    check("kill counts vary", new Set(kills).size >= 4, String([...new Set(kills)]));
+    check("a count's line says the count", allQuests.every((x) => x.objectives.every((o) => !("count" in o) || !("count" in o.line.args) || o.line.args.count === o.count)));
+    // The mix (E10): hunts, gatherings and errands near the rules' shares.
+    const kindOf = (x) => { const k = x.objectives.map((o) => o.kind); return k.some((c) => c === "kill" || c === "loot" || c === "drop" || c === "use") ? "hunt" : k.includes("gather") ? "gather" : "errand"; };
+    const total = rules0.mix.hunt + rules0.mix.gather + rules0.mix.errand;
+    const drawn = allQuests.filter((x) => !introIds.has(`${x._world}|${x.id}`));
+    const shares = Object.fromEntries(["hunt", "gather", "errand"].map((k) => [k, drawn.filter((x) => kindOf(x) === k).length / drawn.length]));
+    log(`the mix of ${drawn.length} drawn quests (the intro's ${introIds.size} left out): ${Object.entries(shares).map(([k, v]) => `${k} ${(100 * v).toFixed(0)}% (aim ${((100 * rules0.mix[k]) / total).toFixed(0)}%)`).join(", ")}`);
+    check("the mix is near the rules' shares", Object.entries(shares).every(([k, v]) => Math.abs(v - rules0.mix[k] / total) <= 0.12), JSON.stringify(shares));
+  }
   check("some give consumables", fixed.length > 0);
   const rank = (c) => c.rarities[c.items[0].rarity].order;
   // The ladder (ITEMS.md) has its rarities at their levels (common to 4, green at 6 and 7, blue at 9): a
@@ -785,8 +833,10 @@ await section("the generator", async () => {
   };
   const finaleAim = itemRules0.rarities.find((r) => r.id === rules0.rewardRarity.finale).order;
   check("a chain's last quest aims for the higher rarity there is near its level", choices.every((c) => !(c.quest.chain && c.quest.chain.index === c.quest.chain.of) || !Number.isFinite(bestNear(c.quest.level, finaleAim)) || c.rarities[c.items[0].rarity].order === bestNear(c.quest.level, finaleAim)), JSON.stringify([...new Set(choices.map((c) => c.rarities[c.items[0].rarity].id))]));
-  const weapons = choices.flatMap((c) => c.items).filter((x) => x.kind === "weapon").length;
-  const all = choices.flatMap((c) => c.items).length;
+  // Every gear item a quest gives, a choice's options and a plain quest's piece both: the kinds go round over all of them.
+  const given = [...choices.flatMap((c) => c.items), ...gearQuests.map((x) => typeOf(x, x.rewards.items[0]))];
+  const weapons = given.filter((x) => x.kind === "weapon").length;
+  const all = given.length;
   log(`${choices.length} item choices of ${rules0.rewardChoices}: ${weapons} weapons, ${all - weapons} armour; templates ${JSON.stringify(Object.fromEntries([...new Set(choices.flatMap((c) => c.items.map((x) => x.template)))].map((t) => [t, choices.flatMap((c) => c.items).filter((x) => x.template === t).length])))}`);
   // Three kinds go round now (weapons, armour, trinkets: ITEMS.md, *The ladder*), so weapons are about a third.
   check("weapons and armour are both offered through the worlds", weapons / all >= 0.2 && weapons / all <= 0.7, `${weapons}/${all}`);
@@ -809,6 +859,8 @@ await section("names that would clash", async () => {
   // Every letter called just "Letter": any two lines would share a name.
   const plain = { lines: [{ text: "Letter", weight: 1, when: null }], banks: [], motive: false };
   const w = await generatedWorld("small", 4911, true, (rules) => {
+    // As many letters as the plots' weights alone give: the mix would draw fewer errands.
+    rules.quests.mix.pull = 0;
     for (const part of rules.quests.parts.values()) if (part.item === "sealedLetter") part.itemName = plain;
     for (const owner of [...rules.quests.plots, ...rules.quests.segments.values()]) for (const quest of owner.quests ?? [owner.quest]) for (const ref of quest.parts) if (ref.itemName) ref.itemName = plain;
   });
@@ -840,7 +892,8 @@ await section("weighting", async () => {
   const total = { on: { n: 0, d: 0, near: 0, distinct: 0, densest: 0 }, off: { n: 0, d: 0, near: 0, distinct: 0, densest: 0 } };
   for (const [config, seed] of [["small", 4000], ["small", 4911], ["small", 5822], ["small", 7001], ["small", 8113]].slice(0, pick(2, 5))) {
     for (const [name, weights] of [["on", true], ["off", false]]) {
-      const m = spread(await generatedWorld(config, seed, weights));
+      // The mix and the guards steer where gatherings go: left out here, where the weighting is under test.
+      const m = spread(await generatedWorld(config, seed, weights, (rules) => Object.assign(rules.quests, { mix: { ...rules.quests.mix, pull: 0 }, guards: { ...rules.quests.guards, unguarded: 1 } })));
       const t = total[name];
       t.n += m.n; t.d += m.distance * m.n; t.near += m.near; t.distinct += m.distinct; t.densest = Math.max(t.densest, m.densest);
     }
@@ -982,6 +1035,7 @@ for (const introSeed of (process.env.INTRO_SEEDS ?? "2,7,8,15").split(",").map(N
         // The objects are filled on the quest system's half-second look: wait for it.
         for (let k = 0; k < 20 && standing().length === 0; k++) await pump(3);
         const objects = standing();
+        check(`${n + 1}: the whole area is filled, within its radius`, objects.length === rules.quests.objects.count && objects.every((e) => Math.hypot(e.x - o.area.x, e.z - o.area.z) <= o.area.radius + 0.01), `${objects.length} standing`);
         for (const object of objects.slice(0, o.count)) {
           await send({ type: "teleport", x: object.x + 1, z: object.z }, 2);
           await send({ type: "questObjectTake", entity: object.id });
@@ -991,6 +1045,13 @@ for (const introSeed of (process.env.INTRO_SEEDS ?? "2,7,8,15").split(",").map(N
         await send({ type: "target", id: beast.id });
         const slot = me.belongings.bag.findIndex((x) => x != null && server.debug.items.ctx.store.get(x).type === items.typeIndex.get(o.item));
         await send({ type: "itemUse", from: { container: 0, slot } }, 80);
+        // A salved beast is at peace (E10): renamed, on the folk's side, and told so to the client.
+        if (o.calm) {
+          const told = inbox.filter((m) => m.type === "entitySpawn" && m.id === beast.id).at(-1);
+          check(`${n + 1}: the salved beast is at peace: "${beast.name}"`, beast.hostility === "friendly" && beast.name === fillText(o.calm.text, o.calm.args) && told?.hostility === "friendly" && told?.name === beast.name, JSON.stringify({ name: beast.name, hostility: beast.hostility, told: told && { name: told.name, hostility: told.hostility } }));
+          check(`${n + 1}: ...and no fight with it is left`, !beast.combat.attacking && (beast.combat.threat?.size ?? 0) === 0 && !me.combat.attacking);
+          log(`  salved: "${beast.name}", ${beast.hostility}, on ${beast.faction}`);
+        }
       } else if (o.kind === "reach") await send({ type: "teleport", x: o.area.x, z: o.area.z }, 20);
       check(`${n + 1}: ${o.kind} done`, at() >= ("count" in o ? o.count : 1), JSON.stringify(state(q)));
     }

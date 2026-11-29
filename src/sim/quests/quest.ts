@@ -72,7 +72,8 @@ export type Objective =
   | { kind: "drop"; item: string; from: KindFilter; count: number; chance: number; line: Text }
   | { kind: "gather"; object: string; count: number; area: { dimension: string; x: number; z: number; radius: number }; line: Text }
   | { kind: "receive"; item: string; from: string; line: Text }
-  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text }
+  /** `calm`: the creature's name once it is done, when the use leaves it at peace (a salved beast). */
+  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text; calm?: Text }
   | { kind: "deliver"; item: string; to: string; line: Text }
   | { kind: "reach"; area: { dimension: string; x: number; z: number; radius: number }; line: Text };
 
@@ -124,13 +125,26 @@ export interface QuestRules {
   /** Effort, in kill-equivalents (QUESTS.md, *Rewards*): per kill, per kill a drop takes, per object
    *  gathered, per talk, per use, per place gone to, per 100 m walked, and the share a creature's level
    *  offset adds to a kill. */
-  effort: { kill: number; loot: number; gather: number; talk: number; use: number; reach: number; travel: number; levelOffset: number };
+  effort: { kill: number; loot: number; gather: number; talk: number; deliver: number; use: number; reach: number; travel: number; levelOffset: number; guarded: number };
+  /** How big a quest with something to count is (QUESTS.md, *Size*): its counts are scaled so its effort
+   *  is drawn between the balance curves' `questEffortMin` and `questEffortMax` at its level - a
+   *  gathering's at `gather` of that - and no count is over `maxCount`. */
+  size: { gather: number; maxCount: number };
+  /** The share of quests of each kind the generator steers to (QUESTS.md, *The mix*), and how hard. */
+  mix: { hunt: number; gather: number; errand: number; pull: number };
+  /** A plain quest's item (no choice): with `chance`, from `minEffort`, one item of the reward
+   *  templates at about its level, of `rarity` at most. */
+  rewardItem: { chance: number; minEffort: number; rarity: string };
+  /** Gathering among creatures (QUESTS.md, *Ground objects*): a place's guards are the hostile spawn
+   *  points within `reach` metres of it, of the zone's levels give or take `levels`; a gathering at a
+   *  place with none is `unguarded` times as likely. */
+  guards: { reach: number; levels: number; unguarded: number };
   /** A chain's last quest also pays this share of what the rest of it paid. */
   finale: number;
   /** Standing with the giver's faction a quest gives. */
   standing: number;
   /** Ground objects for gathering: how many stand at once, and how soon a taken one is back. */
-  objects: { count: number; respawn: number; template: string };
+  objects: { count: number; respawn: number; template: string; radius: [number, number] };
   /** How far from a quest's giver it is offered, and how near an NPC to talk is. */
   talkRange: number;
   /** Level colours: how far over or under the character's level each starts. */
@@ -139,6 +153,9 @@ export interface QuestRules {
   rewardTemplates: string[];
   /** How many items a choice offers. */
   rewardChoices: number;
+  /** The ladder roles (ITEMS.md, *The ladder*) a quest's items are of - not the start gear, not trash;
+   *  empty: any. A type off the ladder always may be. */
+  rewardRoles: string[];
   /** A factor on every quest drop's chance (a part's `chance`): 1 as written, 0.5 half as often, 0 never. */
   dropChance: number;
   /** How a quest item's icon and tint are drawn from, by item type: lists, one chosen for each quest line. */
@@ -187,7 +204,7 @@ type Entry = { id: string; file: string; data: unknown };
 export function readQuestRules(entry: { file: string; data: unknown } | undefined, partEntries: readonly Entry[], segmentEntries: readonly Entry[], plotEntries: readonly Entry[], voiceEntries: readonly Entry[], issues: ContentIssue[]): QuestRules {
   const reader = new Reader(issues, entry?.file ?? "rules/quests.json5");
   const obj = entry ? reader.object(entry.data, "") : {};
-  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
+  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
   const parts = new Map(readQuestParts(partEntries, issues).map((p) => [p.id, p]));
   const segments = new Map(readQuestSegments(segmentEntries, parts, issues).map((s) => [s.id, s]));
   const voices = new Map<string, Line[]>();
@@ -247,6 +264,10 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
   const objects = obj.objects === undefined ? {} : reader.object(obj.objects, "objects");
   const colours = obj.colours === undefined ? {} : reader.object(obj.colours, "colours");
   const effort = obj.effort === undefined ? {} : reader.object(obj.effort, "effort");
+  const size = obj.size === undefined ? {} : reader.object(obj.size, "size");
+  const mix = obj.mix === undefined ? {} : reader.object(obj.mix, "mix");
+  const rewardItem = obj.rewardItem === undefined ? {} : reader.object(obj.rewardItem, "rewardItem");
+  const guards = obj.guards === undefined ? {} : reader.object(obj.guards, "guards");
   const rarity = obj.rewardRarity === undefined ? {} : reader.object(obj.rewardRarity, "rewardRarity");
   const looksRaw = obj.itemLooks === undefined ? {} : reader.object(obj.itemLooks, "itemLooks");
   const itemLooks: Record<string, { icons: string[]; tints: string[] }> = {};
@@ -283,10 +304,29 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       loot: reader.optionalNumber(effort, "loot", "effort", 0.8, { min: 0 }),
       gather: reader.optionalNumber(effort, "gather", "effort", 0.25, { min: 0 }),
       talk: reader.optionalNumber(effort, "talk", "effort", 0.4, { min: 0 }),
+      deliver: reader.optionalNumber(effort, "deliver", "effort", reader.optionalNumber(effort, "talk", "effort", 0.4, { min: 0 }), { min: 0 }),
       use: reader.optionalNumber(effort, "use", "effort", 1.5, { min: 0 }),
       reach: reader.optionalNumber(effort, "reach", "effort", 0.5, { min: 0 }),
       travel: reader.optionalNumber(effort, "travel", "effort", 0.4, { min: 0 }),
       levelOffset: reader.optionalNumber(effort, "levelOffset", "effort", 0.1, { min: 0 }),
+      guarded: reader.optionalNumber(effort, "guarded", "effort", 1, { min: 0 }),
+    },
+    size: { gather: reader.optionalNumber(size, "gather", "size", 1, { min: 0 }), maxCount: reader.optionalNumber(size, "maxCount", "size", 20, { min: 1, integer: true }) },
+    mix: {
+      hunt: reader.optionalNumber(mix, "hunt", "mix", 1, { min: 0 }),
+      gather: reader.optionalNumber(mix, "gather", "mix", 1, { min: 0 }),
+      errand: reader.optionalNumber(mix, "errand", "mix", 1, { min: 0 }),
+      pull: reader.optionalNumber(mix, "pull", "mix", 0, { min: 0 }),
+    },
+    rewardItem: {
+      chance: reader.optionalNumber(rewardItem, "chance", "rewardItem", 0, { min: 0, max: 1 }),
+      minEffort: reader.optionalNumber(rewardItem, "minEffort", "rewardItem", 0, { min: 0 }),
+      rarity: reader.optionalString(rewardItem, "rarity", "rewardItem") ?? "common",
+    },
+    guards: {
+      reach: reader.optionalNumber(guards, "reach", "guards", 0, { min: 0 }),
+      levels: reader.optionalNumber(guards, "levels", "guards", 1, { min: 0 }),
+      unguarded: reader.optionalNumber(guards, "unguarded", "guards", 1, { min: 0 }),
     },
     finale: reader.optionalNumber(obj, "finale", "", 0.3, { min: 0 }),
     standing: reader.optionalNumber(obj, "standing", "", 250),
@@ -294,6 +334,7 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       count: reader.optionalNumber(objects, "count", "objects", 8, { min: 1, integer: true }),
       respawn: reader.optionalNumber(objects, "respawn", "objects", 30, { min: 0 }),
       template: reader.optionalString(objects, "template", "objects") ?? "questObject",
+      radius: objects.radius === undefined ? [25, 60] : reader.range(objects, "radius", "objects", { allowEqual: true }),
     },
     talkRange: reader.optionalNumber(obj, "talkRange", "", 6, { min: 0 }),
     colours: {
@@ -304,6 +345,7 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
     },
     rewardTemplates: obj.rewardTemplates === undefined ? [] : reader.stringList(obj, "rewardTemplates", ""),
     rewardChoices: reader.optionalNumber(obj, "rewardChoices", "", 3, { min: 1, integer: true }),
+    rewardRoles: obj.rewardRoles === undefined ? [] : reader.stringList(obj, "rewardRoles", ""),
     dropChance: reader.optionalNumber(obj, "dropChance", "", 1, { min: 0 }),
     itemLooks,
     rewardLevel: reader.optionalNumber(obj, "rewardLevel", "", 2, { min: 0 }),

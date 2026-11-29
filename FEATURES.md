@@ -818,7 +818,7 @@ generator. What was built:
   small (14 m, back by 40) with old stumps through it (0.9); the yard ground laid only to 0.45, so grass
   shows through; one link at most to a settlement, of little importance.
 - **Quest tags**: `abandoned`, `ruin`, `mystery`, `remote`, `wood`; objects *Rusted Axe Head*, *Foreman's
-  Tally Book*, *Rotted Boot*, *Moss-grown Pelt* (tags `lost`, `evidence`, `material`); people `hermit`,
+  Tally Book*, *Rotted Boot*, *Scattered Tent Peg* (tags `lost`, `evidence`, `material`); people `hermit`,
   `forester`; text "the abandoned camp at {name}". The chain of four quests (E4 b) is not written.
 - **Check**: `npm run probe -- scripts/probe/abandonedCamp.mjs` (wiring, 30 layouts over seeds and variants with both
   required buildings, rotted roofs repeatable and on the rotted material). Seen with `npm run shot --

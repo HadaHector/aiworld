@@ -10,7 +10,7 @@ import type { CombatEvent } from "./skills/events";
 export type { CombatEvent } from "./skills/events";
 
 /** Bumped whenever a message changes shape. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 // --- Client to server ------------------------------------------------------------------------
 
@@ -775,6 +775,8 @@ export interface EntitySpawn {
   facing: number; // f32
   stats: StatValue[];
   resources: ResourceValue[];
+  /** How players see it, when not as its template says: a creature a quest has calmed is "friendly". */
+  hostility?: "hostile" | "neutral" | "friendly";
 }
 
 /** Values the receiver may see of an entity have changed since it was last told: only those. */
