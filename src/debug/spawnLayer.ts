@@ -37,9 +37,31 @@ export interface SpawnRegion {
   half: number;
 }
 
-/** The largest square the layer makes points for, half its side in metres: a zone view fits, the
- *  whole world does not (the points are made, with their room checks, the first time one is asked for). */
-export const SPAWN_REGION_MAX_HALF = 3000;
+/** The largest square the layer makes points for, half its side in metres: most zone views fit, the
+ *  whole world does not. The points are made, with their room checks, the first time one is asked
+ *  for; on the page a check builds the trees of the collision chunks round it, about a second a km²,
+ *  so even this square is made a tile at a time over many frames (see `regionTiles`). */
+export const SPAWN_REGION_MAX_HALF = 2000;
+
+/** A tile of a region, in metres a side: two spawn lattice cells, a few tens of milliseconds of room checks. */
+export const SPAWN_TILE = 160;
+
+/**
+ * A region cut into tiles, nearest `from` first, so the points round the player come in before the
+ * rest. Asking the field for each tile's square (`regionRadius` of it, then `inRegion`) finds every
+ * point of the region, each in the tile it stands in; one on a shared edge is in both, and is told
+ * apart by its key.
+ */
+export function regionTiles(region: SpawnRegion, from: { x: number; z: number }, size = SPAWN_TILE): SpawnRegion[] {
+  const n = Math.max(1, Math.ceil((2 * region.half) / size));
+  const step = (2 * region.half) / n;
+  const tiles: SpawnRegion[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) tiles.push({ x: region.x - region.half + (i + 0.5) * step, z: region.z - region.half + (j + 0.5) * step, half: step / 2 });
+  }
+  const d = (t: SpawnRegion) => Math.max(Math.abs(t.x - from.x), Math.abs(t.z - from.z));
+  return tiles.sort((a, b) => d(a) - d(b));
+}
 
 /** The region for a view: the view itself, or the largest square round the player when it is bigger. */
 export function spawnRegion(view: SpawnRegion, player: { x: number; z: number }): { region: SpawnRegion; clipped: boolean } {
@@ -131,24 +153,34 @@ export interface SpawnSummary {
   species: { species: string; colour: string; points: number; creatures: number }[];
 }
 
-/** The grid the region's land is sampled on, a side. */
-const LAND_GRID = 48;
+/** Land by zone, km² (sea and lakes left out). */
+export type LandShare = Map<number, number>;
 
-/** How dense the region's creatures stand, over its land (sea and lakes left out), and by zone and species. */
-export function summarise(marks: readonly SpawnMark[], region: SpawnRegion, landAt: (x: number, z: number) => { land: boolean; zone: number }): SpawnSummary {
-  const cellKm2 = ((2 * region.half) / LAND_GRID) ** 2 / 1e6;
-  const land = new Map<number, number>();
-  let landKm2 = 0;
-  for (let i = 0; i < LAND_GRID; i++) {
-    for (let j = 0; j < LAND_GRID; j++) {
-      const x = region.x - region.half + ((i + 0.5) / LAND_GRID) * 2 * region.half;
-      const z = region.z - region.half + ((j + 0.5) / LAND_GRID) * 2 * region.half;
-      const s = landAt(x, z);
-      if (!s.land) continue;
-      landKm2 += cellKm2;
-      land.set(s.zone, (land.get(s.zone) ?? 0) + cellKm2);
+/** A tile's land is sampled on a grid this many to a side: 20 m in a 160 m tile. */
+const LAND_GRID = 8;
+
+/** How much of a square is land, by zone, sampled on a grid. */
+export function landOf(square: SpawnRegion, landAt: (x: number, z: number) => { land: boolean; zone: number }, grid = LAND_GRID): LandShare {
+  const cellKm2 = ((2 * square.half) / grid) ** 2 / 1e6;
+  const land: LandShare = new Map();
+  for (let i = 0; i < grid; i++) {
+    for (let j = 0; j < grid; j++) {
+      const s = landAt(square.x - square.half + ((i + 0.5) / grid) * 2 * square.half, square.z - square.half + ((j + 0.5) / grid) * 2 * square.half);
+      if (s.land) land.set(s.zone, (land.get(s.zone) ?? 0) + cellKm2);
     }
   }
+  return land;
+}
+
+/** Adds one land share into another. */
+export function addLand(into: LandShare, more: LandShare): void {
+  for (const [zone, km2] of more) into.set(zone, (into.get(zone) ?? 0) + km2);
+}
+
+/** How dense the creatures stand over `land` (the land they were made over), and by zone and species. */
+export function summarise(marks: readonly SpawnMark[], land: LandShare): SpawnSummary {
+  let landKm2 = 0;
+  for (const km2 of land.values()) landKm2 += km2;
   const creatures = marks.reduce((n, m) => n + m.count, 0);
   const zones = new Map<number, { points: number; creatures: number }>();
   const species = new Map<string, { points: number; creatures: number }>();

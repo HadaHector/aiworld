@@ -484,9 +484,12 @@ Each leaves the game working: dev server, `npm run probe`, `npm run server`, `np
   dot coloured by species (a square for a camp, larger for a group, faded when all are dead), its level
   written beside it when zoomed in and tinted against the player's (grey far below to red well above).
   Under the map: a legend with each species' count, and the density over the view's land (sea and lakes
-  left out): spawn points and creatures per km², and per zone, thinnest first. A view larger than 6 km
-  (the World view) shows the 6 km square round the player instead, outlined, since the points are
-  made, with their room checks, the first time they are asked for. Read only. Dungeon creatures are in
+  left out): spawn points and creatures per km², and per zone, thinnest first. The points are made the
+  first time they are asked for, and on the page each one's room check builds the trees of the
+  collision chunks round it (about 0.7 s a km² headless): asked for at once, a 6 km square froze the
+  page for minutes. So the layer makes them in 160 m tiles, nearest the player first, 24 ms of them a
+  frame, and draws them as they come (the panel says how far it has got). A view larger than 4 km (the
+  World view) shows the 4 km square round the player instead, outlined. Read only. Dungeon creatures are in
   their dungeons' own dimensions and are not on the surface map. On the default world (seed 1338) the
   start's 3 km square has about 90 points and 112 creatures per km² of land (59 to 146 by zone).
 - **Bandits' bodies were a stall**: each humanoid body painted its 512² atlas in one go on the main

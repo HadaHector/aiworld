@@ -8,7 +8,9 @@ import { createWorldData, WORLD_SEED } from "../../src/world/worldData.ts";
 import { createZones } from "../../src/sim/creatures/zones.ts";
 import { createSpawnPointField } from "../../src/sim/creatures/spawnPoints.ts";
 import { SEA_LEVEL } from "../../src/world/cells/areaField.ts";
-import { inRegion, levelColour, levelLabel, regionRadius, spawnMarks, spawnRegion, speciesColour, summarise, SPAWN_REGION_MAX_HALF } from "../../src/debug/spawnLayer.ts";
+import { addLand, inRegion, landOf, levelColour, levelLabel, regionRadius, regionTiles, spawnMarks, spawnRegion, speciesColour, summarise, SPAWN_REGION_MAX_HALF, SPAWN_TILE } from "../../src/debug/spawnLayer.ts";
+import { createDimension } from "../../src/sim/dimension.ts";
+import { DEFAULT_MOTOR } from "../../src/world/collision/characterMotor.ts";
 
 let checks = 0, failures = 0;
 const check = (what, ok, detail = "") => { checks++; if (!ok) { failures++; console.log(`FAIL ${what}${detail ? `: ${detail}` : ""}`); } };
@@ -53,27 +55,48 @@ check("level labels", levelLabel({ levels: [3, 3] }) === "3" && levelLabel({ lev
 check("level colours against the player", levelColour(1, 8) !== levelColour(8, 8) && levelColour(14, 8) !== levelColour(8, 8) && levelColour(5, null) === "rgb(255,255,255)");
 check("a colour for every species, known or not", [...new Set(marks.map((m) => m.species)), "dragon"].every((s) => /^(rgb|hsl)\(/.test(speciesColour(s))));
 
-// --- the summary ---
-const s = summarise(marks, region, landAt);
+// --- the summary, over the square's land as the map counts it: a tile at a time ---
+const tiles = regionTiles(region, def.spawn);
+check("tiles cover the square", tiles.length === Math.ceil(3000 / SPAWN_TILE) ** 2 && Math.abs(tiles.reduce((n, t) => n + (2 * t.half) ** 2, 0) - 9e6) < 1);
+check("tiles nearest the player first", tiles.every((t, i) => i === 0 || Math.max(Math.abs(tiles[i - 1].x - def.spawn.x), Math.abs(tiles[i - 1].z - def.spawn.z)) <= Math.max(Math.abs(t.x - def.spawn.x), Math.abs(t.z - def.spawn.z)) + 1e-6));
+const land = new Map();
+const tiled = new Map();
+for (const t of tiles) {
+  for (const m of spawnMarks(field.near(t.x, t.z, regionRadius(t)), t, (key) => dead.has(key))) tiled.set(m.key, m);
+  addLand(land, landOf(t, landAt));
+}
+check("tile by tile finds the same points as the whole square", tiled.size === marks.length && marks.every((m) => tiled.has(m.key)), `${tiled.size} vs ${marks.length}`);
+const s = summarise([...tiled.values()], land);
 check("land in the square", s.landKm2 > 0.5 && s.landKm2 <= 9.001, s.landKm2.toFixed(2));
 check("counts add up", s.points === marks.length && s.creatures === marks.reduce((n, m) => n + m.count, 0));
 check("by zone adds up", s.zones.reduce((n, z) => n + z.creatures, 0) === s.creatures && Math.abs(s.zones.reduce((n, z) => n + z.landKm2, 0) - s.landKm2) < 0.2);
 check("by species adds up", s.species.reduce((n, x) => n + x.creatures, 0) === s.creatures);
 check("zones thinnest first", s.zones.every((z, i) => i === 0 || s.zones[i - 1].creaturesPerKm2 <= z.creaturesPerKm2));
 check("densities finite", [s.pointsPerKm2, s.creaturesPerKm2, ...s.zones.map((z) => z.creaturesPerKm2)].every(Number.isFinite));
-check("a square of sea has no land and no density", summarise([], { x: world.worldExtent * 2, z: 0, half: 500 }, landAt).creaturesPerKm2 === 0);
+check("a square of sea has no land and no density", summarise([], landOf({ x: world.worldExtent * 2, z: 0, half: 500 }, landAt)).creaturesPerKm2 === 0);
 
-// --- the largest region is quick enough to open ---
-const tBig = performance.now();
-const far = { x: def.spawn.x, z: def.spawn.z, half: SPAWN_REGION_MAX_HALF };
-const bigMarks = spawnMarks(field.near(far.x, far.z, regionRadius(far)), far, () => false);
-const bigSummary = summarise(bigMarks, far, landAt);
-const bigMs = performance.now() - tBig;
-check("the largest region within a second (headless, no tree checks)", bigMs < 1000, `${bigMs.toFixed(0)} ms`);
+// --- on the page, a point's room check builds the trees round it: a tile must fit in a few frames ---
+// The server's own field (the game's room check, a dimension's trunks) on tiles away from the start.
+console.log = (...a) => (String(a[0]).startsWith("[") ? undefined : log(...a));
+const dim = createDimension(def.id, { world });
+console.log = log;
+const ROOM = DEFAULT_MOTOR.radius + 0.3;
+const live = createSpawnPointField(def.id, world, rules, zones, [def.spawn], (x, z) => dim.trunks.clear(x, z, ROOM));
+const away = regionTiles({ x: def.spawn.x + 2500, z: def.spawn.z, half: 400 }, { x: def.spawn.x + 2500, z: def.spawn.z });
+let worst = 0, total = 0, livePoints = 0;
+for (const t of away) {
+  const t0 = performance.now();
+  livePoints += spawnMarks(live.near(t.x, t.z, regionRadius(t)), t, () => false).length;
+  const ms = performance.now() - t0;
+  worst = Math.max(worst, ms);
+  total += ms;
+}
+const perKm2 = total / ((away.length * SPAWN_TILE ** 2) / 1e6);
+check("a tile with the real room checks within a few frames", worst < 400, `worst ${worst.toFixed(0)} ms`);
 
-log(`start's 3 km square: ${s.points} points, ${s.creatures} creatures on ${s.landKm2.toFixed(1)} km² of land: ${s.pointsPerKm2.toFixed(0)} points, ${s.creaturesPerKm2.toFixed(0)} creatures per km² (made in ${made.toFixed(0)} ms)`);
+log(`start's 3 km square: ${s.points} points, ${s.creatures} creatures on ${s.landKm2.toFixed(1)} km² of land: ${s.pointsPerKm2.toFixed(0)} points, ${s.creaturesPerKm2.toFixed(0)} creatures per km² (made in ${made.toFixed(0)} ms without room checks)`);
 log(`  by zone: ${s.zones.map((z) => `${world.areaNames.get(z.zone) ?? z.zone} ${z.creaturesPerKm2.toFixed(0)}/km²`).join(", ")}`);
 log(`  by species: ${s.species.map((x) => `${x.species} ${x.creatures}`).join(", ")}`);
-log(`the 6 km square: ${bigSummary.creatures} creatures, ${bigSummary.creaturesPerKm2.toFixed(0)} per km² (${bigMs.toFixed(0)} ms)`);
+log(`with the game's room checks: ${away.length} tiles, ${livePoints} points, worst tile ${worst.toFixed(0)} ms, mean ${(total / away.length).toFixed(0)} ms; ${(perKm2 / 1000).toFixed(1)} s a km², so the ${(SPAWN_REGION_MAX_HALF * 2) / 1000} km square fills in about ${((perKm2 * (2 * SPAWN_REGION_MAX_HALF / 1000) ** 2) / 1000).toFixed(0)} s of frames`);
 log(`${checks - failures}/${checks} checks passed`);
 process.exit(failures ? 1 : 0);

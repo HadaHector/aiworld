@@ -9,7 +9,7 @@ import { describeCheck, mainReason, type CellPlacement } from "../world/features
 import type { DimensionLink } from "../world/content/dimensions";
 import type { RoadClassId } from "../world/roads/roadConfig";
 import type { RoadNetwork } from "../world/roads/roadNetwork";
-import { levelColour, levelLabel, speciesColour, spawnRegion, summarise, type SpawnMark, type SpawnRegion, type SpawnSummary } from "./spawnLayer";
+import { addLand, landOf, levelColour, levelLabel, regionTiles, speciesColour, spawnRegion, summarise, type LandShare, type SpawnMark, type SpawnRegion } from "./spawnLayer";
 
 export type SpawnSource = (region: SpawnRegion) => { marks: SpawnMark[]; playerLevel: number | null };
 
@@ -19,6 +19,27 @@ const SPAWN_LABEL_MAX_HALF_SIZE = 1600;
 // A view too large to make every point in (spawnLayer.ts) shows the square round the player; that
 // square moves in these steps, so walking does not make the points again every frame.
 const SPAWN_REGION_STEP = 500;
+// The layer's points are made a tile at a time (on the page each costs tree-room checks, about a
+// second a km²), this many milliseconds of them a frame, and drawn as they come at most this often.
+const SPAWN_FRAME_BUDGET_MS = 24;
+const SPAWN_REDRAW_MS = 250;
+
+/** The creature layer of one region, filling in: its tiles nearest the player first, how many are
+ *  done, the marks and land so far, and the drawn element (null when it must be built again). */
+interface CreatureLayer {
+  key: string;
+  region: SpawnRegion;
+  clipped: boolean;
+  tiles: SpawnRegion[];
+  done: number;
+  marks: Map<string, SpawnMark>;
+  land: LandShare;
+  playerLevel: number | null;
+  element: HTMLElement | null;
+  /** The view the element was placed for. */
+  elementView: string;
+  drawnAt: number;
+}
 
 const SAMPLE_RESOLUTION = 400; // internal sample grid, kept modest since this is a debug tool
 const DISPLAY_SIZE_CSS = "min(85vw, 80vh)"; // large, centered, capped to fit the viewport
@@ -230,7 +251,9 @@ export function createDebugMap(
   let showCreatures = false;
   // The layer worked out for one region, kept until the region changes or the map is opened again
   // (when the dead may have come back).
-  let creatures: { key: string; region: SpawnRegion; clipped: boolean; marks: SpawnMark[]; playerLevel: number | null; summary: SpawnSummary } | null = null;
+  let creatures: CreatureLayer | null = null;
+  // A frame is asked for while tiles are left; one at a time.
+  let pumping = false;
   let markerX = 0;
   let markerZ = 0;
   let heading = 0;
@@ -484,28 +507,63 @@ export function createDebugMap(
     creatureToggle.style.background = showCreatures ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.1)";
   }
 
-  /** The creature layer for the view showing: made for its region the first time, then kept. */
-  function creatureLayer(): typeof creatures {
+  /** The creature layer for the view showing, started for its region the first time; its tiles are
+   *  made a few each frame (`pumpCreatures`). */
+  function creatureLayer(): CreatureLayer | null {
     if (!showCreatures || !spawnSource) return null;
     const v = activeViewport();
     const step = (n: number) => Math.round(n / SPAWN_REGION_STEP) * SPAWN_REGION_STEP;
     const { region, clipped } = spawnRegion({ x: v.centerX, z: v.centerZ, half: v.halfSize }, { x: step(markerX), z: step(markerZ) });
     const key = `${region.x.toFixed(0)},${region.z.toFixed(0)},${region.half.toFixed(0)}`;
     if (creatures?.key === key) return creatures;
-    const { marks, playerLevel } = spawnSource(region);
-    const summary = summarise(marks, region, (x, z) => {
-      const s = sampleTerrain(x, z);
-      return { land: s.isLand && s.height > SEA_LEVEL && s.lakeFactor <= 0.05, zone: s.primaryAreaId };
-    });
-    creatures = { key, region, clipped, marks, playerLevel, summary };
-    drawCreaturePanel(creatures);
+    creatures = { key, region, clipped, tiles: regionTiles(region, { x: markerX, z: markerZ }), done: 0, marks: new Map(), land: new Map(), playerLevel: null, element: null, elementView: "", drawnAt: -1 };
+    // On the next frame, not here: this runs inside drawOverlays, which the pump calls again.
+    schedulePump(creatures);
     return creatures;
   }
 
-  function drawCreaturePanel(layer: NonNullable<typeof creatures>): void {
-    const { summary: s, clipped, region } = layer;
+  /** Makes the layer's next tiles, until the frame's budget is spent, then draws what it has (at
+   *  most every SPAWN_REDRAW_MS while tiles are still coming) and asks for another frame if any are left. */
+  function pumpCreatures(): void {
+    const layer = creatures;
+    if (!layer || !spawnSource || !visible || !showCreatures) return;
+    const start = performance.now();
+    const landAt = (x: number, z: number) => {
+      const s = sampleTerrain(x, z);
+      return { land: s.isLand && s.height > SEA_LEVEL && s.lakeFactor <= 0.05, zone: s.primaryAreaId };
+    };
+    while (layer.done < layer.tiles.length && performance.now() - start < SPAWN_FRAME_BUDGET_MS) {
+      const tile = layer.tiles[layer.done++];
+      const { marks, playerLevel } = spawnSource(tile);
+      for (const m of marks) layer.marks.set(m.key, m);
+      addLand(layer.land, landOf(tile, landAt));
+      layer.playerLevel = playerLevel;
+    }
+    const finished = layer.done >= layer.tiles.length;
+    if (finished || performance.now() - layer.drawnAt > SPAWN_REDRAW_MS) {
+      layer.element = null;
+      layer.drawnAt = performance.now();
+      drawCreaturePanel(layer);
+      drawOverlays();
+    }
+    if (!finished) schedulePump(layer);
+  }
+
+  function schedulePump(layer: CreatureLayer): void {
+    if (pumping) return;
+    pumping = true;
+    requestAnimationFrame(() => {
+      pumping = false;
+      if (creatures === layer) pumpCreatures();
+    });
+  }
+
+  function drawCreaturePanel(layer: CreatureLayer): void {
+    const s = summarise([...layer.marks.values()], layer.land);
+    const { clipped, region } = layer;
     const f = (n: number) => (n >= 10 ? n.toFixed(0) : n.toFixed(1));
     const where = clipped ? `the ${(region.half * 2) / 1000} km square round you (outlined; zoom to a zone for its own)` : "the view";
+    const progress = layer.done < layer.tiles.length ? ` <span style="color:#f0c979">(working them out: ${Math.round((100 * layer.done) / layer.tiles.length)}%, nearest you first)</span>` : "";
     const swatches = s.species
       .map((x) => `<span style="white-space:nowrap;margin-right:10px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.colour};border:1px solid #000;vertical-align:-1px"></span> ${x.species} ${x.creatures}</span>`)
       .join("");
@@ -513,17 +571,22 @@ export function createDebugMap(
       .map((z) => `${areaNames.get(z.zone) ?? `zone ${z.zone}`}: ${f(z.creaturesPerKm2)}/km² (${z.creatures} in ${f(z.landKm2)} km²)`)
       .join(" · ");
     creaturePanel.innerHTML =
-      `<b>Creatures</b> in ${where}: ${s.points} spawn points, ${s.creatures} creatures on ${f(s.landKm2)} km² of land - ` +
+      `<b>Creatures</b> in ${where}${progress}: ${s.points} spawn points, ${s.creatures} creatures on ${f(s.landKm2)} km² of land - ` +
       `<b>${f(s.pointsPerKm2)} points, ${f(s.creaturesPerKm2)} creatures per km²</b>. ` +
       `Dot = a point (square = a camp, larger = a group; faded = all dead), its level beside it when zoomed in, tinted against yours.<br>` +
       `${swatches}<br><span style="color:#aaa">By zone, thinnest first: ${zones || "none"}</span>`;
   }
 
-  function drawCreatures(): void {
-    // Overlays are drawn while hidden too (a quest mark changing); the points wait for the map.
-    const layer = visible ? creatureLayer() : null;
-    creaturePanel.style.display = layer ? "block" : "none";
-    if (!layer) return;
+  /** The layer's marks as one element, built when its points change and put back as it is on every
+   *  other redraw (the map redraws every frame while open; rebuilding a thousand marks each time costs). */
+  function creatureElement(layer: CreatureLayer): HTMLElement {
+    // Its marks sit where the view puts them: a view of another size (a zone and the world, both
+    // round the player) needs them placed again.
+    const view = activeViewKey();
+    if (layer.element && layer.elementView === view) return layer.element;
+    layer.elementView = view;
+    const holder = document.createElement("div");
+    holder.style.cssText = "position: absolute; inset: 0;";
     const pct = (px: number) => `${(px / SAMPLE_RESOLUTION) * 100}%`;
     if (layer.clipped) {
       const a = worldToPixel(layer.region.x - layer.region.half, layer.region.z + layer.region.half);
@@ -531,10 +594,10 @@ export function createDebugMap(
       const box = document.createElement("div");
       box.style.cssText = `position: absolute; left: ${pct(a.x)}; top: ${pct(a.y)}; width: ${pct(b.x - a.x)}; height: ${pct(b.y - a.y)};
         border: 1px dashed rgba(255,255,255,0.6); box-sizing: border-box;`;
-      markerLayer.appendChild(box);
+      holder.appendChild(box);
     }
     const labelled = activeViewport().halfSize <= SPAWN_LABEL_MAX_HALF_SIZE;
-    for (const m of layer.marks) {
+    for (const m of layer.marks.values()) {
       const { x, y } = worldToPixel(m.x, m.z);
       if (x < 0 || y < 0 || x > SAMPLE_RESOLUTION || y > SAMPLE_RESOLUTION) continue;
       const size = m.camp ? 9 : m.count > 1 ? 8 : 6;
@@ -546,7 +609,7 @@ export function createDebugMap(
         background: ${speciesColour(m.species)}; border: 1px solid ${m.camp ? "rgb(255,255,255)" : "rgba(0,0,0,0.85)"}; box-sizing: border-box;
         opacity: ${m.dead ? 0.35 : 1}; pointer-events: auto;
       `;
-      markerLayer.appendChild(dot);
+      holder.appendChild(dot);
       if (!labelled) continue;
       const text = document.createElement("div");
       text.textContent = levelLabel(m) + (m.count > 1 ? `×${m.count}` : "");
@@ -555,8 +618,17 @@ export function createDebugMap(
         font: 600 10px/1 sans-serif; white-space: nowrap; color: ${levelColour(m.levels[1], layer.playerLevel)};
         text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 1px #000; opacity: ${m.dead ? 0.5 : 1};
       `;
-      markerLayer.appendChild(text);
+      holder.appendChild(text);
     }
+    layer.element = holder;
+    return holder;
+  }
+
+  function drawCreatures(): void {
+    // Overlays are drawn while hidden too (a quest mark changing); the points wait for the map.
+    const layer = visible ? creatureLayer() : null;
+    creaturePanel.style.display = layer ? "block" : "none";
+    if (layer) markerLayer.appendChild(creatureElement(layer));
   }
 
   /** Every road in frame as one SVG path, cased in dark so a pale line stays legible over sand and
