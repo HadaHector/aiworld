@@ -839,3 +839,8 @@ session when the owner releases it (WORKFLOW.md).
 
 **Features and compounds**
 - Villages need places for trainers and other people (a smithy, a shop, a hall), not people waiting on the street.
+- **19 Quest curves merged** (E10 + the owner's quest playtest notes, 53aa9aa). Kill, drop and gather counts follow
+  the effort curve (kills 4-9, growing with level); kind mix 45% hunts, 25% gathering, 30% errands; plain quests
+  sometimes give one item (35%, from effort 3, at most common), never grey trash; delivering costs 1.2 effort (the
+  quests check is green). Gathering goes to hostile spawns of the zone's levels, with all objects inside the marked
+  circle. A salved creature turns peaceful ("Healed ..."); protocol 17. Pelts off the ground replaced.
