@@ -827,9 +827,12 @@ session when the owner releases it (WORKFLOW.md).
 **Terrain, water and coast**
 - Bridges cross rivers at right angles, not diagonally.
 - Ambient occlusion makes an odd pattern on tree leaves (graphics; see the ambient occlusion task).
-- Tree collision as one per-polygon mesh per tree (the collision world's `mesh` shape) instead of many small
-  convex hulls (`treeColliders.ts`), for speed (owner, 2026-11-29). First measure what the hulls cost (the tools
-  session is timing the Creatures layer's tree-room checks); motor, camera sweep and navigation all use them.
+- ~~Tree collision as per-polygon meshes~~: measured (tools, 2026-11-29), not the cost; the hulls are tested
+  through precomputed height profiles (~1 profile and ~7 trunk tests per room check). The real cost: the sim's
+  trunk field (`src/sim/trunks.ts`) gets trees through `buildChunkCollision`, which samples a 625-point ground
+  grid per 64 m chunk (~6-10 ms) only to throw it away, and its 96-chunk cache thrashes (~330 builds for ~170
+  chunks per km²). Task (creatures/world lane): trees without the ground grid (scatter with a cheap ground
+  probe), and/or a larger cache. Speeds up spawn room checks in the game and the Creatures map layer.
 
 **Features and compounds**
 - Villages need places for trainers and other people (a smithy, a shop, a hall), not people waiting on the street.
