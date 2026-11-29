@@ -827,6 +827,9 @@ session when the owner releases it (WORKFLOW.md).
 **Terrain, water and coast**
 - Bridges cross rivers at right angles, not diagonally.
 - Ambient occlusion makes an odd pattern on tree leaves (graphics; see the ambient occlusion task).
+- Tree collision as one per-polygon mesh per tree (the collision world's `mesh` shape) instead of many small
+  convex hulls (`treeColliders.ts`), for speed (owner, 2026-11-29). First measure what the hulls cost (the tools
+  session is timing the Creatures layer's tree-room checks); motor, camera sweep and navigation all use them.
 
 **Features and compounds**
 - Villages need places for trainers and other people (a smithy, a shop, a hall), not people waiting on the street.
