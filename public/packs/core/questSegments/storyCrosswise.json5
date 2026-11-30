@@ -1,0 +1,22 @@
+// Crosswise (story_ideas/volan-utca). The miller stops her sails crosswise to warn the farms the tax riders are coming;
+// lately someone has set them so at night, and by morning a farm's hiding place is empty.
+{
+  weight: 1,
+  roles: ["opener", "closer"],
+  theme: ["crosswise"],
+  giver: ["farmer"],
+  creatures: { hostility: ["hostile"], family: ["humanoid"] },
+  place: { tags: ["husbandry"] },
+  quest: {
+    parts: ["findEmptiedCaches", "cullBeasts"],
+    title: ["Crosswise", "The Sails at Night", "Empty Hiding Places"],
+    offer: [
+      ["When old Aggie stops her sails crosswise, every farm in sight hides its grain. The tax riders never know why.", "Everyone round {settlement} watches the mill. Sails crosswise means hide the grain."],
+      ["[{neighbour} lost a winter's worth.|]", ""],
+      ["Lately the sails stand crosswise at night, and she swears she was asleep. And by morning a farm's hiding place is empty."],
+      ["Look at the caches out at {place} and see who's been at them - then deal with the {creatures} who did it."],
+    ],
+    progress: ["Found out who it is?", "$progress"],
+    done: ["Thieves who learned our signal. Clever, I'll give them that. Not clever enough.", "$thanks"],
+  },
+}

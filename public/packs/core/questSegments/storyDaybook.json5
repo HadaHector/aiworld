@@ -1,0 +1,28 @@
+// The Tenth Book (story_ideas/gemes-jozsef-utca). A dyer wrote everything down; nine of his daybooks hanged him. His widow
+// wants the tenth out of the sealed house before the steward's clerk finds it.
+{
+  weight: 1,
+  roles: ["opener"],
+  theme: ["daybook"],
+  provides: ["has:daybook"],
+  giver: ["villager", "shopkeeper", "farmer"],
+  creatures: { hostility: ["hostile"] },
+  place: { tags: ["abandoned"] },
+  quest: {
+    parts: ["findDaybook"],
+    title: ["The Tenth Book", "Hanged in His Own Words", "The Dyer's Daybooks"],
+    offer: [
+      [
+        "My husband wrote down everything for twelve years. Prices, the weather, quarrels - and what he thought of the steward.",
+        "Everyone in {settlement} knew my husband kept daybooks. Twelve years of them.",
+        "He was a dyer, my husband, and he [could not stop writing|wrote every night by the vat-fire]: prices, rain, and the steward.",
+      ],
+      ["[{neighbour} still won't look at me in the street.|]", ""],
+      ["When the rising failed, a clerk read nine of his daybooks aloud in court, and they hanged him in his own words."],
+      ["There is a tenth. It's still out at {place}, where we hid our things. Bring it to me before the clerk thinks to look."],
+      "$motive",
+    ],
+    progress: ["Have you found it?", "$progress"],
+    done: ["That's his hand. Every page of it. Thank you."],
+  },
+}

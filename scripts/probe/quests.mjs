@@ -202,7 +202,16 @@ await section("the test chain", async () => {
   check("the maker's talk done on talking", state(3)?.state === "ready");
   await send({ type: "questComplete", npc: makerE.id, quest: "q:probe/3", choice: 0 });
 
-  // 4. Pick up items lying on the ground.
+  // 4. Pick up items lying on the ground. They stand there before the quest is taken, but cannot be taken without it.
+  await send({ type: "teleport", x: field.x, z: field.z }, 10);
+  const standingBefore = [...server.debug.dimensions.get("mainland").entities.values()].filter((e) => e.key.startsWith("qo:q:probe/4"));
+  check("ground objects stand before anyone has the quest", standingBefore.length === rules.quests.objects.count, String(standingBefore.length));
+  if (standingBefore[0]) {
+    await send({ type: "teleport", x: standingBefore[0].x + 1, z: standingBefore[0].z }, 2);
+    await send({ type: "questObjectTake", entity: standingBefore[0].id });
+    check("...and cannot be taken without it", last("questRefused")?.reason === "notNeeded" && server.debug.dimensions.get("mainland").entities.has(standingBefore[0].id), JSON.stringify(last("questRefused")));
+  }
+  await talk(makerE);
   await send({ type: "questAccept", npc: makerE.id, quest: "q:probe/4" });
   await send({ type: "teleport", x: field.x, z: field.z }, 10);
   const objects = [...server.debug.dimensions.get("mainland").entities.values()].filter((e) => e.key.startsWith("qo:q:probe/4"));
@@ -453,6 +462,25 @@ await section("the test chain", async () => {
   await send({ type: "questAbandon", quest: "q:probe/14" });
   check("abandoned: nothing left in the bag", heldPelts().length === 0);
 
+  // A named creature (QUESTS.md, *Named creatures*): made at its spot while one on the quest is near, and only it counts.
+  const namedAt = { x: field.x, z: field.z };
+  server.debug.quests.define([quest(30, { giver, ender: giver, chain: null, requires: { quests: [], level: 1 }, objectives: [{ kind: "kill", creatures: beasts, count: 1, line: t("Old Greytooth slain"), named: { name: t("Old Greytooth"), ...namedAt, level: 3 } }] })]);
+  await talk(giverE);
+  await send({ type: "questAccept", npc: giverE.id, quest: "q:probe/30" });
+  await send({ type: "teleport", x: namedAt.x - 4, z: namedAt.z }, 3);
+  const greytooth = () => [...server.debug.dimensions.get("mainland").entities.values()].find((e) => e.creature && e.name === "Old Greytooth" && !e.combat?.dead);
+  for (let k = 0; k < 20 && !greytooth(); k++) await pump(3);
+  const old = greytooth();
+  check("the named creature stands at its spot, at its level, by its name", !!old && Math.hypot(old.x - namedAt.x, old.z - namedAt.z) < 3 && old.creature.level === 3, JSON.stringify(old && { x: old.x - namedAt.x, z: old.z - namedAt.z, level: old.creature.level }));
+  await killBeast();
+  check("another of its kind does not count", state(30)?.counts[0] === 0, JSON.stringify(state(30)));
+  if (old) {
+    addThreat(server.debug.skills.sys, old, me, 10);
+    server.debug.skills.kill(old);
+    await pump(2);
+  }
+  check("the named one counts", state(30)?.state === "ready", JSON.stringify(state(30)));
+  await send({ type: "questAbandon", quest: "q:probe/30" });
 });
 
 // --- segments: the pieces fit together, whatever the world ---
@@ -753,7 +781,7 @@ await section("the generator", async () => {
       check(`${tag}: every quest well formed (${w.quests.length})`, bad === 0, `${bad} not`);
       log(`${tag}: ${huntQuests} pelt and sickness objectives, all on the right creatures`);
       const offers = w.quests.map((x) => fillText(x.text.offer.text, x.text.offer.args));
-      check(`${tag}: no two offers the same`, new Set(offers).size === offers.length, `${offers.length - new Set(offers).size} repeated`);
+      check(`${tag}: no two offers the same`, new Set(offers).size === offers.length, `${offers.length - new Set(offers).size} repeated: "${offers.find((o, i) => offers.indexOf(o) !== i)?.slice(0, 90)}"`);
       const free = w.quests.filter((x) => x.chain && !x.id.startsWith(`q:mainland/${start.settlement}/`) && x.chain.index > 1);
       log(`${tag}: ${free.length} later quests in chains drawn from segments, ${new Set(w.quests.map((x) => x.text.title.text)).size} different titles`);
       const people = [...w.casts.values()].flatMap((c) => c?.npcs ?? []).filter((n) => n.spot);
@@ -812,7 +840,8 @@ await section("the generator", async () => {
   // Quest size (E10): a quest with something to count is sized between the balance curves at its level.
   {
     const balance = itemRules0.balance;
-    const counted = allQuests.filter((x) => !(x.chain && x.chain.index === x.chain.of && x.chain.of > 1) && x.objectives.some((o) => o.kind === "kill" || o.kind === "drop" || o.kind === "loot" || o.kind === "gather"));
+    // A count a part fixes (one calf is one calf) or a named creature is not sized: only quests with a sized count are measured.
+    const counted = allQuests.filter((x) => !(x.chain && x.chain.index === x.chain.of && x.chain.of > 1) && x.objectives.some((o) => (o.kind === "kill" || o.kind === "drop" || o.kind === "loot" || o.kind === "gather") && !o.fixed && !o.named));
     const sized = counted.map((x) => {
       const effort = x.rewards.xp / ((rules0.xp.base + rules0.xp.perLevel * x.level) * rules0.xp.rate);
       const hunt = x.objectives.some((o) => o.kind === "kill" || o.kind === "drop" || o.kind === "loot");

@@ -1,0 +1,12 @@
+// Feed the named old beast what it has always eaten, so it goes back to its hill (story_ideas/medveszolo-utca:
+// Bear Grapes). It need not be weakened (`below: 1`); fed, it is at peace and no one's to fight.
+{
+  kind: "use",
+  item: "herbalSalve",
+  count: 1,
+  below: 1,
+  named: ["Old Sourberry", "Sourberry the Old"],
+  calm: "Sourberry, Fed and Content",
+  line: "Feed {named}",
+  motive: ["It only wants what it always had."],
+}

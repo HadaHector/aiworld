@@ -16,6 +16,8 @@ export interface QuestItemLook {
   tint: string;
   /** The title of the quest it is for. */
   quest: string;
+  /** What is written on it, or "". */
+  text: string;
 }
 
 export interface QuestItemLooks {
@@ -37,7 +39,7 @@ export function createQuestItemLooks(defs: () => ReadonlyMap<string, QuestDef>, 
       const def = index.get(`${item.type}/${item.roll}`);
       const look = def?.itemLooks?.[item.type];
       if (!def || !look) return null;
-      return { name: renderText(look.name, text()), icon: look.icon, tint: look.tint, quest: renderText(def.text.title, text()) };
+      return { name: renderText(look.name, text()), icon: look.icon, tint: look.tint, quest: renderText(def.text.title, text()), text: look.text ? renderText(look.text, text()) : "" };
     },
   };
 }

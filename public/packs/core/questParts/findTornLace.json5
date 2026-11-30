@@ -1,0 +1,9 @@
+// The torn lace caught where the reeve was found (story_ideas/csipkes-koz: The Lace Table).
+{
+  kind: "gather",
+  count: 1,
+  fixed: true,
+  object: "Torn Lace",
+  line: "Find the torn lace at {place}",
+  motive: ["A strip of it was caught where they found him. Nobody thought to pick it up."],
+}

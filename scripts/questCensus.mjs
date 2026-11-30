@@ -65,6 +65,16 @@ for (const seed of seeds) {
   for (const r of rows) (byTier[r.tier] ??= []).push(r.quests.length);
   console.log(`quests per settlement: ${Object.entries(byTier).map(([t, list]) => `${t} ${list.length} x avg ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(1)} (min ${Math.min(...list)}, max ${Math.max(...list)})`).join("; ")}`);
   console.log(`settlements with no quest: ${rows.filter((r) => r.quests.length === 0).length}`);
+  // Quests from givers out at features: a giver standing well away from its settlement.
+  const fromFeatures = rows.flatMap((r) => {
+    const cast = server.debug.npcs.debug.cast(dim, r.site);
+    const layout = worldData.settlementLayouts.find((l) => l.siteId === r.site);
+    return r.quests.filter((x) => {
+      const giver = cast?.npcs.find((n) => n.id === x.giver);
+      return giver?.spot && Math.hypot(giver.spot.x - layout.x, giver.spot.z - layout.z) > layout.radius + 60;
+    }).map((x) => ({ x, role: cast.npcs.find((n) => n.id === x.giver).role }));
+  });
+  console.log(`quests from givers out at features: ${fromFeatures.length} (${Object.entries(fromFeatures.reduce((m, f) => ((m[f.role] = (m[f.role] ?? 0) + 1), m), {})).map(([k, v]) => `${k} ${v}`).join(", ")})`);
   // Per level: quests at the level, their XP, against what the level costs and the quests' share of it.
   const split = items.balance?.xpSplit?.quests ?? 0.45;
   console.log(`level  quests  hunt/gather/errand  settlements  quest XP   needed (${Math.round(split * 100)}% of xpToNext)  ratio`);

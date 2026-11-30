@@ -1,0 +1,32 @@
+// The Keeper's History, the end: the pawnbroker's ledger page he has kept in his shoe. His best chapter is not true.
+{
+  weight: 1,
+  roles: ["closer"],
+  theme: ["keeper"],
+  requires: ["met:keeper"],
+  uses: ["keeper"],
+  quest: {
+    giver: "keeper",
+    ender: "giver",
+    parts: [
+      { part: "receiveLetter", npc: "keeper" },
+      {
+        part: "deliverLetter",
+        npc: "giver",
+        itemName: ["A Pawnbroker's Ledger Page", "The Page from Odo's Shoe", "The Horn's True History"],
+        itemText: ["Item: one white horn, silver-mounted, taken in pledge for nine crowns. Not redeemed. Sold on at midsummer.", "Pledged: a white horn, poor silver, for nine crowns and a quart of oil. The owner did not return."],
+      },
+    ],
+    title: ["The Pawnbroker's Ledger", "Not a Saint's Gift", "The Best Chapter"],
+    offer: [
+      [
+        "I traced the horn back through wills and inventories to a pawnbroker's ledger. I could not bear to begin with a pawnbroker, so I wrote a saint instead.",
+        "[Thirty years|All my life] I have told them a saint sent it. The truth is a pawnbroker's ledger, and I have it in my shoe.",
+      ],
+      ["Take the page back. Someone should know the truth - only, let it be gently told.", "Take it to {settlement}. Let it be told gently, if it must be told."],
+    ],
+    progress: ["Did you take it?", "$progress"],
+    done: ["A pawnbroker's horn. Well. It is still a fine horn, and Odo is still a good man. Thank you.", "$thanks"],
+    choice: true,
+  },
+}

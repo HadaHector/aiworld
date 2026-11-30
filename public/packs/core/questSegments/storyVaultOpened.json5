@@ -1,0 +1,24 @@
+// One More Room (story_ideas/budafoki-ut), changed to fit: no wine town in soft rock here. A widow's son, digging
+// another room, broke through into an old vault by a mine or a cave, full of someone's casks - and something lives there.
+{
+  weight: 1,
+  roles: ["opener", "closer"],
+  theme: ["vault"],
+  provides: ["found:vault"],
+  giver: ["villager", "farmer"],
+  creatures: { hostility: ["hostile"] },
+  place: { tags: ["underground"] },
+  quest: {
+    parts: ["cullBeasts"],
+    title: ["One More Room", "Through the Wall", "The Vault"],
+    offer: [
+      ["My son was cutting a bedchamber for his bride when his pick went through into empty air.", "When a family in {settlement} needs another room, we dig one. My son dug a little too far."],
+      ["[{neighbour} heard it from across the yard.|Half the street came to look.|]", ""],
+      ["Beyond it there's a long dry vault out by {place}, full of casks. Two hundred of them, if there's one."],
+      ["The reeve says whatever is under the land is his. My son has already moved the bed in."],
+      ["But there are {creatures} nesting down there, and I won't have him sleeping with those. Clear them out for me."],
+    ],
+    progress: ["Are they gone?", "$progress"],
+    done: ["Quiet down there now. He'll sleep easier. So will I.", "$thanks"],
+  },
+}

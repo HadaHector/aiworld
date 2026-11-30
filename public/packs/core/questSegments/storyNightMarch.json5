@@ -1,0 +1,25 @@
+// The Night March (story_ideas/nagysandor-jozsef-utca), changed to fit: a captain who withdrew by night and saved her
+// spears, later hanged with the men who mocked her. A stone is to be raised; the old spearmen want her name on it. The
+// marshal who wrote her orders still lives, out of the way.
+{
+  weight: 1,
+  roles: ["opener"],
+  theme: ["march"],
+  provides: ["met:marshal"],
+  giver: ["guard", "reeve", "villager", "innkeeper"],
+  place: { tags: ["remote"] },
+  people: { marshal: { roles: [], make: ["hermit", "traveller"] } },
+  quest: {
+    ender: "marshal",
+    parts: [{ part: "visitPlace" }, { part: "talkTo", npc: "marshal" }],
+    title: ["The Night March", "Her Name on the Stone", "The Marshal's Letter"],
+    offer: [
+      ["Captain Ruvane held the town with eight hundred spears against five thousand, all one day, and led us out in silence after dark. I'm alive because of her."],
+      ["They called her the Night Walker for it. Then the war was lost and they hanged her with the men who mocked her.", "In {settlement} they drank to her good legs. Then they hanged her beside the men who said it."],
+      ["Now there's to be a stone, and half the town wants her name left off. Nobody knows what her orders said - except the marshal who wrote them."],
+      ["He lives out at {place} now. Ask {marshalGiven} what the letter said."],
+    ],
+    progress: ["Did he talk?", "$progress"],
+    done: ["Ruvane. I wondered when someone would come asking.", "So the spearmen still remember her. Sit. It's a long story, and I come out of it badly."],
+  },
+}

@@ -1,0 +1,34 @@
+// The Night March, the end: the marshal's old order, carried back to the spearmen.
+{
+  weight: 1,
+  roles: ["closer"],
+  theme: ["march"],
+  requires: ["met:marshal"],
+  uses: ["marshal"],
+  quest: {
+    giver: "marshal",
+    ender: "giver",
+    parts: [
+      { part: "receiveLetter", npc: "marshal" },
+      {
+        part: "deliverLetter",
+        npc: "giver",
+        itemName: ["The Marshal's Order", "Ruvane's Orders", "An Old Letter Case"],
+        itemText: ["Hold the town if you can. If you cannot, bring my spears home. That is an order. - The Marshal", "Do not throw them away for a wall. Resist while it costs little; after dark, come north. - The Marshal"],
+      },
+    ],
+    title: ["What the Orders Said", "The Letter Case", "Bring My Spears Home"],
+    offer: [
+      [
+        "I kept it locked away. It says she did exactly what I told her. Saying so would not have saved my neck, then.",
+        "[Here.|There.] It has been in that case {when}, and longer. She did what I told her - every word.",
+        "I wrote it the night before they came. She obeyed it [to the letter|better than I deserved].",
+      ],
+      ["[My hands shake now.|I am an old man, stranger.|]", ""],
+      ["Take it to them. Let the mason cut her name as large as he likes.", "Take it back to {settlement}. Let them cut her name as large as they like."],
+    ],
+    progress: ["The letter?", "$progress"],
+    done: ["'Bring my spears home.' She did. Every one of us. Her name goes on the stone, and larger than the rest.", "$thanks"],
+    choice: true,
+  },
+}

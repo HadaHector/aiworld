@@ -39,6 +39,8 @@ export interface QuestWorld {
   pay(entity: Entity, money: number): void;
   award(entity: Entity, xp: number): void;
   changeStanding(entity: Entity, faction: string, amount: number): void;
+  /** Makes a quest's named creature (QUESTS.md, *Named creatures*): of the kind, at the level, called so. */
+  spawnNamed?(dimension: string, kind: string, x: number, z: number, level: number, name: string): Entity | undefined;
   /** A creature a quest's use has left at peace (a salved beast): called `name` now, it sides with
    *  `faction` (the giver's folk) and stops fighting. */
   calm?(creature: Entity, faction: string, name: string): void;
@@ -98,6 +100,11 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
   const defs = new Map<string, QuestDef>();
   const parts = new Map<number, QuestPart>();
   const objectSets = new Map<string, ObjectSet>();
+  /** Named creatures standing, by "<quest>#<objective>": the entity, when it may come back once dead, when someone on it was last near. */
+  const named = new Map<string, { entity: Entity | null; backAt: number; lastNear: number }>();
+  /** Whether a creature is the one an objective names (any of the kind, for one that names none). */
+  const isNamed = (def: QuestDef, index: number, objective: Objective, creature: number): boolean =>
+    !("named" in objective && objective.named) || named.get(`${def.id}#${index}`)?.entity?.id === creature;
   const objectOf = new Map<number, { set: ObjectSet; index: number }>();
   const random = mulberry32(deriveSeed(hashString("quests"), 1));
   let nextLook = 0;
@@ -186,22 +193,65 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
   function spotsFor(set: ObjectSet, n: number): { x: number; z: number } {
     const o = set.quest.objectives[set.objective] as Extract<Objective, { kind: "gather" }>;
     const rng = mulberry32(deriveSeed(hashString(set.quest.id), set.objective * 97 + n));
+    // Beside a prop it names (QUESTS.md, *Clues by a prop*): each in turn, a step or two off it.
+    if (o.spots && o.spots.length > 0) {
+      const at = o.spots[n % o.spots.length];
+      const angle = rng() * Math.PI * 2;
+      const r = 1.2 + rng() * 1.3;
+      return { x: at.x + Math.cos(angle) * r, z: at.z + Math.sin(angle) * r };
+    }
     const angle = rng() * Math.PI * 2;
     const r = Math.sqrt(rng()) * o.area.radius;
     return { x: o.area.x + Math.cos(angle) * r, z: o.area.z + Math.sin(angle) * r };
   }
 
-  /** Ground objects stand while a player who needs them is near (QUESTS.md, *Ground objects*). */
-  function stepObjects(now: number): void {
-    const wanted = new Map<string, { def: QuestDef; index: number }>();
+  /** Named creatures stand while a player on their quest is near; one killed is back after the rules' respawn. */
+  function stepNamed(now: number): void {
     for (const part of parts.keys()) {
       const player = world.entity(part);
       if (!player) continue;
       for (const { def, objective, index } of openObjectives(player)) {
-        if (objective.kind !== "gather" || objective.area.dimension !== player.dimension) continue;
-        if (Math.hypot(player.x - objective.area.x, player.z - objective.area.z) > OBJECTS_NEAR + objective.area.radius) continue;
-        wanted.set(`${def.id}#${index}`, { def, index });
+        if (!("named" in objective) || !objective.named || !("on" in objective || "creatures" in objective || "from" in objective)) continue;
+        const area = "area" in objective ? objective.area : undefined;
+        const dimension = area?.dimension ?? player.dimension;
+        const n = objective.named;
+        if (dimension !== player.dimension || Math.hypot(player.x - n.x, player.z - n.z) > OBJECTS_NEAR) continue;
+        const key = `${def.id}#${index}`;
+        const slot = named.get(key) ?? { entity: null, backAt: 0, lastNear: now };
+        named.set(key, slot);
+        slot.lastNear = now;
+        if (slot.entity && (slot.entity.combat?.dead || !world.entity(slot.entity.id))) {
+          slot.entity = null;
+          slot.backAt = now + quests.named.respawn;
+        }
+        if (slot.entity || now < slot.backAt) continue;
+        const kinds = objective.kind === "kill" ? objective.creatures.kinds : objective.kind === "use" ? objective.on.kinds : objective.kind === "drop" ? objective.from.kinds : [];
+        if (kinds.length === 0) continue;
+        slot.entity = world.spawnNamed?.(dimension, kinds[0], n.x, n.z, n.level, fillText(n.name.text, n.name.args)) ?? null;
       }
+    }
+    for (const [key, slot] of named) {
+      if (now - slot.lastNear < OBJECTS_KEEP) continue;
+      if (slot.entity && !slot.entity.combat?.dead) world.despawn(slot.entity);
+      named.delete(key);
+    }
+  }
+
+  /** Every quest's gatherings, for the ground objects that stand for everyone (rebuilt as quests are defined). */
+  let gatherings: { def: QuestDef; index: number; area: { dimension: string; x: number; z: number; radius: number } }[] = [];
+  let gatheringsOf = -1;
+  /** Ground objects stand while any player is near (QUESTS.md, *Ground objects*): part of the world, as props
+   *  are, before anyone takes the quest; only one with the gathering open can take one. */
+  function stepObjects(now: number): void {
+    if (gatheringsOf !== defs.size) {
+      gatheringsOf = defs.size;
+      gatherings = [...defs.values()].flatMap((def) => def.objectives.flatMap((o, index) => (o.kind === "gather" ? [{ def, index, area: o.area }] : [])));
+    }
+    const wanted = new Map<string, { def: QuestDef; index: number }>();
+    const players = [...parts.keys()].map((id) => world.entity(id)).filter((p): p is Entity => !!p);
+    for (const g of gatherings) {
+      if (!players.some((p) => p.dimension === g.area.dimension && Math.hypot(p.x - g.area.x, p.z - g.area.z) <= OBJECTS_NEAR + g.area.radius)) continue;
+      wanted.set(`${g.def.id}#${g.index}`, { def: g.def, index: g.index });
     }
     for (const [key, { def, index }] of wanted) {
       let set = objectSets.get(key);
@@ -212,6 +262,12 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
       set.lastNear = now;
       const o = def.objectives[index] as Extract<Objective, { kind: "gather" }>;
       for (let n = 0; n < set.entities.length; n++) {
+        // One gone with its dimension (dropped while nobody was in it) is made again.
+        const standing = set.entities[n];
+        if (standing && !world.entity(standing.id)) {
+          objectOf.delete(standing.id);
+          set.entities[n] = null;
+        }
         if (set.entities[n] || set.backAt[n] > now) continue;
         const at = spotsFor(set, n);
         const entity = world.spawn(o.area.dimension, quests.objects.template, at.x, at.z, `qo:${def.id}/${index}/${n}`);
@@ -416,11 +472,11 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
         const player = world.entity(id);
         if (!player || !parts.has(id)) continue;
         for (const { def, active, objective, index } of [...openObjectives(player)]) {
-          if (objective.kind === "kill" && kindMatches(objective.creatures, record.kind)) advance(player, def, active, index);
+          if (objective.kind === "kill" && kindMatches(objective.creatures, record.kind) && isNamed(def, index, objective, record.creature)) advance(player, def, active, index);
           // A quest drop, for each who needs it (counted, not carried: QUESTS.md, *As built*).
           else if (objective.kind === "loot" && kindMatches(objective.from, record.kind) && random() < objective.chance) advance(player, def, active, index);
           // A dropped quest item: in the corpse's loot for this player alone, if the roll says so; it counts once taken.
-          else if (objective.kind === "drop" && kindMatches(objective.from, record.kind) && random() < Math.min(1, objective.chance * quests.dropChance)) world.drop(player, record.creature, objective.item, bindOf(def));
+          else if (objective.kind === "drop" && kindMatches(objective.from, record.kind) && isNamed(def, index, objective, record.creature) && random() < Math.min(1, objective.chance * quests.dropChance)) world.drop(player, record.creature, objective.item, bindOf(def));
         }
       }
     },
@@ -437,7 +493,7 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
           const used = lastUsed.get(player.id);
           if (!used || used.type !== objective.item || used.bind !== bindOf(def)) continue;
           const kind = target.creature?.kind.id;
-          if (!kind || !kindMatches(objective.on, kind)) continue;
+          if (!kind || !kindMatches(objective.on, kind) || !isNamed(def, index, objective, target.id)) continue;
           const health = target.resources ? target.resources.current[rules.health] / Math.max(1, target.resources.max[rules.health]) : 1;
           if (health > objective.below) continue;
           advance(player, def, active, index);
@@ -472,6 +528,7 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
         }
       }
       stepObjects(now);
+      stepNamed(now);
     },
   };
 }

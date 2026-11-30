@@ -1,0 +1,24 @@
+// Heirloom (story_ideas/vertesi-utca). The hills are named for the armour a fleeing army threw away; farmers still plough
+// up breastplates and use them as hen nests. A foreign knight demands his great-grandfather's cuirass - currently under
+// a sitting goose.
+{
+  weight: 1,
+  roles: ["opener", "closer"],
+  theme: ["heirloom"],
+  giver: ["farmer", "villager"],
+  creatures: { hostility: ["hostile"] },
+  place: { tags: ["fields"] },
+  people: { knight: { roles: [], make: ["traveller"] } },
+  quest: {
+    ender: "knight",
+    parts: ["findBreastplate", { part: "talkTo", npc: "knight" }],
+    title: ["Heirloom", "The Cuirass and the Goose", "A Heroic Last Stand"],
+    offer: [
+      ["There's a knight in the square with a herald and a family tree, wanting his great-grandfather's cuirass back. Lost in a heroic last stand, he says."],
+      ["It's under my goose. She's sitting. I'm not moving her for any knight.", "{neighbour} keeps hens in one. Mine has a goose in it. She's sitting."],
+      ["They turn up every spring when the plough goes deep. Find him another one out in {place} and give it to {knightGiven}. He won't know the difference."],
+    ],
+    progress: ["Has he gone yet?", "$progress"],
+    done: ["My great-grandfather's own! The dents - I would know them anywhere. You have the thanks of my house.", "At last. You cannot imagine what these farmers keep in their sheds. My thanks."],
+  },
+}

@@ -15,4 +15,17 @@
       { id: "spiders", name: "Spiders at the cave", weight: 1, radius: 10, members: [{ kind: "spider", count: [2, 3] }], respawn: [360, 480] },
     ],
   },
+  // What a cave mouth can be in a quest (QUESTS.md, *Places*): the dark in the hill, and what lairs there.
+  // Not a feature the world lists with the others (caves are sited last): the server adds each mouth
+  // that is not a mine's adit as a quest place.
+  quest: {
+    tags: ["cave", "underground", "wild", "remote"],
+    objects: [
+      { name: "Gnawed Bone", tags: ["evidence"] },
+      { name: "Cave Mushroom", tags: ["herb"] },
+      { name: "Dropped Torch", tags: ["lost"] },
+    ],
+    people: ["hermit"],
+    text: "the cave in the hillside",
+  },
 }

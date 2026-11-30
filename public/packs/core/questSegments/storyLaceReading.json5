@@ -1,0 +1,40 @@
+// The Lace Table, the end: the lace caught where the reeve drowned, and what the border on the collar says. Linear
+// for now (the owner's call: no branching) - the reading goes to the clerk.
+{
+  weight: 1,
+  roles: ["closer"],
+  theme: ["lace"],
+  requires: ["met:reader"],
+  uses: ["clerk", "reader"],
+  place: { tags: ["remote"] },
+  creatures: { hostility: ["hostile"] },
+  quest: {
+    giver: "reader",
+    ender: "clerk",
+    parts: [
+      "findTornLace",
+      { part: "receiveLetter", npc: "reader" },
+      {
+        part: "deliverLetter",
+        npc: "clerk",
+        itemName: ["{readerGiven}'s Reading", "What the Collar Says", "The Reading of the Border"],
+        itemText: [
+          "A broken ring is a false promise. Three thorns are a beating. On the collar: one man holding another under the water, and the one on top wears a ring with a boar's head.",
+          "Read the border from the left: the reeve, the river, and a man who holds him under. On the man's hand, a ring with a boar's head - such as your master's own clerk wears.",
+        ],
+      },
+    ],
+    title: ["The Lace Table", "What the Border Says", "A Ring with a Boar's Head"],
+    offer: [
+      ["A strip of the same lace was caught in the reeds at {place}, where they found the reeve. Bring it to me and I'll read you both."],
+      ["Mind the {creatures} out there.", "[The {creatures} have been bold out there.|Watch for {creatures}.]"],
+      ["Then take my reading to your clerk. He asked. He can carry it.", "[Then|After that] my reading goes to {clerkGiven}. [He asked for it.|Let him carry it.]"],
+    ],
+    progress: ["The lace?", "$progress"],
+    done: [
+      "A boar's head. My master's ring. My ring. I... thank you. I think I had better go home a different road.",
+      "So that is why they stare. I have worn this ring for nine years. Take this - and say nothing until I am gone.",
+    ],
+    choice: true,
+  },
+}

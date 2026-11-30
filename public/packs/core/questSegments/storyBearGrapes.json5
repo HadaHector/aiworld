@@ -1,0 +1,23 @@
+// Bear Grapes (story_ideas/medveszolo-utca). The tanners and one old bear shared Sourberry Hill until a new master tanner
+// had it stripped; now the bear lies across his yard's door. Linear (no branching): the foreman's kinder way, the
+// bear fed and sent home, not skinned.
+{
+  weight: 1.5,
+  roles: ["opener", "closer"],
+  theme: ["bear"],
+  giver: ["smith", "shopkeeper", "farmer", "villager"],
+  creatures: { species: ["bear"] },
+  quest: {
+    parts: [{ part: "receiveCure", npc: "giver", itemName: ["Bearberry Honey Cake", "A Cake of Bear Grapes", "Sourberry Cake"] }, "feedNamed"],
+    title: ["Bear Grapes", "Sourberry Hill", "The Old Neighbour"],
+    offer: [
+      ["For as long as anyone remembers, the tanners and one old bear have shared the hill. We took the leaves; it ate the dry little berries nobody else wanted."],
+      ["Then the new master had the hill stripped to the roots. Now old Sourberry comes down every morning and lies across the door of the tan yard."],
+      ["The master is offering silver for its pelt. I grew up on that hill. I'd rather it went home fed.", "Half of {settlement} wants it skinned. I grew up on that hill. I'd rather it went home fed."],
+      ["[{neighbour} has already sharpened a spear.|]", ""],
+      ["Take this - honey and the last of the berries. Give it to the old {creature}, out where it walks."],
+    ],
+    progress: ["Has it eaten?", "$progress"],
+    done: ["Gone back up the hill? Good. Let the master grumble. Here - for your trouble.", "$thanks"],
+  },
+}

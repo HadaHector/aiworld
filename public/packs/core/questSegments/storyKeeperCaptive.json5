@@ -1,0 +1,24 @@
+// The Keeper's History (story_ideas/revay-utca), changed to fit: an old keeper who wrote a holy history for the relic
+// he guards, held now by armed men with no right to it. Someone in trouble, ahead of the trouble givers.
+{
+  weight: 1,
+  roles: ["opener"],
+  theme: ["keeper"],
+  provides: ["met:keeper"],
+  giver: ["priest", "reeve"],
+  creatures: { hostility: ["hostile"], family: ["humanoid"] },
+  place: { tags: ["remote"] },
+  people: { keeper: { roles: [], make: ["hermit"] } },
+  quest: {
+    ender: "keeper",
+    parts: ["cullBeasts", { part: "talkTo", npc: "keeper" }],
+    title: ["The Keeper's History", "The White Horn", "Master Odo"],
+    offer: [
+      ["Master {keeperGiven} has guarded the White Horn for thirty years and written its history, the one every child here knows."],
+      ["Now {creatures} have taken the horn, and him with it - his oath binds him to it, whoever holds it. They're out by {place}."],
+      ["Drive them off and speak with him. He has something to say that he has never said.", "Every child in {settlement} knows his story. Bring him safe, and hear what he has to say."],
+    ],
+    progress: ["Is he safe?", "$progress"],
+    done: ["You came for me? For the horn, surely. Well. Sit, and I'll tell you a thing that troubles me more than they do.", "Safe enough. Listen - there is something I must give to someone."],
+  },
+}

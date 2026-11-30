@@ -1,0 +1,11 @@
+// Count the casks in a vault someone broke into by accident (story_ideas/budafoki-ut: One More Room): the seals on
+// them, beside the barrels and crates where the place has any. Counted as written, not sized.
+{
+  kind: "gather",
+  count: [4, 6],
+  fixed: true,
+  object: "Cask Seal",
+  nearProps: ["barrel", "crate", "oreSack"],
+  line: "Cask seals counted at {place}",
+  motive: ["Someone both sides trust has to count them, seal by seal."],
+}

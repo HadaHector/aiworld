@@ -1,0 +1,22 @@
+// The Linden Walk (story_ideas/varosligeti-fasor), changed to fit: no linden avenue here, so the grove's ancient oaks.
+// The wood folk have not been seen in forty years, but someone leaves nutshells and horn buttons under the old trees.
+{
+  weight: 1,
+  roles: ["opener", "closer"],
+  theme: ["woodfolk"],
+  giver: ["villager", "farmer"],
+  place: { tags: ["sacred", "wild"] },
+  quest: {
+    parts: ["findHornButtons"],
+    title: ["The Old Oaks", "Under the Leaves", "Nutshells and Buttons"],
+    offer: [
+      ["When this place was young, the wood folk came to market without ever stepping out from under leaves. Nobody has seen one in forty years."],
+      ["But I find nutshells and little horn buttons every week, under the oldest trees out at {place}.", "But every market morning there are nutshells and horn buttons under the old trees at {place}."],
+      ["[{neighbour} says it's squirrels.|]", ""],
+      "$motive",
+      ["Bring me a few. If they're still about, I'd like to know before anyone fells those trees."],
+    ],
+    progress: ["Find anything?", "$progress"],
+    done: ["Still warm from someone's pocket, these. They're out there. I knew it.", "$thanks"],
+  },
+}

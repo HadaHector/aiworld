@@ -1,0 +1,10 @@
+// The farms' emptied grain caches (story_ideas/volan-utca: Crosswise): beside the troughs and stacks they were hidden in.
+{
+  kind: "gather",
+  count: 3,
+  fixed: true,
+  object: "Emptied Grain Cache",
+  nearProps: ["woodTrough", "logStack", "trough"],
+  line: "Emptied grain caches found at {place}",
+  motive: ["Every one of them was hidden where only we knew to look."],
+}
