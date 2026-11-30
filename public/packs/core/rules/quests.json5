@@ -10,7 +10,7 @@
   // `greyShare`.
   // A deliver is the carrying as well as the word (`deliver`), and a gathering among guards is a fight
   // as much as a stoop (`guarded`, a factor on `gather`).
-  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, deliver: 1.2, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1, guarded: 1.4 },
+  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, deliver: 1.6, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1, guarded: 1.4 },
   // How big a quest with something to count is (QUESTS.md, *Size*): its kills, drops and gatherings
   // are scaled so its effort is drawn between balance's questEffortMin and questEffortMax at its level
   // (4-6 kill-equivalents at 1, 8-12 at 10), so counts vary and grow with the level. A gathering aims
@@ -29,6 +29,14 @@
   // area takes in the place and the guards, and the quest is at their level. A gathering at a place
   // with no guards is `unguarded` times as likely.
   guards: { reach: 100, levels: 1, unguarded: 0.15 },
+  // Quests over their zone's levels (QUESTS.md, *Levels*). A zone wants `perLevel` quests at each of its
+  // levels, shared among its settlements (a settlement gives its share, or its tier's quota if that is
+  // more). Each plot aims at the level the zone's quests serve least, and a place, a guard or a hunting
+  // ground is half as likely `fit` levels off it; a quest's level is that of where it sends you (a
+  // hunt's ground, a gathering's guards, the farthest place or person). Most quests stay in the giver's
+  // zone: a place outside it is `outside` times as likely. A hunt's ground is marked `ground` metres
+  // round on the map; a giver gives at most `giverLines` quest lines.
+  levelSpread: { perLevel: 3, fit: 1.5, outside: 0.12, ground: 60, giverLines: 3 },
   xp: { base: 45, perLevel: 5, rate: 1.5, grey: 6, greyShare: 0.1 },
   money: { base: 4, perLevel: 2 },
   // A chain's last quest also pays this share of everything the rest of it paid.

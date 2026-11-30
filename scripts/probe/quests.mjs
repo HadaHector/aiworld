@@ -644,6 +644,15 @@ await section("the generator", async () => {
         log(`${tag}: ${guarded.length} of ${gathers.length} gatherings have hostile creatures in or by their area; radii ${[...new Set(gathers.map(({ o }) => Math.round(o.area.radius)))].sort((a, b) => a - b).join(", ")} m`);
         gatherings.all += gathers.length;
         gatherings.guarded += guarded.length;
+        // A hunt is sent to a hunting ground of its kind, and is at that ground's level (QUESTS.md, *Levels*).
+        const hunts = w.quests.flatMap((q) => q.objectives.filter((o) => o.kind === "kill" || o.kind === "drop" || o.kind === "loot" || o.kind === "use").map((o) => ({ q, o })));
+        const grounded = hunts.filter(({ q, o }) => {
+          if (!o.area) return false;
+          const kinds = (o.kind === "kill" ? o.creatures : o.kind === "use" ? o.on : o.from).kinds;
+          const points = w.server.debug.creatures.debug.points("mainland", o.area.x, o.area.z, 5).filter((p) => p.members.some((m) => kinds.includes(m.kind.id)));
+          return points.some((p) => Math.max(...p.members.map((m) => m.level)) === q.level);
+        });
+        check(`${tag}: hunts are sent to a ground of their kind, at its level`, hunts.length === 0 || grounded.length / hunts.length >= 0.9, `${grounded.length}/${hunts.length}`);
         check(`${tag}: a gathering's area is one the objects fill (the rules' radius)`, gathers.every(({ o }) => o.area.radius >= rLo - 0.01 && o.area.radius <= rHi + 0.01));
       }
       for (const q of w.quests) {
@@ -718,7 +727,9 @@ await section("the generator", async () => {
           if ((o.kind === "talk" && !npcIds.has(o.npc)) || (o.kind === "receive" && !npcIds.has(o.from)) || (o.kind === "deliver" && !npcIds.has(o.to))) problems.push(`${o.kind} npc`);
           if ((o.kind === "receive" || o.kind === "use" || o.kind === "deliver") && !w.items.typeIndex.has(o.item)) problems.push(`item ${o.item}`);
           if ((o.kind === "kill" || o.kind === "loot" || o.kind === "drop" || o.kind === "use") && (o.kind === "loot" || o.kind === "drop" ? o.from : o.kind === "use" ? o.on : o.creatures).kinds.length === 0) problems.push(`${o.kind} creatures`);
-          if ((o.kind === "gather" || o.kind === "reach") && Math.hypot(o.area.x - layout.x, o.area.z - layout.z) > w.rules.quests.reach + 200) problems.push(`${o.kind} too far`);
+          // Within reach, or anywhere in the giver's own zone (QUESTS.md, *Levels*).
+          const ownZone = w.worldData.settlements.find((x) => x.id === layout.siteId)?.areaId;
+          if ((o.kind === "gather" || o.kind === "reach") && Math.hypot(o.area.x - layout.x, o.area.z - layout.z) > w.rules.quests.reach + 200 && w.worldData.sampleTerrain(o.area.x, o.area.z).primaryAreaId !== ownZone) problems.push(`${o.kind} too far`);
           if (fillText(o.line.text, o.line.args).includes("{")) problems.push(`line "${o.line.text}"`);
           // What a quest asks you to hunt has what it asks: pelts of the furred, a sickness of mammals.
           const wants = o.line.text.startsWith("Good pelts") ? "furred" : /^(Tainted blood|Salve a weakened)/.test(o.line.text) ? "mammal" : null;

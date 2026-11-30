@@ -250,7 +250,8 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       const def = quests.defs.get(id);
       if (!def || active.state !== "active" || !questLog.isTracked(id)) continue;
       const title = renderText(def.text.title, gameRules.text);
-      for (const o of def.objectives) if ((o.kind === "gather" || o.kind === "reach") && o.area.dimension === currentDimension) markers.push({ kind: "questArea", x: o.area.x, z: o.area.z, radius: o.area.radius, title });
+      // Where it sends you: a gathering's or a place's area, a hunt's ground (QUESTS.md, *Levels*).
+      for (const o of def.objectives) if ("area" in o && o.area && o.area.dimension === currentDimension) markers.push({ kind: "questArea", x: o.area.x, z: o.area.z, radius: o.area.radius, title });
       for (const w of def.where) if (w.dimension === currentDimension) markers.push({ kind: "questArea", x: w.x, z: w.z, radius: w.radius, title });
     }
     for (const entity of mirror.entities.values()) {
