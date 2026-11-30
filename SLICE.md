@@ -848,7 +848,11 @@ session when the owner releases it (WORKFLOW.md).
   and 10 quests, all levels 1-3, 20% of the quest XP to level 10; the Full map has every third level empty and
   heavy repeats (17 of 23 segments ever drawn). Proposal: (1c) quest levels across the whole band; (1a) givers at
   lived-in features; (1b) a quest's level from where it sends you; then ~20 segments and 4 plots in two batches.
-  Waiting for the owner.
+  Owner's calls (2026-11-30): 80-90% of quests in-zone, first; every feature has potential givers by its state:
+  lived-in features ordinary givers, abandoned or hostile ones a "someone in trouble" quest (a captive, a
+  survivor) among their occupants. And an experiment: turn the stories in `story_ideas/` into real quests (lore
+  or objective, changed freely, discarded if they don't fit). Rules lane, working: in-zone and level spread,
+  then feature givers, then the story quests as the first content batch.
 - **Themed enemies** (owner, 2026-11-30; dungeons and creatures lane, working): hostile features get occupants (an
   abandoned camp bandits or predators, a cemetery undead, ...), lived-in ones stay clear as future quest hubs; river,
   lake and sea shores shape the open-land mix. Feeds the quest proposal (clear-the-camp quests).
