@@ -1,0 +1,9 @@
+// An old breastplate ploughed up out of a field (story_ideas/vertesi-utca: Heirloom).
+{
+  kind: "gather",
+  count: 1,
+  fixed: true,
+  object: "Rusted Breastplate",
+  line: "Find an old breastplate at {place}",
+  motive: ["They turn up every spring, when the plough goes deep enough."],
+}

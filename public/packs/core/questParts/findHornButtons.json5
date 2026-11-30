@@ -1,0 +1,11 @@
+// What the wood folk leave under the old trees (story_ideas/varosligeti-fasor: The Linden Walk): beside the
+// place's ancient oaks, where it has them.
+{
+  kind: "gather",
+  count: 3,
+  fixed: true,
+  object: "Horn Button",
+  nearProps: ["ancientOak"],
+  line: "Horn buttons found under the old trees at {place}",
+  motive: ["Look under the old trees. Small things: nutshells, buttons of horn."],
+}

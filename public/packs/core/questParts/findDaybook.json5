@@ -1,0 +1,9 @@
+// The dyer's tenth daybook, still in the sealed house (story_ideas/gemes-jozsef-utca: The Tenth Book).
+{
+  kind: "gather",
+  count: 1,
+  fixed: true,
+  object: "Tenth Daybook",
+  line: "Find the tenth daybook at {place}",
+  motive: ["It is under the loose board by the hearth, if the steward's men have not found it first."],
+}

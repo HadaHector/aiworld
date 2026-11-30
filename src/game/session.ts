@@ -281,6 +281,18 @@ export async function startSession(page: Page, options: SessionOptions): Promise
   }
   /** The character's quests, as the server last said (QUESTS.md). */
   const quests = createQuestMirror();
+  /** Whether the own player may take a quest's ground object (QUESTS.md, *Ground objects*): they stand for
+   *  everyone, but only one with the gathering open - its object, in its area - can take one, and sees it glint. */
+  const takeable = (entity: { templateId: string; name: string; x: number; z: number }): boolean => {
+    if (entity.templateId !== gameRules.quests.objects.template) return false;
+    for (const [id, active] of quests.active) {
+      const def = quests.defs.get(id);
+      if (!def || active.state !== "active") continue;
+      const open = def.objectives.some((o, i) => o.kind === "gather" && o.object === entity.name && (active.counts[i] ?? 0) < o.count && Math.hypot(entity.x - o.area.x, entity.z - o.area.z) <= o.area.radius + 2);
+      if (open) return true;
+    }
+    return false;
+  };
   // Quest items are named for their quest line, from the quests this client has been told of.
   setQuestItemLooks(createQuestItemLooks(() => quests.defs, () => gameRules.text));
   /** The own character's level, for quests' colours. */
@@ -491,6 +503,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     player: () => playerId,
     target: () => targetId,
     ownOutfit: () => playerLook.outfit,
+    takeable,
     volume: musicControl.effects,
     ambienceVolume: musicControl.ambience,
     bodyPlace: (unit, bone, out) => (unit === playerId ? (view?.character.place(bone, out) ?? false) : (entityMeshes?.place(unit, bone, out) ?? false)),
@@ -1192,7 +1205,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       const pick = view.scene.pick(e.clientX - rect.left, e.clientY - rect.top, (mesh) => meshes.entityOf(mesh) !== null);
       const id = pick?.hit ? meshes.entityOf(pick.pickedMesh) : null;
       const entity = id === null ? undefined : mirror.entities.get(id);
-      const usable = !!entity && id !== playerId && (entity.lootable || entity.templateId === GROUND_ITEM_TEMPLATE || entity.templateId === gameRules.quests.objects.template || isNpc(entity));
+      const usable = !!entity && id !== playerId && (entity.lootable || entity.templateId === GROUND_ITEM_TEMPLATE || takeable(entity) || isNpc(entity));
       // A person's name is already over their head: the hand alone for them.
       const what = usable && !isNpc(entity!) ? entity!.name : "";
       canvas.style.cursor = usable ? "pointer" : "";
@@ -1232,7 +1245,10 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       if (id === null || !entity) return;
       if (entity.lootable || entity.templateId === GROUND_ITEM_TEMPLATE) return interact(id);
       // A quest's ground object: picked up (QUESTS.md, *Ground objects*).
-      if (entity.templateId === gameRules.quests.objects.template) return client.send({ type: "questObjectTake", entity: id });
+      if (entity.templateId === gameRules.quests.objects.template) {
+        if (takeable(entity)) client.send({ type: "questObjectTake", entity: id });
+        return;
+      }
       // A settlement's person: talk to it (NPCS.md, *Services*).
       if (isNpc(entity)) {
         setTarget(id);

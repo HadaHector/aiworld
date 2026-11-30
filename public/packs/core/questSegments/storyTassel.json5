@@ -1,0 +1,27 @@
+// The Thirty-Second Tassel (story_ideas/bojt-utca). A drover ties a tassel to his staff for every crossing without
+// losing a beast; he came down one calf short this year and has not noticed. His granddaughter has.
+{
+  weight: 1.5,
+  roles: ["opener", "closer"],
+  theme: ["tassel"],
+  giver: ["farmer", "villager"],
+  creatures: { hostility: ["hostile"], tags: ["furred"] },
+  place: { tags: ["remote"] },
+  quest: {
+    parts: ["findCalf", "cullBeasts"],
+    title: ["The Thirty-Second Tassel", "One Calf Short", "A Clean Record"],
+    offer: [
+      ["My grandfather ties a red tassel to his staff for every crossing he makes without losing a beast. There are thirty-one on it.", "Every drover in {settlement} knows my grandfather's staff: a red tassel for every crossing without a beast lost. Thirty-one of them."],
+      ["Ask {neighbour} - nobody on the road would charge him for supper.", "[He's proud of it.|It's all he talks about.|] {neighbour} says he's earned his rest.", ""],
+      ["This year he came down one calf short. He hasn't noticed. I do the counting for him, these days, and he pretends his eyes are fine."],
+      "$motive",
+      ["The fair is in six days. He means to tie the last one there, in front of everyone, and then give it up.", "If the calf is home before the fair, he keeps his record."],
+      ["Bring it back, and thin out the {creatures} while you're up there.", "Please. Don't tell him why you went."],
+    ],
+    progress: ["Any sign of the calf?", "$progress"],
+    done: [
+      "There she is. He'll tie his tassel at the fair and never know. And I can't ever tell anyone, can I.",
+      "Thirty-two, then. He'll be so proud. Don't you say a word to him.",
+    ],
+  },
+}

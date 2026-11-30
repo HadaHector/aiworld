@@ -36,4 +36,16 @@
   clearing: [22, 55],
   stumps: 0.5,
   road: { importance: 0.5, links: [1, 1], wants: ["settlement"], maxLength: 2500 },
+  // What the mine can be in a quest (QUESTS.md, *Places*): hard work in the hill, and the dark under it.
+  // A worked mine for now; one taken over is a hostile feature's "someone in trouble" (later).
+  quest: {
+    tags: ["mine", "work", "stone", "underground", "remote"],
+    objects: [
+      { name: "Ore Chip", tags: ["material", "stone"] },
+      { name: "Dropped Lamp", tags: ["lost", "work"] },
+      { name: "Snapped Pick Handle", tags: ["evidence", "work"] },
+    ],
+    people: ["quarryman"],
+    text: "{name}",
+  },
 }

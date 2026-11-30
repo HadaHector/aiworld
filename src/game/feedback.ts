@@ -86,6 +86,8 @@ export interface GameFeedbackOptions {
   target: () => number;
   /** The own player's outfit, which the server does not send back to its own client. */
   ownOutfit: () => string;
+  /** Whether the own player may take a quest's ground object now: only those glint. */
+  takeable?: (entity: { templateId: string; name: string; x: number; z: number }) => boolean;
   volume: number;
   /** The Ambience volume to start with. */
   ambienceVolume: number;
@@ -325,7 +327,8 @@ export function createGameFeedback(options: GameFeedbackOptions): GameFeedback {
   };
   /** Glints looping over everything that has loot to take - and a quest's ground objects (QUESTS.md). */
   const glints = new Map<number, CueHandle>();
-  const glinting = (entity: { lootable: boolean; templateId: string } | undefined): boolean => !!entity && (entity.lootable || entity.templateId === options.game.quests.objects.template);
+  const glinting = (entity: { lootable: boolean; templateId: string; name: string; x: number; z: number } | undefined): boolean =>
+    !!entity && (entity.lootable || (entity.templateId === options.game.quests.objects.template && (options.takeable?.(entity) ?? true)));
   const glintAll = (): void => {
     for (const entity of mirror.entities.values()) {
       if (glinting(entity) && !glints.has(entity.id)) {

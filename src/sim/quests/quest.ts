@@ -44,6 +44,8 @@ export interface ItemLook {
   icon: string;
   /** "#rrggbb" for the placeholder, or "". */
   tint: string;
+  /** What is written on it (QUESTS.md, *Readable items*): a letter's lines, a daybook's page - shown in its tooltip. */
+  text?: Text;
 }
 
 /**
@@ -64,6 +66,15 @@ export interface KindFilter {
   name: Text;
 }
 
+/** One creature a quest names (QUESTS.md, *Named creatures*): made at its spot while a player on the quest is
+ *  near, at its level, called by its name; only it counts for the objective. */
+export interface NamedCreature {
+  name: Text;
+  x: number;
+  z: number;
+  level: number;
+}
+
 /** A circle in a dimension: where a quest sends you. */
 export interface QuestArea {
   dimension: string;
@@ -75,14 +86,16 @@ export interface QuestArea {
 export type Objective =
   | { kind: "talk"; npc: string; line: Text }
   /** `area` on a hunt: its hunting ground (QUESTS.md, *Levels*), marked on the map; kills anywhere count. */
-  | { kind: "kill"; creatures: KindFilter; count: number; line: Text; area?: QuestArea }
+  | { kind: "kill"; creatures: KindFilter; count: number; line: Text; area?: QuestArea; named?: NamedCreature; fixed?: boolean }
   | { kind: "loot"; from: KindFilter; count: number; chance: number; line: Text; area?: QuestArea }
   /** A quest item the creatures drop, in the loot of the corpse for the players on the quest alone; the objective counts what is taken. */
-  | { kind: "drop"; item: string; from: KindFilter; count: number; chance: number; line: Text; area?: QuestArea }
-  | { kind: "gather"; object: string; count: number; area: { dimension: string; x: number; z: number; radius: number }; line: Text }
+  | { kind: "drop"; item: string; from: KindFilter; count: number; chance: number; line: Text; area?: QuestArea; named?: NamedCreature }
+  /** `spots`: where its objects lie, beside props of the place (QUESTS.md, *Clues by a prop*); else anywhere in the area.
+   *  `fixed`: its count as written, not sized. */
+  | { kind: "gather"; object: string; count: number; area: { dimension: string; x: number; z: number; radius: number }; line: Text; spots?: { x: number; z: number }[]; fixed?: boolean }
   | { kind: "receive"; item: string; from: string; line: Text }
   /** `calm`: the creature's name once it is done, when the use leaves it at peace (a salved beast). */
-  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text; calm?: Text; area?: QuestArea }
+  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text; calm?: Text; area?: QuestArea; named?: NamedCreature }
   | { kind: "deliver"; item: string; to: string; line: Text }
   | { kind: "reach"; area: { dimension: string; x: number; z: number; radius: number }; line: Text };
 
@@ -134,7 +147,7 @@ export interface QuestRules {
   /** Effort, in kill-equivalents (QUESTS.md, *Rewards*): per kill, per kill a drop takes, per object
    *  gathered, per talk, per use, per place gone to, per 100 m walked, and the share a creature's level
    *  offset adds to a kill. */
-  effort: { kill: number; loot: number; gather: number; talk: number; deliver: number; use: number; reach: number; travel: number; levelOffset: number; guarded: number };
+  effort: { kill: number; loot: number; gather: number; talk: number; deliver: number; use: number; reach: number; travel: number; levelOffset: number; guarded: number; named: number };
   /** How big a quest with something to count is (QUESTS.md, *Size*): its counts are scaled so its effort
    *  is drawn between the balance curves' `questEffortMin` and `questEffortMax` at its level - a
    *  gathering's at `gather` of that - and no count is over `maxCount`. */
@@ -153,6 +166,11 @@ export interface QuestRules {
    *  ground is half as likely `fit` levels off it; a place outside the giver's zone is `outside` times as
    *  likely; a hunting ground's circle on the map is `ground` metres; a giver gives `giverLines` lines. */
   levelSpread: { perLevel: number; fit: number; outside: number; ground: number; giverLines: number };
+  /** A named creature is this many levels over its ground's, and comes back this many seconds after it dies. */
+  named: { levels: number; respawn: number };
+  /** Givers at features, by feature kind (QUESTS.md, *Givers at features*): the roles one may be (the
+   *  first the packs have), and how many story lines it gives. */
+  featureGivers: Record<string, { roles: string[]; lines: [number, number] }>;
   /** A chain's last quest also pays this share of what the rest of it paid. */
   finale: number;
   /** Standing with the giver's faction a quest gives. */
@@ -218,7 +236,7 @@ type Entry = { id: string; file: string; data: unknown };
 export function readQuestRules(entry: { file: string; data: unknown } | undefined, partEntries: readonly Entry[], segmentEntries: readonly Entry[], plotEntries: readonly Entry[], voiceEntries: readonly Entry[], issues: ContentIssue[]): QuestRules {
   const reader = new Reader(issues, entry?.file ?? "rules/quests.json5");
   const obj = entry ? reader.object(entry.data, "") : {};
-  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "levelSpread", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
+  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "levelSpread", "featureGivers", "named", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
   const parts = new Map(readQuestParts(partEntries, issues).map((p) => [p.id, p]));
   const segments = new Map(readQuestSegments(segmentEntries, parts, issues).map((s) => [s.id, s]));
   const voices = new Map<string, Line[]>();
@@ -283,6 +301,17 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
   const rewardItem = obj.rewardItem === undefined ? {} : reader.object(obj.rewardItem, "rewardItem");
   const guards = obj.guards === undefined ? {} : reader.object(obj.guards, "guards");
   const spread = obj.levelSpread === undefined ? {} : reader.object(obj.levelSpread, "levelSpread");
+  const namedRaw = obj.named === undefined ? {} : reader.object(obj.named, "named");
+  const featureGivers: Record<string, { roles: string[]; lines: [number, number] }> = {};
+  if (obj.featureGivers !== undefined) {
+    const raw = reader.object(obj.featureGivers, "featureGivers");
+    for (const kind of Object.keys(raw)) {
+      const at = `featureGivers.${kind}`;
+      const g = reader.object(raw[kind], at);
+      reader.onlyKeys(g, at, ["roles", "lines"]);
+      featureGivers[kind] = { roles: reader.stringList(g, "roles", at), lines: g.lines === undefined ? [1, 2] : reader.range(g, "lines", at, { allowEqual: true }) };
+    }
+  }
   const rarity = obj.rewardRarity === undefined ? {} : reader.object(obj.rewardRarity, "rewardRarity");
   const looksRaw = obj.itemLooks === undefined ? {} : reader.object(obj.itemLooks, "itemLooks");
   const itemLooks: Record<string, { icons: string[]; tints: string[] }> = {};
@@ -325,6 +354,7 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       travel: reader.optionalNumber(effort, "travel", "effort", 0.4, { min: 0 }),
       levelOffset: reader.optionalNumber(effort, "levelOffset", "effort", 0.1, { min: 0 }),
       guarded: reader.optionalNumber(effort, "guarded", "effort", 1, { min: 0 }),
+      named: reader.optionalNumber(effort, "named", "effort", 3, { min: 0 }),
     },
     size: { gather: reader.optionalNumber(size, "gather", "size", 1, { min: 0 }), maxCount: reader.optionalNumber(size, "maxCount", "size", 20, { min: 1, integer: true }) },
     mix: {
@@ -342,6 +372,11 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       reach: reader.optionalNumber(guards, "reach", "guards", 0, { min: 0 }),
       levels: reader.optionalNumber(guards, "levels", "guards", 1, { min: 0 }),
       unguarded: reader.optionalNumber(guards, "unguarded", "guards", 1, { min: 0 }),
+    },
+    featureGivers,
+    named: {
+      levels: reader.optionalNumber(namedRaw, "levels", "named", 2, { min: 0 }),
+      respawn: reader.optionalNumber(namedRaw, "respawn", "named", 60, { min: 0 }),
     },
     levelSpread: {
       perLevel: reader.optionalNumber(spread, "perLevel", "levelSpread", 0, { min: 0 }),

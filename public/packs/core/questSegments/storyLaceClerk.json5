@@ -1,0 +1,24 @@
+// The Lace Table (story_ideas/csipkes-koz). The lacemakers are never taught their letters, so they put what they know
+// into the figures of their lace. A magistrate bought a collar whose border shows a drowning, and his clerk wonders why
+// every woman stares at it.
+{
+  weight: 1,
+  roles: ["opener"],
+  theme: ["lace"],
+  provides: ["met:clerk"],
+  giver: ["innkeeper", "villager", "shopkeeper"],
+  people: { clerk: { roles: [], make: ["traveller"] } },
+  quest: {
+    ender: "clerk",
+    parts: [{ part: "talkTo", npc: "clerk" }],
+    title: ["The Lace Collar", "A Clerk from the City", "Charming Work"],
+    offer: [
+      ["There's a clerk from the city who's been asking every stranger in {settlement} about a piece of lace.", "A magistrate's clerk has been buying drinks for anyone who'll talk about lace."],
+      ["[{neighbour} says he hasn't slept.|He looks worse every day.|]", ""],
+      ["His master bought a collar here, after the reeve drowned. The women won't stop staring at it."],
+      ["Go and hear him out - {clerkGiven}, his name is. He won't get a straight answer from anyone who lives here."],
+    ],
+    progress: ["Have you spoken to the clerk?", "$progress"],
+    done: ["You're not from here? Good. Nobody from here will tell me anything.", "Finally, a face that doesn't look at the collar first."],
+  },
+}

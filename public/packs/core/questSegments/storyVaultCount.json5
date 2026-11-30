@@ -1,0 +1,21 @@
+// One More Room, the end: someone both sides trust counts the casks for the reeve.
+{
+  weight: 1,
+  roles: ["closer"],
+  theme: ["vault"],
+  requires: ["found:vault"],
+  people: { reeve: { roles: ["reeve"], make: [] } },
+  quest: {
+    ender: "reeve",
+    parts: ["countCasks"],
+    title: ["Someone Trusted by Both Sides", "Counting the Casks", "The Count"],
+    offer: [
+      ["The reeve wants the casks counted before anyone touches them, and so do I.", "There's to be a hearing in {settlement}, and until then someone has to count the casks."],
+      ["[{neighbour} offered, but {neighbour} drinks.|Nobody here can be trusted with it.|]", ""],
+      ["You're no friend of his and no kin of mine. Count the seals, and take the number to {reeveGiven}."],
+    ],
+    progress: ["Well? How many?", "$progress"],
+    done: ["As many as that? Then there is something to argue about after all. Thank you - I'll hear both of them at the court.", "$thanks"],
+    choice: true,
+  },
+}

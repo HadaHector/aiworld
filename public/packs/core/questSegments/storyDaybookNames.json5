@@ -1,0 +1,31 @@
+// The Tenth Book, the end: it is full of other people's names, and must go to someone who will keep it safe.
+{
+  weight: 1,
+  roles: ["closer"],
+  theme: ["daybook"],
+  requires: ["has:daybook"],
+  people: { keeper: { roles: ["priest", "sexton"], make: [] } },
+  quest: {
+    ender: "keeper",
+    parts: [
+      { part: "receiveParcel", npc: "giver" },
+      {
+        part: "deliverParcel",
+        npc: "keeper",
+        itemName: ["The Tenth Daybook", "A Dyer's Daybook", "The Last Book"],
+        itemText: [
+          "Bread shared at the mill: the miller, the cooper, the two widows by the ford. Handbills: the priest's nephew carried them. I set it all down so I would not forget who stood with us.",
+          "The steward's men at the gate on the third night. Who let us through: the smith, the reeve's own boy. Who spelled the handbills right: I did. Who counted the bread: all of us.",
+        ],
+      },
+    ],
+    title: ["Other People's Names", "Somewhere Safe", "The Tenth Book Carried"],
+    offer: [
+      ["It's full of names. Everyone who helped. I can't keep it in this house.", "{neighbour} is in it. Half of {settlement} is in it."],
+      ["Take it to {keeperGiven}. Nobody searches there.", "{keeperGiven} will keep it. [Nobody searches there.|The steward's men never go in.]"],
+    ],
+    progress: ["Is it safe?", "$progress"],
+    done: ["I will keep it with the registers, where no one reads. You did right to bring it.", "$thanks"],
+    choice: true,
+  },
+}

@@ -1,0 +1,13 @@
+// A drover's strayed calf, up among the rocks where the beasts are (story_ideas/bojt-utca: The Thirty-Second Tassel).
+// One calf, not sized: `fixed`.
+{
+  kind: "gather",
+  count: 1,
+  fixed: true,
+  object: "Strayed Calf",
+  line: "Find the strayed calf near {place}",
+  motive: [
+    "It went up after the last of the grass, and the beasts went up after it.",
+    "It can't have got far on those legs, but the {place} is no place for a calf.",
+  ],
+}

@@ -578,6 +578,14 @@ export function createServer(options: ServerOptions): Server {
     },
     award: (entity, xp) => progression?.award(entity, "quest", xp),
     changeStanding: (entity, faction, amount) => void changeStanding(entity, faction, amount),
+    spawnNamed: (dimension, kind, x, z, level, name) => {
+      // A filter may name a species ("wolf"): one of its kinds then.
+      const ids = creatureSystem?.debug.kindIds() ?? [];
+      const id = ids.includes(kind) ? kind : ids.find((k) => k.startsWith(`${kind}.`));
+      const entity = id ? creatureSystem?.debug.spawn(dimension, id, x, z, level) : undefined;
+      if (entity) entity.name = name;
+      return entity;
+    },
     calm: (creature, faction, name) => {
       // At peace (QUESTS.md, *Use*): renamed, on the giver's folk's side - so no player may fight it -
       // and every fight with it dropped; clients are told it anew (replication sees the change).
@@ -616,6 +624,16 @@ export function createServer(options: ServerOptions): Server {
     // What the quests made so far have used - places, creatures, where the objectives lie - which
     // the settlements after weigh by.
     const world = createWorldQuestState([...definitions.keys()].sort().indexOf(dimension));
+    // Which settlement looks after each feature with givers: the nearest of its zone, else the nearest.
+    const keeperOf = new Map<string, number>();
+    for (const f of data.features) {
+      if (!f.kind.quest || f.settlement || !rules.quests.featureGivers[f.kind.id]) continue;
+      const ofZone = settlements.filter((s) => s.site.areaId === f.areaId);
+      const from = ofZone.length > 0 ? ofZone : settlements;
+      if (from.length === 0) continue;
+      const nearest = from.reduce((a, b) => (Math.hypot(b.site.x - f.x, b.site.z - f.z) < Math.hypot(a.site.x - f.x, a.site.z - f.z) ? b : a));
+      keeperOf.set(`${Math.round(f.x)},${Math.round(f.z)}`, nearest.site.id);
+    }
     for (const id of questOrder(context.seed, dimension, settlements.map((s) => s.site.id))) {
       const { site, layout, cast } = byId.get(id)!;
       const zone = zones[site.areaId];
@@ -624,6 +642,7 @@ export function createServer(options: ServerOptions): Server {
         .filter((f) => f.kind.quest && !f.settlement && (f.areaId === site.areaId || Math.hypot(f.x - site.x, f.z - site.z) <= reach))
         .map((f) => ({
           inZone: f.areaId === site.areaId,
+          kind: f.kind.id,
           name: f.name ?? f.kind.name,
           x: f.x,
           z: f.z,
@@ -631,6 +650,16 @@ export function createServer(options: ServerOptions): Server {
           quest: f.kind.quest!,
           props: (data.compoundLayouts.find((l) => l.featureId === f.id)?.props ?? []).filter((p) => !p.on).map((p) => ({ id: p.prop.id, x: p.x, z: p.z, reach: Math.min(p.halfWidth, p.halfDepth) })),
         }));
+      // The cave mouths too (not a mine's adit, which is its mine's): sited apart from the features.
+      const caveKind = data.content.featureKinds.find((k) => k.id === "caveMouth");
+      if (caveKind?.quest) {
+        for (const m of data.caveMouths) {
+          if (m.style === "mine") continue;
+          const area = data.sampleTerrain(m.x, m.z).primaryAreaId;
+          if (area !== site.areaId && Math.hypot(m.x - site.x, m.z - site.z) > reach) continue;
+          places.push({ inZone: area === site.areaId, kind: caveKind.id, name: caveKind.name, x: m.x, z: m.z, radius: 12, quest: caveKind.quest, props: [] });
+        }
+      }
       // Down the road: the settlements nearest first, the next ring's before the same ring's.
       const ring = zone?.ring ?? 0;
       const others = settlements
@@ -652,6 +681,8 @@ export function createServer(options: ServerOptions): Server {
           levels: zone?.levels ?? [1, 3],
           levelAt: zone ? (x, z) => zone.levelsAt(x, z) : undefined,
           zoneSettlements: settlements.filter((o) => o.site.areaId === site.areaId).length,
+          // The lived-in features it looks after: those with givers whose nearest settlement of their zone it is.
+          hubs: places.filter((p) => rules.quests.featureGivers[p.kind] && keeperOf.get(`${Math.round(p.x)},${Math.round(p.z)}`) === site.id),
           creatures: (zone?.roster ?? []).map((r) => ({ id: r.kind.id, name: r.kind.template.name, levelOffset: r.kind.levelOffset, hostility: r.kind.template.hostility, family: r.kind.family, tags: r.kind.tags })),
           places,
           others,

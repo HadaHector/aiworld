@@ -247,10 +247,13 @@ quest: {
   items go with it. The older `loot` objective, which only counts and leaves no item, is still there
   for a quest that wants the simple form; core's blood sample and pelts are drops now (`questBlood`,
   `questPelt`, named for the creature or the giver like any quest item).
-- **Ground objects** are a new entity template, `questObject`: a small thing with a sparkle, made at
-  spots in the part's area while a player with the objective is near, takable (the interact key)
-  only by such players, each their own. One taken comes back for others at once and for the taker
-  after a short `respawn`. They are filled and released as spawn points are.
+- **Ground objects** are a new entity template, `questObject`: a small thing in an earthy colour, made
+  at spots in the part's area. **They stand for everyone** (the owner's call, 2026-11-30): while any
+  player is near, as part of the place, before anyone has taken the quest - but only a player with
+  the gathering open can take one (the interact key), and only for them does it glint and show the
+  hand (the client's `takeable`); anyone else is refused (`notNeeded`). One taken comes back for others
+  at once and for the taker after a short `respawn`. They are filled and released as spawn points are,
+  and made again if their dimension was dropped while nobody was in it.
   **Among hostile creatures** (E10, the owner's playtest: pick-ups in empty land are dull). A place's
   *guards* are the hostile spawn points within `guards.reach` (100 m) of it, of the zone's levels give
   or take `guards.levels`; the nearest one is the gathering's. The area then takes in the place and
@@ -627,6 +630,58 @@ Measured (scripts/questCensus.mjs): the Full map (default 1338) went from empty 
 to every level 1-10 served at 3x to 40x the XP levelling needs from quests. The vale now spreads its
 quests over 1-10 too, but has too few of them (12-15 on one or two settlements): the stories run out
 before the quota does. That is what feature givers and new content are for.
+
+### Givers at features
+
+The owner's call (2026-11-30): every feature has potential quest givers, of a kind that follows its
+state. **Lived-in features** have ordinary givers: `featureGivers` in rules/quests.json5 names, by
+feature kind, the roles one may be (the first the packs have) and how many story lines it gives -
+the coaching inn's innkeeper (2-3), the hunting lodge's and the logging camp's forester, the quarry's
+quarryman, the sheepfold's shepherd or farmer (1-2 each), the druid grove's hermit (1). The nearest
+settlement of the feature's zone looks after it: its giver is made with that settlement's cast
+(`addPerson`, standing at its work there, `workSpot`), it gives any story (the role only colours the
+lines), and its stories start from its place - places, hunting grounds and errands are weighed by
+distance from the feature, and an errand's level is the feature's. A story is used once among a
+settlement and its features, and what the features give counts toward the settlement's share of its
+zone's quests. **Abandoned and hostile features** (the abandoned camp, the cemetery, a mine taken
+over) get "someone in trouble" givers - a captive, a wounded survivor, someone hiding - once the
+dungeons lane has named each feature's occupants; not yet.
+
+**Mines and cave mouths are quest places** too: a mine's `quest` block (ore chips, a dropped lamp, a
+snapped pick handle; `mine`, `underground`), and each cave mouth that is not a mine's adit, added by
+the server from `features/caveMouth.json5`'s block (caves are sited apart from the other features).
+
+### Named creatures
+
+A kill, drop or use part may **name** its creature (`named: ["Old {creature}", ...]`, drawn like any
+line): the objective then asks for that one creature, at the hunt's ground (or its place, or the
+settlement's fields), `named.levels` (2) over the ground's level, its count 1, worth `effort.named`
+(4) kills. The quest system makes it (`spawnNamed`) while a player on the quest is near, called by
+its name; only it counts (`isNamed`) - another of its kind does not; killed, it is back after
+`named.respawn` (60 s), and nobody near for a minute, it is let go. A use part's `calm` works on it
+as on any: so a quest can ask to calm the named bear rather than kill it.
+
+### Readable items
+
+A part's `itemText` (or a part reference's) is what its quest item has written on it - a letter's
+lines, a daybook's page, a ledger's entry - drawn like its name with the same arguments, and stored
+in the line's `itemLooks` as `text`. The item's tooltip shows it, in quotes under its name. Lore can
+so travel in the item itself.
+
+### Stories from story_ideas
+
+The owner's experiment (2026-11-30): eleven short stories in `story_ideas/`, seeded from Budapest
+street names, turned into quests - ten used, one dropped (*The Silent Bell*: no ferry tower or flood
+in the world). They are the `story*` segments: solos (`storyTassel`, `storyBearGrapes`, `storyOldOaks`,
+`storyHeirloom`, `storyCrosswise`) and chains of two or three (`storyVault*`, `storyLace*`,
+`storyDaybook*`, `storyNightMarch` and `storyMarshalLetter`, `storyKeeper*`), each its own theme so it
+is told whole. Linear, as the owner asked (no branching, nothing by the time of day); what a story
+wanted that the world lacks is told in the offer, or changed (the linden avenue is the grove's oaks;
+the wine vault is by a mine or a cave). They use what this round added: a part's own `object`, a
+`fixed` count (one calf is one calf), objects by a prop (`nearProps`), a named creature fed and calmed
+(Old Sourberry), readable letters and books (`itemText`), and a creature need's `species` (only where
+bears live). Measured on the vale: 17 and 29 quests on the owner's seed and 1338 (11 and 15 before),
+a player doing half of them meeting 11 and 15 different stories.
 
 ### Size
 

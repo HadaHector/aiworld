@@ -17,7 +17,8 @@ function mergeCreatures(a: CreatureNeed | null, b: CreatureNeed | null): Creatur
   const family = meet(a.family, b.family);
   // Tags are all asked for, so two needs ask for both sets.
   const tags = a.tags === null && b.tags === null ? null : [...new Set([...(a.tags ?? []), ...(b.tags ?? [])])];
-  return (hostility && hostility.length === 0) || (family && family.length === 0) ? false : { hostility, family, tags };
+  const species = meet(a.species ?? null, b.species ?? null);
+  return (hostility && hostility.length === 0) || (family && family.length === 0) || (species && species.length === 0) ? false : { hostility, family, tags, species };
 }
 
 /** Two place needs as one: a place that has all the tags and objects of each. */

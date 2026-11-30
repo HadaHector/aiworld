@@ -1,0 +1,23 @@
+// The Lace Table: only one man can read the pattern, a lacemaker's son who has been drinking at the clerk's expense.
+{
+  weight: 1,
+  roles: ["middle"],
+  theme: ["lace"],
+  requires: ["met:clerk"],
+  provides: ["met:reader"],
+  uses: ["clerk"],
+  people: { reader: { roles: ["villager", "servingHand", "farmer"], make: ["villager"] } },
+  quest: {
+    giver: "clerk",
+    ender: "reader",
+    parts: [{ part: "talkTo", npc: "reader" }],
+    title: ["The Lacemaker's Son", "Someone Who Can Read It", "Wendel"],
+    offer: [
+      ["They say the lace can be read like a page by anyone who grew up at their table. The women won't, and the men can't.", "Every woman in {settlement} can read that border, and not one will read it to me."],
+      ["All but one: {readerGiven}, a lacemaker's son. He's been drinking on my coin since Sunday and hasn't said a word."],
+      ["Talk to {readerGiven}. Get him to tell you what is on my master's collar."],
+    ],
+    progress: ["Has {readerGiven} said anything?", "$progress"],
+    done: ["The collar? I know what's on it. I won't say it in here. But I'll tell you how to find out for yourself.", "So the clerk sent you. Sit down. Not here - listen."],
+  },
+}

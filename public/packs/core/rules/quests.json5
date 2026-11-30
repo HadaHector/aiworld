@@ -10,7 +10,7 @@
   // `greyShare`.
   // A deliver is the carrying as well as the word (`deliver`), and a gathering among guards is a fight
   // as much as a stoop (`guarded`, a factor on `gather`).
-  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, deliver: 1.6, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1, guarded: 1.4 },
+  effort: { kill: 1, loot: 0.8, gather: 0.7, talk: 0.4, deliver: 1.6, use: 1.5, reach: 0.5, travel: 0.4, levelOffset: 0.1, guarded: 1.4, named: 4 },
   // How big a quest with something to count is (QUESTS.md, *Size*): its kills, drops and gatherings
   // are scaled so its effort is drawn between balance's questEffortMin and questEffortMax at its level
   // (4-6 kill-equivalents at 1, 8-12 at 10), so counts vary and grow with the level. A gathering aims
@@ -37,6 +37,22 @@
   // zone: a place outside it is `outside` times as likely. A hunt's ground is marked `ground` metres
   // round on the map; a giver gives at most `giverLines` quest lines.
   levelSpread: { perLevel: 3, fit: 1.5, outside: 0.12, ground: 60, giverLines: 3 },
+  // Givers at the lived-in features (QUESTS.md, *Givers at features*), by feature kind: a person of the
+  // first of `roles` the packs have, standing at its work there, giving `lines` story lines that start
+  // from the place. The nearest settlement of the feature's zone looks after it (its quests are made
+  // with that settlement's, each story once among them). Abandoned and hostile features get their
+  // "someone in trouble" givers later, once their occupants are known.
+  // A named creature (QUESTS.md, *Named creatures*): `levels` over its hunting ground's, back `respawn`
+  // seconds after it dies; killing it is worth `effort.named` kills.
+  named: { levels: 2, respawn: 60 },
+  featureGivers: {
+    coachingInn: { roles: ["innkeeper"], lines: [2, 3] },
+    huntingLodge: { roles: ["forester"], lines: [1, 2] },
+    loggingCamp: { roles: ["forester"], lines: [1, 2] },
+    quarry: { roles: ["quarryman"], lines: [1, 2] },
+    sheepfold: { roles: ["shepherd", "farmer"], lines: [1, 2] },
+    druidGrove: { roles: ["hermit"], lines: [1, 1] },
+  },
   xp: { base: 45, perLevel: 5, rate: 1.5, grey: 6, greyShare: 0.1 },
   money: { base: 4, perLevel: 2 },
   // A chain's last quest also pays this share of everything the rest of it paid.
@@ -113,7 +129,7 @@
   // How far round a settlement its quests look for places, in metres.
   reach: 1000,
   // Plurals by a name's last word; any other takes an "s".
-  plurals: { Wolf: "Wolves", Boar: "Boars", Spider: "Spiders", Thug: "Thugs", Hexer: "Hexers", Captain: "Captains", Feverfew: "Feverfew", Moss: "Moss", Gravebloom: "Gravebloom", Flint: "Flint", Head: "Heads", Lump: "Lumps", Bell: "Bells", Sage: "Sage", Mistletoe: "Mistletoe" },
+  plurals: { Wolf: "Wolves", Boar: "Boars", Spider: "Spiders", Thug: "Thugs", Hexer: "Hexers", Captain: "Captains", Feverfew: "Feverfew", Moss: "Moss", Gravebloom: "Gravebloom", Flint: "Flint", Head: "Heads", Lump: "Lumps", Bell: "Bells", Sage: "Sage", Mistletoe: "Mistletoe", Torch: "Torches", Calf: "Calves", Lace: "Lace" },
   // The settlement's own fields: a place every settlement has, just out past a gate.
   fields: {
     objects: [
