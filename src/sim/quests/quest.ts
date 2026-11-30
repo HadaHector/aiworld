@@ -64,16 +64,25 @@ export interface KindFilter {
   name: Text;
 }
 
+/** A circle in a dimension: where a quest sends you. */
+export interface QuestArea {
+  dimension: string;
+  x: number;
+  z: number;
+  radius: number;
+}
+
 export type Objective =
   | { kind: "talk"; npc: string; line: Text }
-  | { kind: "kill"; creatures: KindFilter; count: number; line: Text }
-  | { kind: "loot"; from: KindFilter; count: number; chance: number; line: Text }
+  /** `area` on a hunt: its hunting ground (QUESTS.md, *Levels*), marked on the map; kills anywhere count. */
+  | { kind: "kill"; creatures: KindFilter; count: number; line: Text; area?: QuestArea }
+  | { kind: "loot"; from: KindFilter; count: number; chance: number; line: Text; area?: QuestArea }
   /** A quest item the creatures drop, in the loot of the corpse for the players on the quest alone; the objective counts what is taken. */
-  | { kind: "drop"; item: string; from: KindFilter; count: number; chance: number; line: Text }
+  | { kind: "drop"; item: string; from: KindFilter; count: number; chance: number; line: Text; area?: QuestArea }
   | { kind: "gather"; object: string; count: number; area: { dimension: string; x: number; z: number; radius: number }; line: Text }
   | { kind: "receive"; item: string; from: string; line: Text }
   /** `calm`: the creature's name once it is done, when the use leaves it at peace (a salved beast). */
-  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text; calm?: Text }
+  | { kind: "use"; item: string; on: KindFilter; below: number; count: number; line: Text; calm?: Text; area?: QuestArea }
   | { kind: "deliver"; item: string; to: string; line: Text }
   | { kind: "reach"; area: { dimension: string; x: number; z: number; radius: number }; line: Text };
 
@@ -139,6 +148,11 @@ export interface QuestRules {
    *  points within `reach` metres of it, of the zone's levels give or take `levels`; a gathering at a
    *  place with none is `unguarded` times as likely. */
   guards: { reach: number; levels: number; unguarded: number };
+  /** Quests over their zone's levels (QUESTS.md, *Levels*): `perLevel` quests a level, the zone's
+   *  settlements sharing them; a plot aims at the least-served level, and a place, a guard or a hunting
+   *  ground is half as likely `fit` levels off it; a place outside the giver's zone is `outside` times as
+   *  likely; a hunting ground's circle on the map is `ground` metres; a giver gives `giverLines` lines. */
+  levelSpread: { perLevel: number; fit: number; outside: number; ground: number; giverLines: number };
   /** A chain's last quest also pays this share of what the rest of it paid. */
   finale: number;
   /** Standing with the giver's faction a quest gives. */
@@ -204,7 +218,7 @@ type Entry = { id: string; file: string; data: unknown };
 export function readQuestRules(entry: { file: string; data: unknown } | undefined, partEntries: readonly Entry[], segmentEntries: readonly Entry[], plotEntries: readonly Entry[], voiceEntries: readonly Entry[], issues: ContentIssue[]): QuestRules {
   const reader = new Reader(issues, entry?.file ?? "rules/quests.json5");
   const obj = entry ? reader.object(entry.data, "") : {};
-  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
+  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "levelSpread", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
   const parts = new Map(readQuestParts(partEntries, issues).map((p) => [p.id, p]));
   const segments = new Map(readQuestSegments(segmentEntries, parts, issues).map((s) => [s.id, s]));
   const voices = new Map<string, Line[]>();
@@ -268,6 +282,7 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
   const mix = obj.mix === undefined ? {} : reader.object(obj.mix, "mix");
   const rewardItem = obj.rewardItem === undefined ? {} : reader.object(obj.rewardItem, "rewardItem");
   const guards = obj.guards === undefined ? {} : reader.object(obj.guards, "guards");
+  const spread = obj.levelSpread === undefined ? {} : reader.object(obj.levelSpread, "levelSpread");
   const rarity = obj.rewardRarity === undefined ? {} : reader.object(obj.rewardRarity, "rewardRarity");
   const looksRaw = obj.itemLooks === undefined ? {} : reader.object(obj.itemLooks, "itemLooks");
   const itemLooks: Record<string, { icons: string[]; tints: string[] }> = {};
@@ -327,6 +342,13 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       reach: reader.optionalNumber(guards, "reach", "guards", 0, { min: 0 }),
       levels: reader.optionalNumber(guards, "levels", "guards", 1, { min: 0 }),
       unguarded: reader.optionalNumber(guards, "unguarded", "guards", 1, { min: 0 }),
+    },
+    levelSpread: {
+      perLevel: reader.optionalNumber(spread, "perLevel", "levelSpread", 0, { min: 0 }),
+      fit: reader.optionalNumber(spread, "fit", "levelSpread", 1.5, { min: 0.1 }),
+      outside: reader.optionalNumber(spread, "outside", "levelSpread", 1, { min: 0 }),
+      ground: reader.optionalNumber(spread, "ground", "levelSpread", 60, { min: 1 }),
+      giverLines: reader.optionalNumber(spread, "giverLines", "levelSpread", 2, { min: 1, integer: true }),
     },
     finale: reader.optionalNumber(obj, "finale", "", 0.3, { min: 0 }),
     standing: reader.optionalNumber(obj, "standing", "", 250),

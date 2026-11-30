@@ -619,9 +619,11 @@ export function createServer(options: ServerOptions): Server {
     for (const id of questOrder(context.seed, dimension, settlements.map((s) => s.site.id))) {
       const { site, layout, cast } = byId.get(id)!;
       const zone = zones[site.areaId];
+      // Its zone's places wherever they are, and those of other zones within reach (QUESTS.md, *Levels*).
       const places = data.features
-        .filter((f) => f.kind.quest && !f.settlement && Math.hypot(f.x - site.x, f.z - site.z) <= reach)
+        .filter((f) => f.kind.quest && !f.settlement && (f.areaId === site.areaId || Math.hypot(f.x - site.x, f.z - site.z) <= reach))
         .map((f) => ({
+          inZone: f.areaId === site.areaId,
           name: f.name ?? f.kind.name,
           x: f.x,
           z: f.z,
@@ -646,16 +648,20 @@ export function createServer(options: ServerOptions): Server {
           site,
           layout,
           zone: data.areaNames.get(site.areaId) ?? "",
-          levels: zone?.levelsAt(site.x, site.z) ?? [1, 3],
+          // The whole zone's band; where levels go by cell, a point's own (QUESTS.md, *Levels*).
+          levels: zone?.levels ?? [1, 3],
+          levelAt: zone ? (x, z) => zone.levelsAt(x, z) : undefined,
+          zoneSettlements: settlements.filter((o) => o.site.areaId === site.areaId).length,
           creatures: (zone?.roster ?? []).map((r) => ({ id: r.kind.id, name: r.kind.template.name, levelOffset: r.kind.levelOffset, hostility: r.kind.template.hostility, family: r.kind.family, tags: r.kind.tags })),
           places,
           others,
           intro,
-          // Gathering goes among hostile creatures (QUESTS.md, *Ground objects*): the spawn points near a place.
+          // Spawn points near a point: hostile ones guard a gathering (QUESTS.md, *Ground objects*), and
+          // each is a hunting ground for its kinds (*Levels*).
           guards: (x, z, radius) =>
             (creatureSystem?.debug.points(dimension, x, z, radius) ?? [])
-              .filter((p) => p.members.some((m) => m.kind.template.hostility === "hostile"))
-              .map((p) => ({ x: p.x, z: p.z, level: Math.max(...p.members.map((m) => m.level)) })),
+              .filter((p) => p.members.length > 0)
+              .map((p) => ({ x: p.x, z: p.z, level: Math.max(...p.members.map((m) => m.level)), kinds: [...new Set(p.members.map((m) => m.kind.id))], hostile: p.members.some((m) => m.kind.template.hostility === "hostile") })),
           folk: `folk@${dimension}/${site.areaId}`,
           rules,
           items: options.items ?? null,

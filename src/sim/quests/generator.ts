@@ -42,6 +42,8 @@ export interface ContextPlace {
   quest: QuestPlaceDef;
   /** The props standing there (a compound's): what a person made there may work at (NpcRoleDef.workAt). */
   props?: { id: string; x: number; z: number; reach: number }[];
+  /** False for a place outside the settlement's zone: a quest goes there now and then (`zones.outside`). */
+  inZone?: boolean;
 }
 
 /** A person who works at a prop stands this far off its edge, on its side toward the place's middle. */
@@ -62,12 +64,16 @@ function workSpot(role: NpcRoleDef, place: ContextPlace): { x: number; z: number
   return { x: prop.x + (dx / length) * off, z: prop.z + (dz / length) * off, look: { x: prop.x, z: prop.z } };
 }
 
-/** A hostile spawn point near a place: what stands guard over a gathering there. */
+/** A spawn point near the settlement: what stands guard over a gathering, or a hunting ground. */
 export interface QuestGuard {
   x: number;
   z: number;
   /** Its creatures' level (the highest of them). */
   level: number;
+  /** The kinds standing there. */
+  kinds: readonly string[];
+  /** Whether any of them is hostile: only those guard a gathering. */
+  hostile: boolean;
 }
 
 /** Another settlement down the road. */
@@ -131,9 +137,15 @@ export interface GeneratorInput {
   items: ItemRules | null;
   /** What earlier settlements' quests have used; this one's are added as they are made. */
   world: WorldQuestState;
-  /** The hostile spawn points within `radius` of a point (QUESTS.md, *Ground objects*): where a
-   *  gathering goes. None given: every place is unguarded. */
+  /** The spawn points within `radius` of a point (QUESTS.md, *Ground objects*, *Levels*): the hostile
+   *  ones guard a gathering, and each is a hunting ground for its kinds. None given: every place is
+   *  unguarded, and hunts have no ground. */
   guards?: (x: number, z: number, radius: number) => QuestGuard[];
+  /** The level band at a point - its cell's, where levels go by cell - which sets the level of a quest
+   *  that sends you there (QUESTS.md, *Levels*). `levels` is then the whole zone's band. */
+  levelAt?: (x: number, z: number) => [number, number];
+  /** How many settlements share the zone: its quests per level are split among them. */
+  zoneSettlements?: number;
 }
 
 type Rng = () => number;
@@ -202,8 +214,31 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
   /** A quest's level: the middle of the zone's band, and for a quest about creatures, as they stand -
    *  the band's middle plus their kind's offset, so a quest is never far below what it sends you to fight. */
   const level = (beast: ContextCreature | null): number => Math.round((input.levels[0] + input.levels[1]) / 2) + (beast?.levelOffset ?? 0);
-  /** A quest that sends no one to creatures belongs to its ring, not to what lives there: the band's low end. */
-  const ringLevel = (): number => Math.max(1, input.levels[0]);
+  /** The level of a point: the low end of its band (its cell's, or the zone's) - an errand there, or the
+   *  intro at the start, is for one just arrived; creatures set a hunt's and a gathering's own level. */
+  const levelHere = (x: number, z: number): number => Math.max(1, (input.levelAt?.(x, z) ?? input.levels)[0]);
+  const homeLevel = levelHere(site.x, site.z);
+  // --- the level spread (QUESTS.md, *Levels*): each plot aims at the zone's least-served level ---
+  const levelKey = (lvl: number): string => `level:${site.areaId}/${lvl}`;
+  /** The level a plot aims at: of the zone's band, the one its quests so far serve least (ties by the draw). */
+  const aimLevel = (local: Rng): number => {
+    const [lo, hi] = input.levels;
+    let best = lo;
+    let bestN = Infinity;
+    for (let lvl = Math.max(1, lo); lvl <= hi; lvl++) {
+      const n = (world.uses.get(levelKey(lvl)) ?? 0) + local() * 0.5;
+      if (n < bestN) {
+        bestN = n;
+        best = lvl;
+      }
+    }
+    return best;
+  };
+  /** How well a level fits the one aimed at: 1 on it, half at `fit` levels off. */
+  const levelFit = (lvl: number, aim: number): number => 1 / (1 + ((lvl - aim) / q.levelSpread.fit) ** 2);
+  /** Every spawn point within reach, asked once: hunting grounds and guards. */
+  let points: QuestGuard[] | null = null;
+  const pointsNear = (): QuestGuard[] => (points ??= input.guards ? input.guards(site.x, site.z, q.reach) : []);
   const plural = (name: string): string => {
     const words = name.split(" ");
     const last = words[words.length - 1];
@@ -236,21 +271,32 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
   const placeScore = (p: ContextPlace): number => (1 / (1 + (Math.hypot(p.x - site.x, p.z - site.z) / wt.distance) ** 2)) * reuse(placeKey(p), wt.reuse) * (1 / (1 + wt.crowding.each * crowded(p)));
   const kindScore = (c: ContextCreature): number => reuse(kindKey(c), wt.kind);
   // --- guards (QUESTS.md, *Ground objects*): gathering goes where hostile creatures are ---
-  const guardCache = new Map<string, QuestGuard | null>();
-  /** The hostile spawn point nearest a place, within the rules' reach and of about the zone's levels; null if none. */
-  const guardOf = (p: ContextPlace): QuestGuard | null => {
+  const guardCache = new Map<string, QuestGuard[]>();
+  /** The hostile spawn points by a place, within the rules' reach and of about the zone's levels. */
+  const guardsOf = (p: ContextPlace): QuestGuard[] => {
     const key = placeKey(p);
-    if (guardCache.has(key)) return guardCache.get(key)!;
-    const g = q.guards;
-    const near = input.guards && g.reach > 0 ? input.guards(p.x, p.z, p.radius + g.reach) : [];
-    const fits = near.filter((x) => x.level >= input.levels[0] - g.levels && x.level <= input.levels[1] + g.levels);
-    const best = fits.length === 0 ? null : fits.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
-    guardCache.set(key, best);
-    return best;
+    if (!guardCache.has(key)) {
+      const g = q.guards;
+      const near = input.guards && g.reach > 0 ? input.guards(p.x, p.z, p.radius + g.reach) : [];
+      guardCache.set(key, near.filter((x) => x.hostile && x.level >= input.levels[0] - g.levels && x.level <= input.levels[1] + g.levels));
+    }
+    return guardCache.get(key)!;
+  };
+  /** A place's guard for a gathering aimed at a level (none aimed: the nearest); null if none. */
+  const guardOf = (p: ContextPlace, aim: number | null = null): QuestGuard | null => {
+    const list = guardsOf(p);
+    if (list.length === 0) return null;
+    const score = (x: QuestGuard): number => (aim === null ? 1 : levelFit(x.level, aim)) / (1 + Math.hypot(x.x - p.x, x.z - p.z) / 100);
+    return list.reduce((a, b) => (score(b) > score(a) ? b : a));
   };
   const gathers = (plot: QuestPlotDef): boolean => plot.quests.some((pq) => pq.parts.some((ref) => rules.quests.parts.get(ref.part)?.kind === "gather"));
-  /** A place for a plot: by the weights, and for a gathering, by whether creatures guard it. */
-  const placeScoreFor = (plot: QuestPlotDef) => (p: ContextPlace): number => placeScore(p) * (gathers(plot) && !guardOf(p) ? q.guards.unguarded : 1);
+  /** A place for a plot: by the weights, by its zone, for a gathering by whether creatures guard it, and,
+   *  aimed at a level, by how near the place's level (or its guards') is to it. */
+  const placeScoreFor = (plot: QuestPlotDef, aim: number | null = null) => (p: ContextPlace): number => {
+    const guard = gathers(plot) ? guardOf(p, aim) : null;
+    const here = guard ? guard.level : levelHere(p.x, p.z);
+    return placeScore(p) * (p.inZone === false ? q.levelSpread.outside : 1) * (gathers(plot) && !guard ? q.guards.unguarded : 1) * (aim === null ? 1 : levelFit(here, aim));
+  };
   // --- the mix (QUESTS.md, *The mix*): hunts, gatherings and errands in the rules' shares, over the world's drawn quests (not the intro) ---
   type MixKind = "hunt" | "gather" | "errand";
   const MIX_KINDS: readonly MixKind[] = ["hunt", "gather", "errand"];
@@ -311,7 +357,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
   function draw(plot: QuestPlotDef, after: string | null): QuestDef[] | null {
     const local = mulberry32(deriveSeed(rng() * 4294967296, hashString(plot.id)));
     // The intro may ask anyone as often as it needs; other plots spread their givers.
-    const givers = out.filter((n) => n.role !== null && plot.giver.includes(n.role) && (plot.intro || (lines.get(n.index) ?? 0) < 2));
+    const givers = out.filter((n) => n.role !== null && plot.giver.includes(n.role) && (plot.intro || (lines.get(n.index) ?? 0) < q.levelSpread.giverLines));
     if (givers.length === 0) return null;
     const giver = pick(local, givers);
     const creature = plot.creatures ? input.creatures.filter(creatureFits(plot.creatures)) : [];
@@ -319,9 +365,17 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     const beast = creature.length > 0 ? pickBy(local, creature, kindScore) : null;
     const placeList = plot.place ? places.filter(placeFits(plot.place)) : [];
     if (plot.place && placeList.length === 0) return null;
-    const place = placeList.length > 0 ? pickBy(local, placeList, placeScoreFor(plot)) : null;
+    // The level it aims at (QUESTS.md, *Levels*): the intro the start's own; else the zone's least served.
+    const aim = plot.intro ? homeLevel : aimLevel(local);
+    const place = placeList.length > 0 ? pickBy(local, placeList, placeScoreFor(plot, aim)) : null;
     // A gathering goes among the place's guards, if it has any, and is at their level.
-    const guard = place && gathers(plot) ? guardOf(place) : null;
+    const guard = place && gathers(plot) ? guardOf(place, aim) : null;
+    // A hunt's ground: a spawn point of the kind near the level aimed at (and near), whose level the hunt is.
+    const grounds = beast ? pointsNear().filter((p) => p.kinds.includes(beast.id)) : [];
+    const ground = grounds.length === 0 ? null : grounds.reduce((a, b) => {
+      const score = (x: QuestGuard): number => levelFit(x.level, aim) / (1 + (Math.hypot(x.x - site.x, x.z - site.z) / wt.distance) ** 2);
+      return score(b) > score(a) ? b : a;
+    });
     const other = plot.road ? input.others.find((o) => o.npc) : undefined;
     if (plot.road && !other) return null;
     // Its people: the giver's relations first, then anyone of the roles, then someone made new.
@@ -355,7 +409,8 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     const objectsHere = place ? place.quest.objects.filter(plot.place ? objectFits(plot.place) : () => true) : [];
     const object = place ? pickBy(local, objectsHere.length > 0 ? objectsHere : place.quest.objects, (o) => reuse(objectKey(place, o.name), wt.reuse)) : undefined;
     const placeName = place ? place.quest.text.replace("{name}", place.name) : "";
-    const plotLevel = level(beast);
+    const plotLevel = ground ? Math.max(1, ground.level) : level(beast);
+    const huntArea = ground ? { dimension: input.castInput.dimension, x: ground.x, z: ground.z, radius: q.levelSpread.ground } : undefined;
     // What lies about to gather: among the guards, round them and the place both; else round the place.
     const [areaMin, areaMax] = q.objects.radius;
     const gatherArea = ((): { dimension: string; x: number; z: number; radius: number } => {
@@ -400,10 +455,10 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
       };
       for (const o of objectives) {
         switch (o.kind) {
-          case "kill": units += o.count * e.kill * hard; break;
+          case "kill": units += o.count * e.kill * hard; if (o.area) go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "loot":
-          case "drop": units += (o.count / Math.max(0.05, o.chance * q.dropChance)) * e.loot * hard; break;
-          case "use": units += o.count * e.use; break;
+          case "drop": units += (o.count / Math.max(0.05, o.chance * q.dropChance)) * e.loot * hard; if (o.area) go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
+          case "use": units += o.count * e.use; if (o.area) go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "gather": units += o.count * e.gather * (guard ? e.guarded : 1); go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "reach": units += e.reach; go({ metres: Math.hypot(o.area.x - layout.x, o.area.z - layout.z), oneWay: false }); break;
           case "talk": units += e.talk; go(away(o.npc)); break;
@@ -473,13 +528,13 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
             objectives.push({ kind: "talk", npc: who?.id ?? giver.id, line: line({ npc: who?.name ?? giver.name }) });
             break;
           case "kill":
-            objectives.push({ kind: "kill", creatures: filter, count, line: line({ count }) });
+            objectives.push({ kind: "kill", creatures: filter, count, line: line({ count }), ...(huntArea ? { area: huntArea } : {}) });
             break;
           case "loot":
-            objectives.push({ kind: "loot", from: filter, count, chance: part.chance, line: line({ count }) });
+            objectives.push({ kind: "loot", from: filter, count, chance: part.chance, line: line({ count }), ...(huntArea ? { area: huntArea } : {}) });
             break;
           case "drop":
-            objectives.push({ kind: "drop", item, from: filter, count, chance: ref.chance ?? part.chance, line: line({ count }) });
+            objectives.push({ kind: "drop", item, from: filter, count, chance: ref.chance ?? part.chance, line: line({ count }), ...(huntArea ? { area: huntArea } : {}) });
             break;
           case "gather":
             objectives.push({ kind: "gather", object: object?.name ?? "", count, area: gatherArea, line: line({ count }) });
@@ -490,7 +545,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
             else objectives.push({ kind: "receive", item, from: who?.id ?? giver.id, line: line({ npc: who?.name ?? giver.name, item: itemName(item) }) });
             break;
           case "use":
-            objectives.push({ kind: "use", item, on: filter, below: part.below, count, line: line({ count, item: itemName(item) }), ...(part.calm && beast ? { calm: t(part.calm) } : {}) });
+            objectives.push({ kind: "use", item, on: filter, below: part.below, count, line: line({ count, item: itemName(item) }), ...(part.calm && beast ? { calm: t(part.calm) } : {}), ...(huntArea ? { area: huntArea } : {}) });
             break;
           case "deliver":
             objectives.push({ kind: "deliver", item, to: who?.id ?? giver.id, line: line({ npc: who?.name ?? giver.name, item: itemName(item) }) });
@@ -503,7 +558,17 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
       const fights = objectives.some((o) => o.kind === "kill" || o.kind === "loot" || o.kind === "drop" || o.kind === "use");
       // A gathering among guards is at their level; one in empty land, the ring's.
       const guarded = guard !== null && objectives.some((o) => o.kind === "gather");
-      const lvl = fights ? plotLevel : guarded ? Math.max(1, guard!.level) : ringLevel();
+      // An errand is at the level of where it sends you: the farthest place or person's.
+      const errandLevel = (): number => {
+        let lvl = homeLevel;
+        const person = (npcId: string): CastNpc | undefined => [...people.values()].find((p) => p.id === npcId);
+        for (const o of objectives) {
+          const at = o.kind === "gather" || o.kind === "reach" ? o.area : o.kind === "talk" ? person(o.npc)?.spot : o.kind === "deliver" ? person(o.to)?.spot : o.kind === "receive" ? person(o.from)?.spot : undefined;
+          if (at) lvl = Math.max(lvl, levelHere(at.x, at.z));
+        }
+        return lvl;
+      };
+      const lvl = fights ? plotLevel : guarded ? Math.max(1, guard!.level) : errandLevel();
       sizeQuest(local, objectives, lvl, effortOf);
       // The offer: a line from each group, the parts' motives where the plot says, in the giver's voice.
       const sentences = pq.offer.flatMap((group) => (group.motive ? motives : [pickLine(local, group, asked)]));
@@ -558,6 +623,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     }
     lines.set(giver.index, (lines.get(giver.index) ?? 0) + 1);
     usedPlots.add(plot.id);
+    for (const m of made) world.uses.set(levelKey(m.level), (world.uses.get(levelKey(m.level)) ?? 0) + 1);
     // The mix counts what the generator draws: the intro is written as it is.
     if (!plot.intro) for (const m of made) {
       const key = `mix:${partsKind(m.objectives.map((o) => o.kind))}`;
@@ -665,7 +731,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
    *  someone who is gone. */
   function feasible(plot: QuestPlotDef): boolean {
     return (
-      out.some((n) => n.role !== null && plot.giver.includes(n.role) && (lines.get(n.index) ?? 0) < 2) &&
+      out.some((n) => n.role !== null && plot.giver.includes(n.role) && (lines.get(n.index) ?? 0) < q.levelSpread.giverLines) &&
       (!plot.creatures || input.creatures.some(creatureFits(plot.creatures))) &&
       (!plot.place || places.some(placeFits(plot.place))) &&
       (!plot.road || input.others.some((o) => o.npc)) &&
@@ -761,9 +827,11 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
   }
   // Then plots and chains by weight until the quota is met: a plot is a recipe, an opener starts a
   // chain of segments put together as they fit (QUESTS.md, *Segments*).
-  const quota = between(rng, q.quota[site.tier] ?? [2, 4]) + quests.length;
+  // A settlement's share of its zone's quests by level (QUESTS.md, *Levels*), or its tier's quota if more.
+  const zoneShare = Math.round((q.levelSpread.perLevel * Math.max(1, input.levels[1] - input.levels[0] + 1)) / Math.max(1, input.zoneSettlements ?? 1));
+  const quota = Math.max(between(rng, q.quota[site.tier] ?? [2, 4]), zoneShare) + quests.length;
   type Option = { weight: number; plot?: QuestPlotDef; opener?: QuestSegmentDef };
-  for (let tries = 0; quests.length < quota && tries < 40; tries++) {
+  for (let tries = 0; quests.length < quota && tries < Math.max(40, quota * 4); tries++) {
     const open: Option[] = [
       ...recipes.filter((p) => !usedPlots.has(p.id)).map((plot) => ({ weight: plot.weight * (plot.draw ? 1 : fitness(plot)), plot })),
       ...segments.filter((s) => s.roles.includes("opener") && s.free && s.weight > 0 && !usedPlots.has(`segment:${s.id}`)).map((opener) => ({ weight: opener.weight * fitnessOf([opener]), opener })),

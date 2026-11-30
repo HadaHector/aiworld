@@ -590,7 +590,7 @@ take the player (`rules/quests.json5`'s `effort`):
 | loot | 0.8 for each kill a drop takes (the count over its chance) |
 | gather | 0.7 each, 1.4 times that among guards (`guarded`) |
 | talk, receive | 0.4 each |
-| deliver | 1.2: the carrying as well as the word |
+| deliver | 1.6: the carrying as well as the word |
 | use | 1.5 each |
 | reach | 0.5 |
 | **walking** | 0.4 per 100 m to the farthest place or person: out and back, but one way for a letter to the next settlement |
@@ -602,6 +602,31 @@ the kill XP of PROGRESSION.md's adventure discipline, and a quest's rate over it
 
 A chain's **last quest also pays a share** (`finale`, 0.3) of everything the rest of it paid, so a
 long story ends better than a short one.
+
+### Levels
+
+The owner's call (2026-11-30): most quests - 80-90% - send you within the giver's zone, at that
+zone's levels, and a quest is at the level of where it sends you. The generator (`levelSpread` in
+rules/quests.json5):
+
+- **Every level of the zone is served.** A zone wants `perLevel` (3) quests at each level of its band
+  (with levels by cell, as in the vale, the band is all its cells': 1-10), shared among its
+  settlements - a settlement gives its share, or its tier's quota if that is more. Each plot **aims**
+  at the level the zone's quests so far serve least.
+- **The level is where it sends you.** A hunt goes to a **hunting ground**: a spawn point of its kind,
+  the one whose level fits the aim best (half as likely `fit` levels off) and nearest; the hunt is at
+  that ground's level, and its objectives carry the ground as `area`, marked `ground` m round on the
+  map (kills anywhere still count). A gathering goes among the guards that fit the aim, at their level.
+  An errand is at the low end of the band where its farthest place or person stands (a word in the
+  village is a village errand; a letter to the far settlement is at that settlement's level).
+- **In the zone.** The places a settlement's quests may use are every place of its zone, wherever it
+  is, and other zones' places within `reach`; one outside the zone is `outside` (0.12) times as likely.
+- A giver gives at most `giverLines` (3) quest lines.
+
+Measured (scripts/questCensus.mjs): the Full map (default 1338) went from empty levels at 2, 5 and 8
+to every level 1-10 served at 3x to 40x the XP levelling needs from quests. The vale now spreads its
+quests over 1-10 too, but has too few of them (12-15 on one or two settlements): the stories run out
+before the quota does. That is what feature givers and new content are for.
 
 ### Size
 
