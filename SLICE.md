@@ -861,3 +861,35 @@ session when the owner releases it (WORKFLOW.md).
   cemetery, mine, cave, river, seashore; climate: hot, neutral, cold), and a feature or habitat asks for tags
   ("abandoned" + the cell's climate). A new creature then joins every place its tags fit, with no feature or
   habitat file to edit. Dungeons and creatures lane, when the owner says.
+
+### Playtest notes 2 (the owner, 2026-11-30): tasks for later, by lane
+
+After the spawning, feature-enemy and quest work. None is started.
+
+**Rules and balance** (quests, items, economy)
+- Don't make objectives that can be done before the quest is taken: "Bandit thugs slain" at a person in trouble
+  could not be finished, as the owner had killed the bandits round the giver before talking to them. Trouble
+  quests (and any quest whose targets stand at the giver) need another kind of objective.
+- Quest items can't go into the bank (a quest checks the bags).
+- Quest texts in paragraphs: more line breaks.
+- The feverfew gathering quest is far too easy: 10 s from the giver, a ton of feverfew within 20 m, done in 10 s.
+  Gathering needs distance from the giver and a real effort (and guards, per the first notes).
+- Every piece of jewellery adds a stat (rings and amulets without one are useless).
+- Gold dropped by creatures scales with their level.
+- More vendors (settlements and lived-in features; what they sell to be decided with the gameplay lane's shop).
+
+**Gameplay, combat and the HUD**
+- Item comparison in tooltips (against what is worn).
+- The map's objective circles say what they are on hover; the ? and ! markers show the quest's name and objective.
+- The same loot twice in a corpse stacks.
+- Shops buy from the player, with a buyback list.
+- Walking backwards with S steps the character backwards (its own animation, facing kept).
+
+**Dungeons and creatures**
+- Animals twice their size (on top of the 15% already added to enemies): they are too hard to spot.
+- Attacking enemies spread round the player at a set distance, stepping back if needed (facing them will be
+  hard otherwise), and that distance is larger than today's.
+
+**Features and placement**
+- Seed 3464640379, vale: 4 hunting lodges and no cave mouth or mine. Feature variety per world needs a floor
+  (at least one of each lair kind where the land allows) and a cap on repeats; maybe why quests repeated so much.
