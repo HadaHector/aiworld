@@ -856,3 +856,8 @@ session when the owner releases it (WORKFLOW.md).
 - **Themed enemies** (owner, 2026-11-30; dungeons and creatures lane, working): hostile features get occupants (an
   abandoned camp bandits or predators, a cemetery undead, ...), lived-in ones stay clear as future quest hubs; river,
   lake and sea shores shape the open-land mix. Feeds the quest proposal (clear-the-camp quests).
+- **Later, not started (owner, 2026-11-30): enemies chosen by tags.** Instead of features and habitats naming
+  species (`occupants` groups, `waterside` mixes), each creature kind carries tags (where it lives: abandoned,
+  cemetery, mine, cave, river, seashore; climate: hot, neutral, cold), and a feature or habitat asks for tags
+  ("abandoned" + the cell's climate). A new creature then joins every place its tags fit, with no feature or
+  habitat file to edit. Dungeons and creatures lane, when the owner says.
