@@ -2,7 +2,7 @@ import { hashString } from "../../world/content/dimensions";
 import { SEA_LEVEL } from "../../world/cells/areaField";
 import { deriveSeed, mulberry32 } from "../../world/rng";
 import type { WorldData } from "../../world/worldData";
-import type { CampDef, CreatureKind, CreatureRules } from "../rules/creatureRules";
+import type { CampDef, CreatureKind, CreatureRules, OccupantGroup, WatersideMix } from "../rules/creatureRules";
 import { rollRange, type Zone } from "./zones";
 
 /** One creature a spawn point holds. */
@@ -36,6 +36,34 @@ export interface SpawnPoint {
   camp: CampDef | null;
   /** Every member is one group: pulling one pulls them all. */
   members: SpawnMember[];
+  /** A feature's occupants (CREATURES.md, *Feature occupants*): which feature - its kind, and its
+   *  index in the world's features (a cave mouth's in the world's caveMouths) - and which of its kind's
+   *  groups, by id and name. What quests find them by. */
+  feature?: FeatureOccupancy;
+}
+
+/** A feature its kind's occupants may hold: where, how big, and its spawn point's key. */
+interface OccupiedSite {
+  kind: string;
+  site: number;
+  siteName: string;
+  x: number;
+  z: number;
+  radius: number;
+  key: string;
+}
+
+/** Whose spawn point a feature's occupants are (SpawnPoint.feature). */
+export interface FeatureOccupancy {
+  /** The feature kind's id: "abandonedCamp", "cemetery", "caveMouth"... */
+  kind: string;
+  /** Its index in world.features - or, for a cave mouth, in world.caveMouths. */
+  site: number;
+  /** Its own name, if it has one. */
+  siteName: string;
+  /** The group rolled for it: `<feature kind>.<group id>`, and what it is called. */
+  group: string;
+  name: string;
 }
 
 /** Ground no creature stands on: roads and their verges, water, settlements, yards. A settlement's and
@@ -59,6 +87,17 @@ export interface SpawnTerrain {
 
 /** How far round a point its ground's grade is measured: a body's footprint and a little. */
 const GRADE_REACH = 2;
+/** A feature's occupant stands on ground this level (rise over run round it), at least this far from
+ *  the next - each its own spot, as in a lair; a cave mouth's stand this far out before its slip, in a
+ *  round this wide. */
+const OCCUPANT_GRADE = 0.3;
+const OCCUPANT_APART = 5;
+const MOUTH_OUT = 10;
+const MOUTH_ROUND = 12;
+/** How much a group's counts grow or shrink with its feature's yard against the radius they are for. */
+const YARD_SCALE: [number, number] = [0.6, 2];
+/** The rings a point looks for the sea or a lake on, metres apart, out to the farthest mix's reach. */
+const WATER_STEP = 8;
 
 export interface SpawnPointField {
   /** Every spawn point whose place is within `radius` of (x, z): worked out the first time it is
@@ -115,7 +154,19 @@ export function createSpawnPointField(
   /** Whether a creature may stand at (x, z): wild, dry, walkable ground, with room for its body -
    *  not inside a trunk, its roots or a wall, where a body put down would be stuck. */
   function open(x: number, z: number): boolean {
-    return ground(x, z) && roomAt(x, z);
+    if (ground(x, z) && roomAt(x, z)) return true;
+    // An occupied feature's own ground is its occupants' (they wander and come back there).
+    return occupiedAt(x, z) && occupantGround(x, z);
+  }
+
+  /** Whether (x, z) is within an occupied feature's reach: its yard and the round outside it. */
+  function occupiedAt(x: number, z: number): boolean {
+    for (const site of sitesOfFeatures()) {
+      if (Math.hypot(site.x - x, site.z - z) > site.radius + 16) continue;
+      const point = occupiedCache.get(site.key);
+      if (point) return true;
+    }
+    return false;
   }
 
   /** The nearest spot to open ground (x, z) with room for a body, rings out to NUDGE metres, or
@@ -144,6 +195,33 @@ export function createSpawnPointField(
       if (open(sx, sz)) return { x: sx, z: sz };
     }
     return { x, z };
+  }
+
+  /** Which water a point is beside, of those with a mix, nearest first: the river (its own gap), a
+   *  lake or the sea (looked for on rings round it). */
+  const waterside = config.waterside;
+  const lakeOrSeaReach = Math.max(waterside.lake?.within ?? 0, waterside.shore?.within ?? 0);
+  function besideWater(x: number, z: number, riverGap: number): WatersideMix | null {
+    let found: { mix: WatersideMix; d: number } | null = waterside.river && riverGap <= waterside.river.within ? { mix: waterside.river, d: riverGap } : null;
+    for (let r = WATER_STEP; r <= lakeOrSeaReach && (!found || r < found.d); r += WATER_STEP) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const s = world.sampleTerrain(x + Math.sin(a) * r, z + Math.cos(a) * r);
+        const mix = s.lakeFactor > 0.05 ? waterside.lake : !s.isLand || s.height < SEA_LEVEL ? waterside.shore : null;
+        if (mix && r <= mix.within) return mix;
+      }
+    }
+    return found?.mix ?? null;
+  }
+
+  /** A kind from a waterside mix, for a point in `biome`: an entry fitting the biome by weight, its
+   *  variant fitting the biome else its first. Null when none fits. */
+  function watersideKind(mix: WatersideMix, biome: string, random: () => number): CreatureKind | null {
+    const fits = mix.kinds.filter((k) => !k.habitat || k.habitat.has(biome));
+    if (fits.length === 0) return null;
+    const entry = fits[pickWeighted(fits, random)];
+    const kinds = entry.kinds.map((id) => rules.kinds.get(id)!);
+    return kinds.find((k) => k.habitat.has(biome)) ?? kinds[0];
   }
 
   function pickWeighted(list: { weight: number }[], random: () => number): number {
@@ -199,7 +277,14 @@ export function createSpawnPointField(
       return members.length > 0 ? { key, x, z, zone: zone.id, camp, members } : null;
     }
 
-    const kind = zone.roster[pickWeighted(zone.roster, random)].kind;
+    // Beside a river, a lake or the sea, a share of the points draw from that water's mix instead (its
+    // own stream of rolls, so the rest of the point's rolls stay as they were).
+    const sample = world.sampleTerrain(x, z);
+    const mix = besideWater(x, z, sample.riverGap);
+    const water = mulberry32(deriveSeed(world.seed, hashString(`${key}/water`)));
+    const fromWater = mix && water() < mix.share ? watersideKind(mix, zone.biome, water) : null;
+    const rolled = zone.roster[pickWeighted(zone.roster, random)].kind;
+    const kind = fromWater ?? rolled;
     const { single, pair, group } = config.groups;
     const shape = pickWeighted([{ weight: single }, { weight: pair }, { weight: group }], random);
     const count = shape === 0 ? 1 : shape === 1 ? 2 : rollRange(kind.group.size, random);
@@ -212,11 +297,114 @@ export function createSpawnPointField(
     return { key, x, z, zone: zone.id, camp: null, members };
   }
 
+  /** The places features' occupants stand round: each occupied feature kind's features - a compound's
+   *  yard, a quarry's floor, the ground before a cave mouth - found once. */
+  let featureSites: OccupiedSite[] | null = null;
+  function sitesOfFeatures(): OccupiedSite[] {
+    if (featureSites) return featureSites;
+    const occupied = rules.featureOccupants;
+    const list: OccupiedSite[] = [];
+    for (const layout of world.compoundLayouts) {
+      const feature = world.features[layout.featureId];
+      if (!feature || !occupied.has(feature.kind.id)) continue;
+      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: layout.yard.x, z: layout.yard.z, radius: layout.yard.radius, key: `${dimension}/f/${feature.id}` });
+    }
+    for (const feature of world.features) {
+      if (!feature.quarry || !occupied.has(feature.kind.id)) continue;
+      const q = feature.quarry;
+      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: q.x, z: q.z, radius: Math.min(q.halfLength, q.halfWidth), key: `${dimension}/f/${feature.id}` });
+    }
+    if (occupied.has("caveMouth")) {
+      world.caveMouths.forEach((m, i) => {
+        if (m.style && m.style !== "cave") return;
+        list.push({ kind: "caveMouth", site: i, siteName: "", x: m.x - m.ux * MOUTH_OUT, z: m.z - m.uz * MOUTH_OUT, radius: MOUTH_ROUND, key: `${dimension}/f/cave${i}` });
+      });
+    }
+    return (featureSites = list);
+  }
+
+  /** Whether an occupant may stand at (x, z): dry land off the water, near level, with room for a
+   *  body and a way off - the yard's own ground is theirs. */
+  function occupantGround(x: number, z: number, steepest = OCCUPANT_GRADE): boolean {
+    const s = world.sampleTerrain(x, z);
+    if (!s.isLand || s.height < SEA_LEVEL + SHORE_HEIGHT || s.lakeFactor > 0.05 || s.riverGap < 4) return false;
+    if ((terrain ? terrain.grade(x, z, GRADE_REACH) : slope(x, z, s.height)) > steepest) return false;
+    if (world.buildingAt(x, s.height + 1, z)) return false;
+    return roomAt(x, z) && (!terrain || terrain.reachable(x, z));
+  }
+
+  /** A feature's occupants, rolled from its site's key: whether it holds any, which group (of those
+   *  fitting its biome), and each member on its own level spot, apart. Null when it holds none. */
+  function occupy(site: OccupiedSite): SpawnPoint | null {
+    const occupants = rules.featureOccupants.get(site.kind);
+    if (!occupants) return null;
+    const random = mulberry32(deriveSeed(world.seed, hashString(site.key)));
+    if (random() >= occupants.chance) return null;
+    const zone = zones[world.sampleTerrain(site.x, site.z).primaryAreaId];
+    if (!zone) return null;
+    const groups = occupants.groups.filter((g) => !g.habitat || g.habitat.has(zone.biome));
+    if (groups.length === 0) return null;
+    const group: OccupantGroup = groups[pickWeighted(groups, random)];
+    const camp = group.camp;
+    const scale = Math.min(YARD_SCALE[1], Math.max(YARD_SCALE[0], site.radius / camp.radius));
+    const band = zone.levelsAt(site.x, site.z);
+    const taken: { x: number; z: number }[] = [];
+    /** A spot for one member: its feature's middle for one that stands there, else a free one by `at`. */
+    const spotFor = (centre: boolean): { x: number; z: number } | null => {
+      for (let tries = 0; tries < 60; tries++) {
+        let r: number;
+        if (centre) r = tries === 0 ? 0 : Math.min(site.radius, 1 + tries * 0.5);
+        else if (group.at === "yard") r = site.radius * 0.85 * Math.sqrt(random());
+        else if (group.at === "edge") r = site.radius * (0.7 + random() * 0.35);
+        else r = site.radius + 5 + random() * 11;
+        const a = random() * Math.PI * 2;
+        const px = site.x + Math.sin(a) * r, pz = site.z + Math.cos(a) * r;
+        if (taken.some((t) => Math.hypot(t.x - px, t.z - pz) < OCCUPANT_APART)) continue;
+        // Level ground first; past half the tries, any a creature may stand on (a hillside before a cave).
+        if (!occupantGround(px, pz, tries < 30 ? OCCUPANT_GRADE : config.maxSlope)) continue;
+        taken.push({ x: px, z: pz });
+        return { x: px, z: pz };
+      }
+      return null;
+    };
+    const members: SpawnMember[] = [];
+    for (const member of camp.members) {
+      const kinds = member.kinds.map((id) => rules.kinds.get(id)!);
+      const kind = kinds.find((k) => k.habitat.has(zone.biome)) ?? kinds[0];
+      if (!kind) continue;
+      const rolled = rollRange(member.count, random);
+      const n = member.centre ? rolled : Math.max(rolled > 0 ? 1 : 0, Math.round(rolled * scale));
+      for (let m = 0; m < n; m++) {
+        const home = spotFor(member.centre);
+        if (!home) continue;
+        const level = Math.max(1, rollRange(band, random) + kind.levelOffset + member.levelOffset);
+        members.push({ key: `${site.key}/${members.length}`, kind, level, name: member.name, homeX: home.x, homeZ: home.z, spread: Math.max(4, site.radius * 0.5), wander: camp.wander, respawn: camp.respawn });
+      }
+    }
+    if (members.length === 0) return null;
+    return {
+      key: site.key,
+      x: site.x,
+      z: site.z,
+      zone: zone.id,
+      camp,
+      members,
+      feature: { kind: site.kind, site: site.site, siteName: site.siteName, group: group.id, name: group.name },
+    };
+  }
+  const occupiedCache = new Map<string, SpawnPoint | null>();
+
   return {
     zones,
     open,
     near(x, z, radius) {
       const out: SpawnPoint[] = [];
+      for (const site of sitesOfFeatures()) {
+        if (Math.hypot(site.x - x, site.z - z) > radius) continue;
+        let point = occupiedCache.get(site.key);
+        if (point === undefined) occupiedCache.set(site.key, (point = occupy(site)));
+        if (point) out.push(point);
+      }
       // A point lies within 0.4 spacing of its lattice cell's middle.
       const reach = radius + spacing;
       for (let i = Math.floor((x - reach) / spacing); i <= Math.floor((x + reach) / spacing); i++) {

@@ -100,7 +100,7 @@ export function spawnMarks(points: readonly SpawnPoint[], region: SpawnRegion, i
       camp: p.camp?.id ?? "",
       dead: p.members.every((m) => isDead(m.key)),
       hostile: p.members.some((m) => m.kind.template.hostility === "hostile"),
-      title: `${p.key}${p.camp ? ` - camp ${p.camp.id}` : ""}: ${p.members.map((m) => `${m.name || m.kind.template.name} L${m.level}`).join(", ")}`,
+      title: `${p.key}${p.camp ? ` - camp ${p.camp.id}` : ""}${p.feature ? `, ${p.feature.name} at ${p.feature.siteName || p.feature.kind}` : ""}: ${p.members.map((m) => `${m.name || m.kind.template.name} L${m.level}`).join(", ")}`,
     });
   }
   return marks;

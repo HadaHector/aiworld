@@ -64,4 +64,14 @@
     people: ["quarryman"],
     text: "{name}",
   },
+  // What lives in the cut now it is worked out (CREATURES.md, *Feature occupants*): scorpions in hot dry
+  // country, beetles in warm, else spiders.
+  occupants: {
+    chance: 1,
+    groups: [
+      { id: "scorpions", name: "Scorpions in the quarry", weight: 3, habitat: ["desert", "sandSea", "desertRange", "saltFlat", "redBush", "savanna"], radius: 16, members: [{ kind: "scorpion", count: [2, 3] }], respawn: [360, 480] },
+      { id: "beetles", name: "Beetles in the quarry", weight: 2, habitat: ["rainforest", "palmGrove", "cloudForest", "maquis", "redBush", "meadow", "savanna"], radius: 16, members: [{ kind: "beetle", count: [2, 3] }], respawn: [360, 480] },
+      { id: "spiders", name: "Spiders in the quarry", weight: 1, radius: 16, members: [{ kind: "spider", count: [2, 3] }], respawn: [360, 480] },
+    ],
+  },
 }

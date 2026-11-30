@@ -93,4 +93,21 @@
     people: ["sexton", "hermit"],
     text: "the churchyard of {name}",
   },
+  // Its dead do not rest (CREATURES.md, *Feature occupants*): always, not only at night.
+  occupants: {
+    chance: 1,
+    groups: [
+      {
+        id: "dead",
+        name: "The restless dead",
+        radius: 36,
+        members: [
+          { kind: "undead.dead", count: [3, 5] },
+          { kind: "undead.knight", count: [1, 1], levelOffset: 1, name: "Restless Knight" },
+        ],
+        respawn: [480, 600],
+        wander: 3,
+      },
+    ],
+  },
 }

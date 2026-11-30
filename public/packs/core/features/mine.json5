@@ -36,4 +36,13 @@
   clearing: [22, 55],
   stumps: 0.5,
   road: { importance: 0.5, links: [1, 1], wants: ["settlement"], maxLength: 2500 },
+  // What came out of the dark into the yard by the adit (CREATURES.md, *Feature occupants*): spiders,
+  // or in warm country ants.
+  occupants: {
+    chance: 1,
+    groups: [
+      { id: "spiders", name: "The mine's spiders", weight: 2, radius: 12, members: [{ kind: "spider", count: [2, 3] }], respawn: [360, 480] },
+      { id: "ants", name: "The mine's ants", weight: 2, habitat: ["meadow", "savanna", "redBush", "desert", "sageHills", "maquis", "rainforest"], radius: 12, members: [{ kind: "ant", count: [3, 4] }], respawn: [360, 480] },
+    ],
+  },
 }

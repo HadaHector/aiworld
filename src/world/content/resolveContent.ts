@@ -1615,7 +1615,8 @@ function readBuildingPart(id: string, obj: RawObject, reader: Reader): BuildingP
 
 /** A features/ file - see FeatureKindDef. */
 function readFeatureKind(id: string, obj: RawObject, reader: Reader, buildings: Map<string, BuildingDef>, props: Map<string, PropDef>, groups: Map<string, PropGroupDef>): FeatureKindDef {
-  reader.onlyKeys(obj, "", ["name", "type", "quarry", "compound", "clearing", "stumps", "road", "ground", "names", "quest"]);
+  // (`occupants` - the creatures it holds - is read by the creature rules, sim/rules/creatureRules.ts.)
+  reader.onlyKeys(obj, "", ["name", "type", "quarry", "compound", "clearing", "stumps", "road", "ground", "names", "quest", "occupants"]);
   const quest = readQuestPlace(obj, reader);
   const type = reader.oneOf(obj, "type", "", FEATURE_TYPES);
   // A settlement is laid out by its own code, in its biome's settlement style: it takes nothing else.
@@ -1624,7 +1625,7 @@ function readFeatureKind(id: string, obj: RawObject, reader: Reader, buildings: 
     return { id, name: reader.string(obj, "name", ""), quest, type, quarry: null, compound: null, clearing: [0, 0], stumps: 0, road: readPlaceRoad(obj, reader, true), ground: null, names: null };
   }
   // Each type takes its own block and not another's.
-  reader.onlyKeys(obj, "", ["name", "type", type, "clearing", "stumps", "road", "ground", "names", "quest"]);
+  reader.onlyKeys(obj, "", ["name", "type", type, "clearing", "stumps", "road", "ground", "names", "quest", "occupants"]);
   const ground = obj.ground === undefined ? null : reader.object(obj.ground, "ground");
   if (ground) reader.onlyKeys(ground, "ground", ["material", "weight"]);
   return {

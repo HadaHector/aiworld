@@ -139,7 +139,9 @@ await section("zones and points", () => {
   const ground = points.map((p) => world.sampleTerrain(p.x, p.z));
   check("none in water or on roads", ground.every((g) => g.isLand && g.height > 0.5 && g.roadGap >= 8 && g.riverGap >= 10));
   check("none in settlements", points.every((p) => world.settlementLayouts.every((l) => Math.hypot(p.x - l.x, p.z - l.z) >= l.radius + 8)));
-  check("members are of the zone's roster or its camp", points.every((p) => (p.camp ? p.members.every((m) => m.kind.species === "bandit") : p.members.every((m) => zones[p.zone].roster.some((r) => r.kind === m.kind)))));
+  // (Or a feature's occupants, or a waterside mix's kind: CREATURES.md, *Feature occupants*, *By the water*.)
+  const watersideKinds = new Set(Object.values(rules.config.waterside).flatMap((m) => (m ? m.kinds.flatMap((k) => k.kinds) : [])));
+  check("members are of the zone's roster or its camp", points.every((p) => (p.feature ? true : p.camp ? p.members.every((m) => m.kind.species === "bandit") : p.members.every((m) => zones[p.zone].roster.some((r) => r.kind === m.kind) || watersideKinds.has(m.kind.id)))));
   check("levels in the zone's band (camps' captains above)", points.every((p) => p.members.every((m) => m.level >= zones[p.zone].levels[0] - 1 && m.level <= zones[p.zone].levels[1] + 3)));
   check("groups, pairs and singles all occur", [1, 2].every((n) => points.some((p) => !p.camp && p.members.length === n)) && points.some((p) => !p.camp && p.members.length > 2));
   check("a camp occurs", points.some((p) => p.camp));

@@ -21,5 +21,21 @@
   // Classic: about 20 m, a metre more per level the creature is above the player, 5-45 m.
   aggro: { clamp: [{ add: [20, { sub: ["caster.level", "target.level"] }] }, 5, 45] },
   evadeSkill: "evade",
-  levels: { start: [1, 4], step: 3, width: 3, cap: 60, cellSpread: [0, 1] },  // cellSpread: over a cell's level (balance curve cellLevel), where a dimension sets levels by cell
+  levels: { start: [1, 4], step: 3, width: 3, cap: 60, cellSpread: [0, 1] },  // cellSpread: over a cell's level (balance curve cellLevel), where a dimension sets levels by cell,
+  // By the water (CREATURES.md, *By the water*): within `within` m of a river, a lake or the sea, `share`
+  // of the spawn points draw from that water's kinds instead of the zone's roster - a species takes its
+  // variant fitting the biome, else its first (the water is its habitat); one with a `habitat` only there.
+  waterside: {
+    river: { within: 45, share: 0.5, kinds: [{ kind: "rat", weight: 2 }, { kind: "crocodile", weight: 1 }] },
+    lake: { within: 45, share: 0.5, kinds: [{ kind: "rat", weight: 2 }, { kind: "crocodile", weight: 1 }] },
+    shore: {
+      within: 40,
+      share: 0.4,
+      kinds: [
+        { kind: "crocodile", weight: 2, habitat: ["cypressBayou", "reedMarsh", "rainforest", "palmGrove", "savanna"] },
+        { kind: "scorpion", weight: 2, habitat: ["desert", "sandSea", "desertRange", "saltFlat", "redBush", "savanna"] },
+        { kind: "rat", weight: 1 },
+      ],
+    },
+  },
 }

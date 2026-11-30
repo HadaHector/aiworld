@@ -214,6 +214,57 @@ world needs no list of them and a 50 km world costs nothing until someone walks 
 - **No props yet.** Tents and a campfire need world content placed from the same point (a compound
   feature); until then a camp is its members. The world's hash stays untouched.
 
+## Feature occupants
+
+The owner, 2026-11-30: features other than dungeons stood empty; the wild and abandoned ones now hold
+enemies, which quests ("clear the abandoned camp", "the mine's spiders") can send players to.
+
+- **Data**: a features/ file's `occupants` block - `chance` (the share of its features that hold
+  some) and `groups`, each rolled by `weight` among those whose `habitat` (biomes; none: any) fits the
+  feature's biome. A group is a camps/ file (`camp: "banditCamp"`) or its own `members` (as a camp's:
+  kind or species, `count`, `levelOffset`, `name`, `at: "centre"`) with `radius`, `respawn` and
+  `wander`; `at` says where it stands: `yard` (a compound's yard, a quarry's floor, the ground before a
+  cave mouth), `edge` (along the yard's edge) or `around` (a ring 5-16 m outside it). The world's
+  content reader passes the block by; the creature rules read it (`featureOccupants`).
+- **Sized to the yard**: a group's `radius` is the yard its counts are for; a feature's counts are
+  scaled by its own yard's radius against that, 0.6 to 2 times.
+- **Each on its own spot**: one spawn point per feature (one group, pulled in parts as a camp is: a
+  pull carries `social` metres), each member on its own spot at least 5 m from the next, on dry land
+  with room for a body and a way off, on level ground (grade 0.3) where it finds some in 30 tries,
+  else on any a creature stands on (`maxSlope`: the hillside before a cave mouth).
+- **Levels**: the feature's cell's band (or its zone's), plus the kind's and the member's offsets.
+- **What quests find them by**: the point's key `<dimension>/f/<feature index>` (a cave mouth's
+  `<dimension>/f/cave<mouth index>`), and `SpawnPoint.feature`: `kind` (the feature kind's id), `site`
+  (its index in `world.features`, a cave mouth's in `world.caveMouths`), `siteName`, `group`
+  (`<feature kind>.<group id>`, e.g. `abandonedCamp.bandits`) and `name` ("Bandits"). Each member's
+  key is `<point key>/<n>`, as any point's.
+- **Lived-in features hold none** - they are quest hubs: settlement, coaching inn, hunting lodge,
+  logging camp, and the druid grove (a druid's place, not a wild one). Lattice points keep out of
+  every yard and 5 m round it, occupied or not; an occupied feature's ground is its occupants' to
+  wander and come back to.
+- **As set** (the owner tunes them): abandoned camp - bandits (the bandit camp, weight 2) or wolves
+  (3-4, weight 1); churchyard - the restless dead (3-5 dead and a Restless Knight a level up), always,
+  not only at night; mine - spiders (2-3) in its yard by the adit, or in warm country ants (3-4) as
+  often; quarry - scorpions in hot dry country (weight 3), beetles in warm (2), spiders anywhere (1),
+  2-3 of them on its floor; cave mouth - a bear's den (1 bear, where bears live), wolves (2-3) or
+  spiders (2-3), before the mouth; sheep fold - wolves (2-3) prowling round it, at 7 in 10 folds.
+- **Counts as built** (probe `occupants.mjs`): the owner's vale (seed 3221015329) - 2 abandoned camps
+  (10 creatures), 3 cave mouths (8), 2 mines (5); the default world - 4 abandoned camps (20), 10
+  churchyards (57), 3 mines (7), 18 quarries (43), 3 of 4 cave mouths (5). The Creatures layer of the
+  debug map (Shift+M) draws each as a camp: a square, its title the group and the feature.
+
+## By the water
+
+The owner, 2026-11-30: near rivers and the sea shore other things live. `waterside` in
+rules/creatures.json5: for a river (its `riverGap`), a lake and the sea (looked for on rings round
+the point, 8 m apart), a mix - within `within` metres, `share` of the spawn points draw their kind
+from it instead of the zone's roster (on a roll of their own, so the rest of the point's rolls stay).
+A mix's entry is a species or kind by `weight`, its variant fitting the biome else its first (the
+water is its habitat), only in its `habitat`'s biomes if it names some. As set: rivers and lakes
+(45 m, half the points) - rats 2, crocodiles 1; the sea shore (40 m, 0.4 of them) - crocodiles on warm
+wet coasts and scorpions on warm dry ones (2 each), rats anywhere (1). On the owner's vale: by the
+rivers 7 of 19 points are rats or a crocodile, by the sea 34 of 95 rats, away from water none.
+
 ## Spawning near players
 
 The server keeps, per dimension, a **spawner**:
