@@ -238,6 +238,11 @@ enemies, which quests ("clear the abandoned camp", "the mine's spiders") can sen
   (its index in `world.features`, a cave mouth's in `world.caveMouths`), `siteName`, `group`
   (`<feature kind>.<group id>`, e.g. `abandonedCamp.bandits`) and `name` ("Bandits"). Each member's
   key is `<point key>/<n>`, as any point's.
+- **Someone in trouble** (the owner, 2026-11-30: every hostile feature has a "save someone" quest - a
+  captive, a wounded survivor, someone hiding): `SpawnPoint.feature.anchor` is where that person is
+  put (by the quests, not here) - a level, dry spot with room, the nearest to the feature's middle
+  (`anchor: "centre"`, the default, in the occupants block) or along its yard's edge (`"edge"`), found
+  before the occupants, who keep 5 m off it. Null where no such spot was found.
 - **Lived-in features hold none** - they are quest hubs: settlement, coaching inn, hunting lodge,
   logging camp, and the druid grove (a druid's place, not a wild one). Lattice points keep out of
   every yard and 5 m round it, occupied or not; an occupied feature's ground is its occupants' to

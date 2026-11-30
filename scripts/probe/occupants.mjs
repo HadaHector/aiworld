@@ -59,6 +59,11 @@ for (const [config, seed] of [["vale", 3221015329], [undefined, WORLD_SEED]]) {
   for (const kind of ["abandonedCamp", "cemetery", "mine"]) if (byKind.get(kind)?.sites) check(`${name}: every ${kind} held`, byKind.get(kind).held === byKind.get(kind).sites, `${byKind.get(kind).held} of ${byKind.get(kind).sites}`);
   check(`${name}: occupants' points name their feature, group and key`, points.every((p) => p.feature.group.startsWith(`${p.feature.kind}.`) && p.key.startsWith(`${def.id}/f/`) && p.camp));
   check(`${name}: keys unique`, new Set(points.map((p) => p.key)).size === points.length);
+  const anchored = points.filter((p) => p.feature.anchor);
+  log(`${name}: ${anchored.length} of ${points.length} held features have a spot for someone in trouble`);
+  check(`${name}: most held features have a spot for someone in trouble`, anchored.length >= points.length * 0.9, `${anchored.length} of ${points.length}`);
+  check(`${name}: their occupants 5 m off it`, anchored.every((p) => p.members.every((m) => Math.hypot(m.homeX - p.feature.anchor.x, m.homeZ - p.feature.anchor.z) >= 4.99)));
+  check(`${name}: the spot by the feature`, anchored.every((p) => Math.hypot(p.feature.anchor.x - p.x, p.feature.anchor.z - p.z) <= 40));
   check(`${name}: each member on its own spot, 5 m from the next`, points.every((p) => p.members.every((a, i) => p.members.every((b, j) => i === j || Math.hypot(a.homeX - b.homeX, a.homeZ - b.homeZ) >= 4.99))));
   const grades = points.flatMap((p) => p.members.map((m) => dim.trunks.grade(m.homeX, m.homeZ, 2)));
   check(`${name}: each on ground a creature stands on (grade ${rules.config.maxSlope})`, grades.every((g) => g <= rules.config.maxSlope + 1e-6));

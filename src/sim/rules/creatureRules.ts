@@ -109,6 +109,9 @@ export interface FeatureOccupants {
   feature: string;
   chance: number;
   groups: OccupantGroup[];
+  /** Where a person in trouble among them is (a captive, a wounded survivor - the quests' to place):
+   *  by the feature's middle, or at its yard's edge. */
+  anchor: "centre" | "edge";
 }
 
 /** A waterside mix (`waterside` in rules/creatures.json5): within `within` metres of a river, a lake
@@ -339,7 +342,7 @@ export function resolveCreatureRules(packs: PackSource[], game: GameRules, seed:
   for (const entry of [...featureFiles.values()].sort(byId)) {
     const reader = new Reader(issues, entry.file);
     const raw = reader.object(reader.object(entry.data, "").occupants, "occupants");
-    reader.onlyKeys(raw, "occupants", ["chance", "groups"]);
+    reader.onlyKeys(raw, "occupants", ["chance", "groups", "anchor"]);
     const groups = reader.array(raw, "groups", "occupants").map((value, i): OccupantGroup => {
       const path = `occupants.groups[${i}]`;
       const g = reader.object(value, path);
@@ -372,7 +375,7 @@ export function resolveCreatureRules(packs: PackSource[], game: GameRules, seed:
         at: g.at === undefined ? "yard" : reader.oneOf(g, "at", path, OCCUPANT_PLACES),
       };
     });
-    featureOccupants.set(entry.id, { feature: entry.id, chance: reader.optionalNumber(raw, "chance", "occupants", 1, { min: 0, max: 1 }), groups: groups.filter((g) => g.camp.members.length > 0) });
+    featureOccupants.set(entry.id, { feature: entry.id, chance: reader.optionalNumber(raw, "chance", "occupants", 1, { min: 0, max: 1 }), groups: groups.filter((g) => g.camp.members.length > 0), anchor: raw.anchor === undefined ? "centre" : reader.oneOf(raw, "anchor", "occupants", ["centre", "edge"] as const) });
   }
 
   // --- waterside mixes: their kinds named now the kinds are known ---

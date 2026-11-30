@@ -64,6 +64,10 @@ export interface FeatureOccupancy {
   /** The group rolled for it: `<feature kind>.<group id>`, and what it is called. */
   group: string;
   name: string;
+  /** Where a person in trouble among them stands (a captive tied up, a wounded survivor - placed by
+   *  the quests): a level spot with room by the feature's middle (or its yard's edge, as its kind
+   *  says), its occupants kept 5 m off it. Null where none was found. */
+  anchor: { x: number; z: number } | null;
 }
 
 /** Ground no creature stands on: roads and their verges, water, settlements, yards. A settlement's and
@@ -349,6 +353,16 @@ export function createSpawnPointField(
     const scale = Math.min(YARD_SCALE[1], Math.max(YARD_SCALE[0], site.radius / camp.radius));
     const band = zone.levelsAt(site.x, site.z);
     const taken: { x: number; z: number }[] = [];
+    // First the spot for someone in trouble, so the occupants keep off it: nearest the middle (or
+    // along the yard's edge) that is level, dry and has room.
+    let anchor: { x: number; z: number } | null = null;
+    for (let tries = 0; tries < 40 && !anchor; tries++) {
+      const r = occupants.anchor === "edge" ? site.radius * (0.7 + random() * 0.2) : tries === 0 ? 0 : Math.min(site.radius * 0.6, 1 + tries * 0.4);
+      const a = random() * Math.PI * 2;
+      const px = site.x + Math.sin(a) * r, pz = site.z + Math.cos(a) * r;
+      if (occupantGround(px, pz, tries < 25 ? OCCUPANT_GRADE : config.maxSlope)) anchor = { x: px, z: pz };
+    }
+    if (anchor) taken.push(anchor);
     /** A spot for one member: its feature's middle for one that stands there, else a free one by `at`. */
     const spotFor = (centre: boolean): { x: number; z: number } | null => {
       for (let tries = 0; tries < 60; tries++) {
@@ -389,7 +403,7 @@ export function createSpawnPointField(
       zone: zone.id,
       camp,
       members,
-      feature: { kind: site.kind, site: site.site, siteName: site.siteName, group: group.id, name: group.name },
+      feature: { kind: site.kind, site: site.site, siteName: site.siteName, group: group.id, name: group.name, anchor },
     };
   }
   const occupiedCache = new Map<string, SpawnPoint | null>();
