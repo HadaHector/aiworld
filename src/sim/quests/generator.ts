@@ -44,8 +44,22 @@ export interface ContextPlace {
   props?: { id: string; x: number; z: number; reach: number }[];
   /** False for a place outside the settlement's zone: a quest goes there now and then (`zones.outside`). */
   inZone?: boolean;
-  /** Its feature kind's id: which givers it has (the rules' `featureGivers`). */
+  /** Its feature kind's id: which givers it has (the rules' `featureGivers`, `troubleGivers`). */
   kind?: string;
+  /** Who holds it, if creatures do (CREATURES.md, *Feature occupants*): its giver is then someone in trouble among them. */
+  held?: HeldPlace;
+}
+
+/** A feature held by creatures (CREATURES.md, *Feature occupants*): what they are, their level, their spot, and
+ *  where a person in trouble among them stands (null: nowhere fit). */
+export interface HeldPlace {
+  creature: ContextCreature;
+  level: number;
+  x: number;
+  z: number;
+  anchor: { x: number; z: number } | null;
+  /** The group's name: "Bandits", "The Restless Dead". */
+  name: string;
 }
 
 /** A person who works at a prop stands this far off its edge, on its side toward the place's middle. */
@@ -361,6 +375,8 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
 
   /** One plot drawn into quests, or null when the settlement cannot fill it. */
   function draw(plot: QuestPlotDef, after: string | null, hub: { npc: CastNpc; place: ContextPlace } | null = null): QuestDef[] | null {
+    // A person in trouble's stories are about who holds their place: those creatures, there.
+    const held = hub?.place.held;
     // Where its quests start from: a feature's giver's place, or the settlement.
     const from: { x: number; z: number } = hub ? hub.place : site;
     const local = mulberry32(deriveSeed(rng() * 4294967296, hashString(plot.id)));
@@ -369,18 +385,18 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     const givers = hub ? [hub.npc] : out.filter((n) => n.role !== null && plot.giver.includes(n.role) && (plot.intro || (lines.get(n.index) ?? 0) < q.levelSpread.giverLines));
     if (givers.length === 0) return null;
     const giver = pick(local, givers);
-    const creature = plot.creatures ? input.creatures.filter(creatureFits(plot.creatures)) : [];
-    if (plot.creatures && creature.length === 0) return null;
+    const creature = held ? [held.creature].filter(creatureFits(plot.creatures)) : plot.creatures ? input.creatures.filter(creatureFits(plot.creatures)) : [];
+    if ((plot.creatures || held) && creature.length === 0) return null;
     const beast = creature.length > 0 ? pickBy(local, creature, kindScore) : null;
-    const placeList = plot.place ? places.filter(placeFits(plot.place)) : [];
+    const placeList = held ? [hub!.place] : plot.place ? places.filter(placeFits(plot.place)) : [];
     if (plot.place && placeList.length === 0) return null;
     // The level it aims at (QUESTS.md, *Levels*): the intro the start's own; else the zone's least served.
     const aim = plot.intro ? homeLevel : aimLevel(local);
     const place = placeList.length > 0 ? pickBy(local, placeList, placeScoreFor(plot, aim, from)) : null;
     // A gathering goes among the place's guards, if it has any, and is at their level.
-    const guard = place && gathers(plot) ? guardOf(place, aim) : null;
+    const guard = held ? { x: held.x, z: held.z, level: held.level, kinds: [held.creature.id], hostile: true } : place && gathers(plot) ? guardOf(place, aim) : null;
     // A hunt's ground: a spawn point of the kind near the level aimed at (and near), whose level the hunt is.
-    const grounds = beast ? pointsNear().filter((p) => p.kinds.includes(beast.id)) : [];
+    const grounds = held ? [{ x: held.x, z: held.z, level: held.level, kinds: [held.creature.id], hostile: true }] : beast ? pointsNear().filter((p) => p.kinds.includes(beast.id)) : [];
     const ground = grounds.length === 0 ? null : grounds.reduce((a, b) => {
       const score = (x: QuestGuard): number => levelFit(x.level, aim) / (1 + (Math.hypot(x.x - from.x, x.z - from.z) / wt.distance) ** 2);
       return score(b) > score(a) ? b : a;
@@ -880,19 +896,31 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
     else usedPlots.add(`segment:${option.opener!.id}`);
     return option.plot ? realise(option.plot) : chainFrom(option.opener!, { rng, min: 1, max: q.chain.max, more: q.chain.more, themes: null });
   }
+  /** A story of someone in trouble (theme `trouble`, kept out of free drawing): its opener by weight, grown in its
+   *  theme. These may come again at each held feature: each is about its own place and its own creatures. */
+  function nextTrouble(): QuestPlotDef | null | undefined {
+    const openers = segments.filter((s) => s.roles.includes("opener") && s.weight > 0 && s.theme.includes("trouble"));
+    if (openers.length === 0) return undefined;
+    let roll = rng() * openers.reduce((sum, s) => sum + s.weight, 0);
+    const opener = openers.find((s) => (roll -= s.weight) < 0) ?? openers[0];
+    return chainFrom(opener, { rng, min: 1, max: q.chain.max, more: q.chain.more, themes: ["trouble"] });
+  }
   // The givers at the lived-in features it looks after (QUESTS.md, *Givers at features*): each a person
   // of the kind's roles, standing at its work there, with a few stories that start from the place.
   let hubQuests = 0;
   for (const place of input.hubs ?? []) {
-    const def = place.kind ? q.featureGivers[place.kind] : undefined;
+    // Held by creatures: someone in trouble among them, at the place's anchor (QUESTS.md, *Someone in trouble*).
+    const trouble = !!place.held;
+    const def = place.kind ? (trouble ? q.troubleGivers : q.featureGivers)[place.kind] : undefined;
     const role = def?.roles.map(roleOf).find((r) => r !== undefined);
-    if (!def || !role) continue;
-    const at = workSpot(role, place) ?? { x: place.x + place.radius * 0.3, z: place.z };
+    if (!def || !role || (trouble && !place.held!.anchor)) continue;
+    const at = trouble ? place.held!.anchor! : (workSpot(role, place) ?? { x: place.x + place.radius * 0.3, z: place.z });
     const npc = addPerson(cast, input.castInput, role, at, hashString(`hub/${place.kind}/${Math.round(place.x)},${Math.round(place.z)}`));
     const wanted = between(rng, def.lines);
     hubDrawing = true;
-    for (let made = 0, tries = 0; made < wanted && tries < wanted * 6; tries++) {
-      const plot = nextPlot();
+    let made = 0;
+    for (let tries = 0; made < wanted && tries < wanted * 6; tries++) {
+      const plot = trouble ? nextTrouble() : nextPlot();
       if (plot === undefined) break;
       const drawn = plot ? draw(plot, null, { npc, place }) : null;
       if (!drawn) continue;
@@ -901,6 +929,11 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
       made++;
     }
     hubDrawing = false;
+    // Nobody stands there to give nothing: a giver with no story is taken back out of the cast.
+    if (made === 0 && cast.npcs.at(-1) === npc) {
+      cast.npcs.pop();
+      if (cast.households.at(-1)?.index === npc.household) cast.households.pop();
+    }
   }
   // Then the settlement's own, until its quota is met: its share of its zone's quests by level
   // (QUESTS.md, *Levels*) less what its features give, or its tier's quota if more.

@@ -52,6 +52,20 @@
     quarry: { roles: ["quarryman"], lines: [1, 2] },
     sheepfold: { roles: ["shepherd", "farmer"], lines: [1, 2] },
     druidGrove: { roles: ["hermit"], lines: [1, 1] },
+    // A worked mine (no creatures in it) has its overseer.
+    mine: { roles: ["quarryman"], lines: [1, 2] },
+  },
+  // A feature held by creatures (CREATURES.md, *Feature occupants*) has someone in trouble among them
+  // instead (QUESTS.md, *Someone in trouble*): standing at the feature's anchor, giving `lines` story
+  // lines of the `trouble` theme, about those very creatures. A quarry or a sheepfold that is held gets
+  // this giver, not its ordinary one; a worked mine its overseer, one taken over a trapped miner.
+  troubleGivers: {
+    abandonedCamp: { roles: ["traveller"], lines: [1, 1] },
+    cemetery: { roles: ["sexton"], lines: [1, 1] },
+    mine: { roles: ["quarryman"], lines: [1, 1] },
+    quarry: { roles: ["quarryman"], lines: [1, 1] },
+    caveMouth: { roles: ["forester", "traveller"], lines: [1, 1] },
+    sheepfold: { roles: ["shepherd", "farmer"], lines: [1, 1] },
   },
   xp: { base: 45, perLevel: 5, rate: 1.5, grey: 6, greyShare: 0.1 },
   money: { base: 4, perLevel: 2 },

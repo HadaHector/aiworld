@@ -171,6 +171,9 @@ export interface QuestRules {
   /** Givers at features, by feature kind (QUESTS.md, *Givers at features*): the roles one may be (the
    *  first the packs have), and how many story lines it gives. */
   featureGivers: Record<string, { roles: string[]; lines: [number, number] }>;
+  /** Givers at features held by creatures (QUESTS.md, *Someone in trouble*), by feature kind: someone in
+   *  trouble among them, at the feature's anchor - the roles one may be, and how many story lines. */
+  troubleGivers: Record<string, { roles: string[]; lines: [number, number] }>;
   /** A chain's last quest also pays this share of what the rest of it paid. */
   finale: number;
   /** Standing with the giver's faction a quest gives. */
@@ -236,7 +239,7 @@ type Entry = { id: string; file: string; data: unknown };
 export function readQuestRules(entry: { file: string; data: unknown } | undefined, partEntries: readonly Entry[], segmentEntries: readonly Entry[], plotEntries: readonly Entry[], voiceEntries: readonly Entry[], issues: ContentIssue[]): QuestRules {
   const reader = new Reader(issues, entry?.file ?? "rules/quests.json5");
   const obj = entry ? reader.object(entry.data, "") : {};
-  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "levelSpread", "featureGivers", "named", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
+  reader.onlyKeys(obj, "", ["maxActive", "xp", "money", "standing", "objects", "talkRange", "colours", "rewardTemplates", "rewardChoices", "rewardRoles", "dropChance", "itemLooks", "rewardRarity", "rewardLevel", "rewardConsumables", "effort", "size", "mix", "rewardItem", "guards", "levelSpread", "featureGivers", "troubleGivers", "named", "finale", "quota", "reach", "plurals", "fields", "whens", "chain", "weighting"]);
   const parts = new Map(readQuestParts(partEntries, issues).map((p) => [p.id, p]));
   const segments = new Map(readQuestSegments(segmentEntries, parts, issues).map((s) => [s.id, s]));
   const voices = new Map<string, Line[]>();
@@ -302,16 +305,20 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
   const guards = obj.guards === undefined ? {} : reader.object(obj.guards, "guards");
   const spread = obj.levelSpread === undefined ? {} : reader.object(obj.levelSpread, "levelSpread");
   const namedRaw = obj.named === undefined ? {} : reader.object(obj.named, "named");
-  const featureGivers: Record<string, { roles: string[]; lines: [number, number] }> = {};
-  if (obj.featureGivers !== undefined) {
-    const raw = reader.object(obj.featureGivers, "featureGivers");
+  const readGivers = (key: string): Record<string, { roles: string[]; lines: [number, number] }> => {
+    const out: Record<string, { roles: string[]; lines: [number, number] }> = {};
+    if (obj[key] === undefined) return out;
+    const raw = reader.object(obj[key], key);
     for (const kind of Object.keys(raw)) {
-      const at = `featureGivers.${kind}`;
+      const at = `${key}.${kind}`;
       const g = reader.object(raw[kind], at);
       reader.onlyKeys(g, at, ["roles", "lines"]);
-      featureGivers[kind] = { roles: reader.stringList(g, "roles", at), lines: g.lines === undefined ? [1, 2] : reader.range(g, "lines", at, { allowEqual: true }) };
+      out[kind] = { roles: reader.stringList(g, "roles", at), lines: g.lines === undefined ? [1, 2] : reader.range(g, "lines", at, { allowEqual: true }) };
     }
-  }
+    return out;
+  };
+  const featureGivers = readGivers("featureGivers");
+  const troubleGivers = readGivers("troubleGivers");
   const rarity = obj.rewardRarity === undefined ? {} : reader.object(obj.rewardRarity, "rewardRarity");
   const looksRaw = obj.itemLooks === undefined ? {} : reader.object(obj.itemLooks, "itemLooks");
   const itemLooks: Record<string, { icons: string[]; tints: string[] }> = {};
@@ -374,6 +381,7 @@ export function readQuestRules(entry: { file: string; data: unknown } | undefine
       unguarded: reader.optionalNumber(guards, "unguarded", "guards", 1, { min: 0 }),
     },
     featureGivers,
+    troubleGivers,
     named: {
       levels: reader.optionalNumber(namedRaw, "levels", "named", 2, { min: 0 }),
       respawn: reader.optionalNumber(namedRaw, "respawn", "named", 60, { min: 0 }),

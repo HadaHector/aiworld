@@ -1,0 +1,32 @@
+// Someone in trouble, freed: take word to their people in the settlement that they are alive.
+{
+  weight: 1.5,
+  free: false,
+  roles: ["closer"],
+  theme: ["trouble"],
+  requires: ["trouble:freed"],
+  people: { kin: { roles: ["villager", "farmer", "innkeeper", "smith", "shopkeeper", "servingHand"], make: [] } },
+  quest: {
+    ender: "kin",
+    parts: [
+      { part: "receiveLetter", npc: "giver" },
+      {
+        part: "deliverLetter",
+        npc: "kin",
+        itemName: ["Word for {npcGiven}", "A Note for {npcGiven}", "{giverGiven}'s Message"],
+        itemText: [
+          "I'm alive. I was at {place} when they came. A stranger got me out. Keep the fire lit - {giverGiven}",
+          "Don't grieve yet. I'm hurt but alive, out by {place}. I'll be home when I can walk. - {giverGiven}",
+        ],
+      },
+    ],
+    title: ["Word to {settlement}", "Tell Them I'm Alive", "A Note Home"],
+    offer: [
+      ["They'll think I'm dead in {settlement}. {kinGiven} will.", "{kinGiven} in {settlement} must be beside themselves."],
+      ["Take this to {kinGiven}. I'll follow when I can walk.", "Carry this home for me, would you? To {kinGiven}."],
+    ],
+    progress: ["Did you find {kinGiven}?", "$progress"],
+    done: ["Alive? {giverGiven} is alive? Oh - oh, thank you. Here, take this, take all of it.", "We'd already lit the candles. Thank you, stranger, thank you."],
+    choice: true,
+  },
+}

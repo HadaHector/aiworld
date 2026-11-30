@@ -11,7 +11,11 @@
     parts: [{ part: "receiveCure", npc: "giver", itemName: ["Bearberry Honey Cake", "A Cake of Bear Grapes", "Sourberry Cake"] }, "feedNamed"],
     title: ["Bear Grapes", "Sourberry Hill", "The Old Neighbour"],
     offer: [
-      ["For as long as anyone remembers, the tanners and one old bear have shared the hill. We took the leaves; it ate the dry little berries nobody else wanted."],
+      [
+        "For as long as anyone remembers, the tanners and one old bear have shared the hill. We took the leaves; it ate the dry little berries nobody else wanted.",
+        "There's a hill above {settlement} where the bearberry grows. The tanners [took|picked] the leaves and the old bear ate the berries, and nobody minded.",
+        "Ask anyone in {settlement}: the old bear and the tanners got on [fine|well enough] for longer than I've been alive.",
+      ],
       ["Then the new master had the hill stripped to the roots. Now old Sourberry comes down every morning and lies across the door of the tan yard."],
       ["The master is offering silver for its pelt. I grew up on that hill. I'd rather it went home fed.", "Half of {settlement} wants it skinned. I grew up on that hill. I'd rather it went home fed."],
       ["[{neighbour} has already sharpened a spear.|]", ""],

@@ -33,7 +33,7 @@ import { clampStanding, factionDef, standingWith, tierOf } from "./factions";
 import { buy, buyPrice, sell } from "./items/shop";
 import { createNpcSystem, type NpcSystem } from "./npcs/system";
 import { createQuestSystem, type QuestSystem } from "./quests/system";
-import { createWorldQuestState, generateQuests, questOrder } from "./quests/generator";
+import { type HeldPlace, createWorldQuestState, generateQuests, questOrder } from "./quests/generator";
 import type { Cast, CastContext } from "./npcs/cast";
 import type { QuestDef } from "./quests/quest";
 import type { SettlementSite } from "../world/settlements/settlementSites";
@@ -626,23 +626,41 @@ export function createServer(options: ServerOptions): Server {
     const world = createWorldQuestState([...definitions.keys()].sort().indexOf(dimension));
     // Which settlement looks after each feature with givers: the nearest of its zone, else the nearest.
     const keeperOf = new Map<string, number>();
-    for (const f of data.features) {
-      if (!f.kind.quest || f.settlement || !rules.quests.featureGivers[f.kind.id]) continue;
-      const ofZone = settlements.filter((s) => s.site.areaId === f.areaId);
+    const givesAt = (kind: string): boolean => !!rules.quests.featureGivers[kind] || !!rules.quests.troubleGivers[kind];
+    const keep = (x: number, z: number, areaId: number): void => {
+      const ofZone = settlements.filter((s) => s.site.areaId === areaId);
       const from = ofZone.length > 0 ? ofZone : settlements;
-      if (from.length === 0) continue;
-      const nearest = from.reduce((a, b) => (Math.hypot(b.site.x - f.x, b.site.z - f.z) < Math.hypot(a.site.x - f.x, a.site.z - f.z) ? b : a));
-      keeperOf.set(`${Math.round(f.x)},${Math.round(f.z)}`, nearest.site.id);
-    }
+      if (from.length === 0) return;
+      const nearest = from.reduce((a, b) => (Math.hypot(b.site.x - x, b.site.z - z) < Math.hypot(a.site.x - x, a.site.z - z) ? b : a));
+      keeperOf.set(`${Math.round(x)},${Math.round(z)}`, nearest.site.id);
+    };
+    for (const f of data.features) if (f.kind.quest && !f.settlement && givesAt(f.kind.id)) keep(f.x, f.z, f.areaId);
+    for (const m of data.caveMouths) if (m.style !== "mine" && givesAt("caveMouth")) keep(m.x, m.z, data.sampleTerrain(m.x, m.z).primaryAreaId);
+    // Who holds a feature, if anyone (CREATURES.md, *Feature occupants*): its spawn point's group, kind,
+    // level and where its person in trouble stands - what a trouble giver's quests are about.
+    const heldAt = (kind: string, siteIndex: number, x: number, z: number): HeldPlace | undefined => {
+      const point = (creatureSystem?.debug.points(dimension, x, z, 80) ?? []).find((p) => p.feature && p.feature.kind === kind && p.feature.site === siteIndex);
+      if (!point?.feature || point.members.length === 0) return undefined;
+      const k = point.members[0].kind;
+      return {
+        creature: { id: k.id, name: k.template.name, levelOffset: k.levelOffset, hostility: k.template.hostility, family: k.family, tags: k.tags },
+        level: Math.max(...point.members.map((m) => m.level)),
+        x: point.x,
+        z: point.z,
+        anchor: point.feature.anchor,
+        name: point.feature.name,
+      };
+    };
     for (const id of questOrder(context.seed, dimension, settlements.map((s) => s.site.id))) {
       const { site, layout, cast } = byId.get(id)!;
       const zone = zones[site.areaId];
       // Its zone's places wherever they are, and those of other zones within reach (QUESTS.md, *Levels*).
       const places = data.features
-        .filter((f) => f.kind.quest && !f.settlement && (f.areaId === site.areaId || Math.hypot(f.x - site.x, f.z - site.z) <= reach))
+        .filter((f) => f.kind.quest && !f.settlement && (f.areaId === site.areaId || Math.hypot(f.x - site.x, f.z - site.z) <= reach || keeperOf.get(`${Math.round(f.x)},${Math.round(f.z)}`) === site.id))
         .map((f) => ({
           inZone: f.areaId === site.areaId,
           kind: f.kind.id,
+          held: heldAt(f.kind.id, f.id, f.x, f.z),
           name: f.name ?? f.kind.name,
           x: f.x,
           z: f.z,
@@ -653,12 +671,12 @@ export function createServer(options: ServerOptions): Server {
       // The cave mouths too (not a mine's adit, which is its mine's): sited apart from the features.
       const caveKind = data.content.featureKinds.find((k) => k.id === "caveMouth");
       if (caveKind?.quest) {
-        for (const m of data.caveMouths) {
-          if (m.style === "mine") continue;
+        data.caveMouths.forEach((m, i) => {
+          if (m.style === "mine") return;
           const area = data.sampleTerrain(m.x, m.z).primaryAreaId;
-          if (area !== site.areaId && Math.hypot(m.x - site.x, m.z - site.z) > reach) continue;
-          places.push({ inZone: area === site.areaId, kind: caveKind.id, name: caveKind.name, x: m.x, z: m.z, radius: 12, quest: caveKind.quest, props: [] });
-        }
+          if (area !== site.areaId && Math.hypot(m.x - site.x, m.z - site.z) > reach && keeperOf.get(`${Math.round(m.x)},${Math.round(m.z)}`) !== site.id) return;
+          places.push({ inZone: area === site.areaId, kind: caveKind.id, held: heldAt("caveMouth", i, m.x, m.z), name: caveKind.name, x: m.x, z: m.z, radius: 12, quest: caveKind.quest!, props: [] });
+        });
       }
       // Down the road: the settlements nearest first, the next ring's before the same ring's.
       const ring = zone?.ring ?? 0;
@@ -682,7 +700,9 @@ export function createServer(options: ServerOptions): Server {
           levelAt: zone ? (x, z) => zone.levelsAt(x, z) : undefined,
           zoneSettlements: settlements.filter((o) => o.site.areaId === site.areaId).length,
           // The lived-in features it looks after: those with givers whose nearest settlement of their zone it is.
-          hubs: places.filter((p) => rules.quests.featureGivers[p.kind] && keeperOf.get(`${Math.round(p.x)},${Math.round(p.z)}`) === site.id),
+          // An unheld lived-in or worked one has its ordinary giver; one held by creatures, a person in
+          // trouble among them (QUESTS.md, *Someone in trouble*).
+          hubs: places.filter((p) => keeperOf.get(`${Math.round(p.x)},${Math.round(p.z)}`) === site.id && (p.held ? !!rules.quests.troubleGivers[p.kind] && !!p.held.anchor : !!rules.quests.featureGivers[p.kind])),
           creatures: (zone?.roster ?? []).map((r) => ({ id: r.kind.id, name: r.kind.template.name, levelOffset: r.kind.levelOffset, hostility: r.kind.template.hostility, family: r.kind.family, tags: r.kind.tags })),
           places,
           others,

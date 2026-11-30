@@ -643,9 +643,28 @@ settlement of the feature's zone looks after it: its giver is made with that set
 lines), and its stories start from its place - places, hunting grounds and errands are weighed by
 distance from the feature, and an errand's level is the feature's. A story is used once among a
 settlement and its features, and what the features give counts toward the settlement's share of its
-zone's quests. **Abandoned and hostile features** (the abandoned camp, the cemetery, a mine taken
-over) get "someone in trouble" givers - a captive, a wounded survivor, someone hiding - once the
-dungeons lane has named each feature's occupants; not yet.
+zone's quests. **Abandoned and hostile features** get "someone in trouble" givers instead (below).
+
+### Someone in trouble
+
+Every feature held by creatures (CREATURES.md, *Feature occupants*: an abandoned camp's bandits or
+wolves, a churchyard's restless dead, a mine's spiders or ants, a quarry's scorpions, beetles or
+spiders, a cave mouth's bear, wolves or spiders, the wolves round a sheepfold) has someone in trouble
+among them: a person of `troubleGivers`' roles for its kind (a traveller tied up at a camp, a sexton
+hiding at the churchyard, a miner or quarryman trapped, a forester at a cave, a shepherd at the fold),
+standing at the occupants' `anchor` (the spot they keep 5 m off; creatures aggro players only, so the
+person is safe there). Their stories are the `trouble` segments, kept out of free drawing (`free:
+false`) and drawn only for them, and may come again at each held feature, since each is about its own
+place: the occupants are the quest's creatures (whatever the zone's roster), their spawn point its
+hunting ground and its gatherings' guard, and the feature its place. `troubleTrapped` (clear them so I
+can get away, its lines by what holds the place: bandits, the dead, the dark of a mine, the fold),
+`troubleWounded` (bandages from the settlement's healer first), `troubleLostPack` (my pack, among
+them) and `troubleWordHome` (a readable note to their people in the settlement). **The held/lived-in
+call** (2026-11-30): a quarry or a sheepfold that is held gets the person in trouble, not its ordinary
+giver - a worker handing out errands while scorpions sit on his floor reads oddly - and one that is
+not held its ordinary giver; a mine likewise (worked: its overseer; taken over: a trapped miner); a
+cave mouth has a giver only when something lives there. A held feature whose occupants found no
+anchor has no giver.
 
 **Mines and cave mouths are quest places** too: a mine's `quest` block (ore chips, a dropped lamp, a
 snapped pick handle; `mine`, `underground`), and each cave mouth that is not a mine's adit, added by

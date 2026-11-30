@@ -1,0 +1,21 @@
+// Someone in trouble, hurt: someone in the settlement has bandages; fetch them before anything else.
+{
+  weight: 1,
+  free: false,
+  roles: ["opener"],
+  theme: ["trouble"],
+  giver: ["traveller", "sexton", "quarryman", "forester", "farmer"],
+  provides: ["trouble:tended"],
+  people: { healer: { roles: ["priest", "innkeeper", "shopkeeper", "villager"], make: [] } },
+  quest: {
+    parts: [{ part: "receiveParcel", npc: "healer" }, { part: "deliverParcel", npc: "giver", itemName: ["Bandages from {healerGiven}", "{healerGiven}'s Bandages", "Linen and Salve"] }],
+    title: ["Hurt at {place}", "Bandages", "Before I Bleed Out"],
+    offer: [
+      ["I'm hurt. The {creatures} caught me {when} and I can't walk far.", "My leg won't hold me. The {creatures} saw to that.", "I've been bleeding since they found me."],
+      ["{healerGiven} in {settlement} keeps linen and salve. Bring me some.", "Go to {settlement} - {healerGiven} will give you bandages if you say it's for me."],
+      ["Then we'll see about getting out of here.", ""],
+    ],
+    progress: ["The bandages?", "Hurry, if you can."],
+    done: ["That's better. Much better. Now - the {creatures}.", "I can stand, at least. Thank you."],
+  },
+}

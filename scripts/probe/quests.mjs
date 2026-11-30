@@ -681,6 +681,18 @@ await section("the generator", async () => {
           return points.some((p) => Math.max(...p.members.map((m) => m.level)) === q.level);
         });
         check(`${tag}: hunts are sent to a ground of their kind, at its level`, hunts.length === 0 || grounded.length / hunts.length >= 0.9, `${grounded.length}/${hunts.length}`);
+        // Someone in trouble (QUESTS.md): a held feature's giver stands at its anchor, and its quests are about its occupants.
+        const pts = (x, z) => w.server.debug.creatures.debug.points("mainland", x, z, 80);
+        const heldPoints = [
+          ...w.worldData.features.filter((f) => w.rules.quests.troubleGivers[f.kind.id]).map((f) => pts(f.x, f.z).find((p) => p.feature && p.feature.kind === f.kind.id && p.feature.site === f.id)),
+          ...w.worldData.caveMouths.map((m, i) => (m.style === "mine" || !w.rules.quests.troubleGivers.caveMouth ? undefined : pts(m.x, m.z).find((p) => p.feature && p.feature.kind === "caveMouth" && p.feature.site === i))),
+        ].filter((p) => p?.feature?.anchor);
+        const castPeople = [...w.casts.values()].flatMap((c) => c?.npcs ?? []).filter((n) => n.spot);
+        const atAnchor = heldPoints.map((p) => ({ p, n: castPeople.find((n) => Math.hypot(n.spot.x - p.feature.anchor.x, n.spot.z - p.feature.anchor.z) < 0.5) })).filter((x) => x.n);
+        const aboutThem = atAnchor.filter(({ p, n }) => w.quests.some((q) => q.giver === n.id && q.objectives.some((o) => (o.kind === "kill" ? o.creatures : o.kind === "use" ? o.on : o.kind === "drop" || o.kind === "loot" ? o.from : null)?.kinds.some((k) => p.members.some((m) => m.kind.id === k)))));
+        log(`${tag}: ${heldPoints.length} held features (${heldPoints.map((p) => p.feature.group).join(", ")}), ${atAnchor.length} with someone in trouble at the anchor, ${aboutThem.length} of them with a quest about the occupants`);
+        check(`${tag}: a held feature has someone in trouble at its anchor`, atAnchor.length === heldPoints.length, `${atAnchor.length}/${heldPoints.length}`);
+        check(`${tag}: ...whose quests are about the occupants`, aboutThem.length === atAnchor.length, `${aboutThem.length}/${atAnchor.length}`);
         check(`${tag}: a gathering's area is one the objects fill (the rules' radius)`, gathers.every(({ o }) => o.area.radius >= rLo - 0.01 && o.area.radius <= rHi + 0.01));
       }
       for (const q of w.quests) {
@@ -757,7 +769,10 @@ await section("the generator", async () => {
           if ((o.kind === "kill" || o.kind === "loot" || o.kind === "drop" || o.kind === "use") && (o.kind === "loot" || o.kind === "drop" ? o.from : o.kind === "use" ? o.on : o.creatures).kinds.length === 0) problems.push(`${o.kind} creatures`);
           // Within reach, or anywhere in the giver's own zone (QUESTS.md, *Levels*).
           const ownZone = w.worldData.settlements.find((x) => x.id === layout.siteId)?.areaId;
-          if ((o.kind === "gather" || o.kind === "reach") && Math.hypot(o.area.x - layout.x, o.area.z - layout.z) > w.rules.quests.reach + 200 && w.worldData.sampleTerrain(o.area.x, o.area.z).primaryAreaId !== ownZone) problems.push(`${o.kind} too far`);
+          // (A feature's giver's quests start from the feature: measured from where the giver stands too.)
+          const giverSpot = npcIds.get(q.giver)?.spot;
+          const far = (x, z) => Math.hypot(o.area.x - x, o.area.z - z) > w.rules.quests.reach + 200;
+          if ((o.kind === "gather" || o.kind === "reach") && far(layout.x, layout.z) && (!giverSpot || far(giverSpot.x, giverSpot.z)) && w.worldData.sampleTerrain(o.area.x, o.area.z).primaryAreaId !== ownZone) problems.push(`${o.kind} too far`);
           if (fillText(o.line.text, o.line.args).includes("{")) problems.push(`line "${o.line.text}"`);
           // What a quest asks you to hunt has what it asks: pelts of the furred, a sickness of mammals.
           const wants = o.line.text.startsWith("Good pelts") ? "furred" : /^(Tainted blood|Salve a weakened)/.test(o.line.text) ? "mammal" : null;
@@ -933,7 +948,7 @@ await section("weighting", async () => {
   for (const [config, seed] of [["small", 4000], ["small", 4911], ["small", 5822], ["small", 7001], ["small", 8113]].slice(0, pick(2, 5))) {
     for (const [name, weights] of [["on", true], ["off", false]]) {
       // The mix and the guards steer where gatherings go: left out here, where the weighting is under test.
-      const m = spread(await generatedWorld(config, seed, weights, (rules) => Object.assign(rules.quests, { mix: { ...rules.quests.mix, pull: 0 }, guards: { ...rules.quests.guards, unguarded: 1 } })));
+      const m = spread(await generatedWorld(config, seed, weights, (rules) => Object.assign(rules.quests, { mix: { ...rules.quests.mix, pull: 0 }, guards: { ...rules.quests.guards, unguarded: 1 }, featureGivers: {}, troubleGivers: {} })));
       const t = total[name];
       t.n += m.n; t.d += m.distance * m.n; t.near += m.near; t.distinct += m.distinct; t.densest = Math.max(t.densest, m.densest);
     }

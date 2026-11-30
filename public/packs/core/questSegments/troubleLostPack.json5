@@ -1,0 +1,21 @@
+// Someone in trouble lost their pack among the creatures: fetch it.
+{
+  weight: 1,
+  free: false,
+  roles: ["middle", "closer"],
+  theme: ["trouble"],
+  requires: ["trouble:freed"],
+  forbids: ["trouble:packed"],
+  provides: ["trouble:packed"],
+  quest: {
+    parts: ["findPack"],
+    title: ["My Pack", "Everything I Had", "Left Behind"],
+    offer: [
+      ["I dropped my pack when they came. It's still out there by {place}.", "One more thing. My pack - it's lying where they caught me."],
+      "$motive",
+      ["I can't go back for it. Not yet.", "Would you?"],
+    ],
+    progress: ["My pack?", "Did you find it?"],
+    done: ["All there. Even the bread. Thank you.", "You found it! Here, take something for it."],
+  },
+}

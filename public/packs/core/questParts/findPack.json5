@@ -1,0 +1,9 @@
+// Someone in trouble dropped their pack when the creatures came; it lies among them (QUESTS.md, *Someone in trouble*).
+{
+  kind: "gather",
+  count: 1,
+  fixed: true,
+  object: "Dropped Pack",
+  line: "Recover the dropped pack at {place}",
+  motive: ["Everything I own is in it.", "My tools, my food - all of it, out there among them."],
+}

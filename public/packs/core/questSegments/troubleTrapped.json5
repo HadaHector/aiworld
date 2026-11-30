@@ -1,0 +1,29 @@
+// Someone in trouble (QUESTS.md, *Someone in trouble*): held, hiding or hurt among the creatures that hold a feature,
+// they ask you to clear them. Given only by a trouble giver at a held feature (theme `trouble`, out of free drawing);
+// its creatures and place are the feature's own.
+{
+  weight: 2,
+  free: false,
+  roles: ["opener", "middle", "closer"],
+  theme: ["trouble"],
+  giver: ["traveller", "sexton", "quarryman", "forester", "farmer"],
+  provides: ["trouble:freed"],
+  quest: {
+    parts: ["cullBeasts"],
+    title: ["Held at {place}", "Get Me Out", "Among the {creatures}", "Someone at {place}"],
+    offer: [
+      [
+        { text: "Quiet - they'll hear you. They tied me here {when} and argue over what I'm worth.", when: { creature: ["humanoid"] }, weight: 4 },
+        { text: "Don't let them see you. I've been hiding behind the stones since the dead got up.", when: { place: ["graves"] }, weight: 4 },
+        { text: "The way out is full of them. I've been sitting in the dark {when}, waiting for my lamp to die.", when: { place: ["mine", "underground"] }, weight: 4 },
+        { text: "I came down for the stone and they came up out of the floor. I can't get past them.", when: { place: ["stone"] }, weight: 4 },
+        { text: "They took two of my flock and they're circling for the rest. I can't leave them.", when: { place: ["husbandry"] }, weight: 4 },
+        "Thank the stars, someone. I can't get past them on my own.",
+      ],
+      ["There are {creatures} all round {place}.", "The {creatures} won't let me go.", "Every time I move, the {creatures} come."],
+      ["Kill enough of them and I can get away.", "Thin them out, and I'll run for it.", "Clear them off, please. I've a family in {settlement}."],
+    ],
+    progress: ["Are they gone?", "Still out there - I can hear them."],
+    done: ["They're gone. I can breathe again. Thank you.", "I'd given up. Really, I had. Thank you, stranger.", "Free. Gods, free. I won't forget this."],
+  },
+}
