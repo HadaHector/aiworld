@@ -67,4 +67,11 @@
     people: ["shepard"],
     text: "{name}",
   },
+  // Wolves prowling round the fold, outside it (CREATURES.md, *Feature occupants*) - most folds.
+  occupants: {
+    chance: 0.7,
+    groups: [
+      { id: "wolves", name: "Wolves round the fold", radius: 10, at: "around", members: [{ kind: "wolf", count: [2, 3] }], respawn: [300, 420] },
+    ],
+  },
 }

@@ -96,4 +96,13 @@
     people: ["hermit", "forester"],
     text: "the abandoned camp at {name}",
   },
+  // Who took it over (CREATURES.md, *Feature occupants*): bandits, or predators moved in. One group,
+  // its counts sized to the yard (a camp's `radius` is the yard they are for), each member on its own spot.
+  occupants: {
+    chance: 1,
+    groups: [
+      { id: "bandits", name: "Bandits", weight: 2, camp: "banditCamp" },
+      { id: "wolves", name: "Wolves", weight: 1, radius: 20, members: [{ kind: "wolf", count: [3, 4] }], respawn: [300, 420] },
+    ],
+  },
 }

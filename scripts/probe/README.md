@@ -61,9 +61,9 @@ times) can allow for the shared CPU.
 |---|---|
 | features | abandonedCamp, yardShape, featureReach, vale |
 | placement | vale, starts, abandonedCamp |
-| dungeons | dungeons, navigation; worklists caves, caveMouths |
+| dungeons | dungeons, navigation, occupants; worklists caves, caveMouths |
 | terrain-water | water, riverLevels, mapTiles, swim, vale |
-| gameplay | abilities, entities, collision, creatures, spawnLayer, beast, chat, feedback, ambience |
+| gameplay | abilities, entities, collision, creatures, spawnLayer, occupants, beast, chat, feedback, ambience |
 | rules | balance, skillBank, items, progression, quests, npcs, saves, starts, duel |
 | art | body, beast, icons, feedback |
 

@@ -17,9 +17,9 @@ import { join } from "node:path";
 const CATEGORIES = {
   features: ["abandonedCamp", "yardShape", "featureReach", "vale"],
   placement: ["vale", "starts", "abandonedCamp"],
-  dungeons: ["dungeons", "navigation"],
+  dungeons: ["dungeons", "navigation", "occupants"],
   "terrain-water": ["water", "riverLevels", "mapTiles", "swim", "vale"],
-  gameplay: ["lairSave", "lairLogin", "defence", "abilities", "entities", "collision", "creatures", "spawnLayer", "beast", "chat", "feedback", "ambience"],
+  gameplay: ["lairSave", "lairLogin", "defence", "abilities", "entities", "collision", "creatures", "spawnLayer", "occupants", "beast", "chat", "feedback", "ambience"],
   rules: ["balance", "skillBank", "itemLadder", "items", "progression", "quests", "npcs", "saves", "starts", "duel"],
   art: ["body", "beast", "icons", "feedback"],
 };

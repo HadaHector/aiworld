@@ -6,4 +6,13 @@
   name: "Cave mouth",
   type: "cave",
   clearing: [0, 0],
+  // Before the mouth, outside (CREATURES.md, *Feature occupants*): a bear's den, wolves, or spiders.
+  occupants: {
+    chance: 1,
+    groups: [
+      { id: "bear", name: "A bear's den", weight: 1, habitat: ["meadow", "bluebellWood", "autumnWood", "snowyTaiga", "greenAlps", "alpineMeadow", "windsweptFell", "cloudForest"], radius: 10, members: [{ kind: "bear", count: [1, 1] }], respawn: [480, 600] },
+      { id: "wolves", name: "Wolves at the cave", weight: 1, radius: 10, members: [{ kind: "wolf", count: [2, 3] }], respawn: [300, 420] },
+      { id: "spiders", name: "Spiders at the cave", weight: 1, radius: 10, members: [{ kind: "spider", count: [2, 3] }], respawn: [360, 480] },
+    ],
+  },
 }

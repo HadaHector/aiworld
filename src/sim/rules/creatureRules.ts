@@ -83,6 +83,44 @@ export interface CampDef {
   wander: number;
 }
 
+/** Where a feature's occupants stand: in its yard (a quarry's floor, the ground before a cave mouth),
+ *  along the yard's edge, or round it outside (prowling round a fold). */
+export const OCCUPANT_PLACES = ["yard", "edge", "around"] as const;
+export type OccupantPlace = (typeof OCCUPANT_PLACES)[number];
+
+/** One group a feature may hold (`occupants.groups[i]` in a features/ file): a camp - a camps/ file's,
+ *  or its own members - rolled by weight among the groups whose habitat fits the feature's biome. */
+export interface OccupantGroup {
+  /** `<feature kind>.<id>`: what quests and the map know the group by. */
+  id: string;
+  /** What it is called: "Bandits", "The restless dead". */
+  name: string;
+  weight: number;
+  /** The biomes it is rolled in; null: any. */
+  habitat: ReadonlyMap<string, number> | null;
+  /** Its members, their radius (the yard size its counts are for: a larger yard holds more), respawn and wander. */
+  camp: CampDef;
+  at: OccupantPlace;
+}
+
+/** A feature kind's occupants (CREATURES.md, *Feature occupants*): the share of its features that
+ *  hold some, and the groups they are rolled from. */
+export interface FeatureOccupants {
+  feature: string;
+  chance: number;
+  groups: OccupantGroup[];
+}
+
+/** A waterside mix (`waterside` in rules/creatures.json5): within `within` metres of a river, a lake
+ *  or the sea, `share` of the spawn points draw their kind from `kinds` instead of the zone's roster -
+ *  each a species (its variant fitting the biome, else its first) or a kind, by weight, only in
+ *  `habitat`'s biomes when it has one. */
+export interface WatersideMix {
+  within: number;
+  share: number;
+  kinds: { kinds: string[]; weight: number; habitat: ReadonlySet<string> | null }[];
+}
+
 /** `rules/creatures.json5`. */
 export interface CreatureConfig {
   /** How many kinds a zone keeps. */
@@ -123,6 +161,8 @@ export interface CreatureConfig {
   levels: ZoneLevels;
   /** Species, variants or traits a game turns off. */
   never: string[];
+  /** Waterside mixes, by water: river banks, lake shores, the sea shore. */
+  waterside: { river: WatersideMix | null; lake: WatersideMix | null; shore: WatersideMix | null };
 }
 
 export interface ZoneLevels {
@@ -143,6 +183,8 @@ export interface CreatureRules {
   /** Variants by species, for camps naming a species. */
   speciesKinds: ReadonlyMap<string, readonly CreatureKind[]>;
   camps: readonly CampDef[];
+  /** Feature kinds' occupants, by feature kind id (only those that have some). */
+  featureOccupants: ReadonlyMap<string, FeatureOccupants>;
   config: CreatureConfig;
   /** The packs' balance curves, null if they have none. */
   balance: BalanceRules | null;
@@ -177,12 +219,20 @@ export function resolveCreatureRules(packs: PackSource[], game: GameRules, seed:
   const issues: ContentIssue[] = [];
   const folders = new Map<string, Map<string, Entry>>([...CREATURE_FOLDERS, "rules"].map((folder) => [folder, new Map()]));
   const biomes = new Set<string>();
+  const featureFiles = new Map<string, Entry>();
   for (const pack of orderPacks(packs, issues)) {
     for (const { path, text } of pack.files) {
       const parts = path.split("/");
       if (parts.length !== 2) continue;
       const id = parts[1].replace(/\.json5$/, "");
       if (parts[0] === "biomes") biomes.add(id);
+      // A feature's occupants are the creatures' business: its file is read here for that block alone.
+      if (parts[0] === "features" && ID_PATTERN.test(id)) {
+        const data = parseFile(`${pack.id}/${path}`, text, issues);
+        if (data && typeof data === "object" && "occupants" in (data as object)) featureFiles.set(id, { id, file: `${pack.id}/${path}`, data });
+        else featureFiles.delete(id);
+        continue;
+      }
       if (!folders.has(parts[0]) || (parts[0] === "rules" && id !== "creatures")) continue;
       const file = `${pack.id}/${path}`;
       if (!ID_PATTERN.test(id)) {
@@ -273,21 +323,7 @@ export function resolveCreatureRules(packs: PackSource[], game: GameRules, seed:
     const reader = new Reader(issues, entry.file);
     const obj = reader.object(entry.data, "");
     reader.onlyKeys(obj, "", ["habitat", "radius", "members", "respawn", "wander"]);
-    const members = reader.array(obj, "members", "").map((value, i): CampMember => {
-      const path = `members[${i}]`;
-      const raw = reader.object(value, path);
-      reader.onlyKeys(raw, path, ["kind", "count", "levelOffset", "name", "at"]);
-      const kindId = reader.string(raw, "kind", path);
-      const list = kinds.has(kindId) ? [kindId] : (speciesKinds.get(kindId) ?? []).map((k) => k.id);
-      if (kindId && list.length === 0) reader.fail(`${path}.kind`, `no creature kind or species "${kindId}" (kinds: ${[...kinds.keys()].join(", ")})`);
-      return {
-        kinds: list,
-        count: raw.count === undefined ? [1, 1] : typeof raw.count === "number" ? [raw.count, raw.count] : reader.range(raw, "count", path, { allowEqual: true }),
-        levelOffset: reader.optionalNumber(raw, "levelOffset", path, 0, { integer: true }),
-        name: reader.optionalString(raw, "name", path) ?? "",
-        centre: raw.at === undefined ? false : reader.oneOf(raw, "at", path, ["centre"] as const) === "centre",
-      };
-    });
+    const members = readMembers(obj, reader, "", kinds, speciesKinds);
     camps.push({
       id: entry.id,
       habitat: readHabitat(obj, reader, "", biomes),
@@ -298,12 +334,100 @@ export function resolveCreatureRules(packs: PackSource[], game: GameRules, seed:
     });
   }
 
+  // --- feature occupants ---
+  const featureOccupants = new Map<string, FeatureOccupants>();
+  for (const entry of [...featureFiles.values()].sort(byId)) {
+    const reader = new Reader(issues, entry.file);
+    const raw = reader.object(reader.object(entry.data, "").occupants, "occupants");
+    reader.onlyKeys(raw, "occupants", ["chance", "groups"]);
+    const groups = reader.array(raw, "groups", "occupants").map((value, i): OccupantGroup => {
+      const path = `occupants.groups[${i}]`;
+      const g = reader.object(value, path);
+      reader.onlyKeys(g, path, ["id", "name", "weight", "habitat", "camp", "members", "radius", "respawn", "wander", "at"]);
+      const id = `${entry.id}.${reader.optionalString(g, "id", path) ?? String(i)}`;
+      let camp: CampDef;
+      if (g.camp !== undefined) {
+        const named = reader.string(g, "camp", path);
+        const found = camps.find((c) => c.id === named);
+        if (!found) reader.fail(`${path}.camp`, `no camp "${named}" (camps: ${camps.map((c) => c.id).join(", ")})`);
+        if (g.members !== undefined) reader.fail(path, "a group is a `camp` or its own `members`, not both");
+        camp = found ?? { id, habitat: new Map(), radius: 12, members: [], respawn: [480, 600], wander: 4 };
+      } else {
+        camp = {
+          id,
+          habitat: new Map(),
+          radius: reader.optionalNumber(g, "radius", path, 16, { min: 1 }),
+          // (A member of a species the game turns off, `never`, drops out; a group left with none, too.)
+          members: readMembers(g, reader, path, kinds, speciesKinds, never).filter((m) => m.kinds.length > 0),
+          respawn: g.respawn === undefined ? [480, 600] : reader.range(g, "respawn", path, { allowEqual: true }),
+          wander: reader.optionalNumber(g, "wander", path, 4, { min: 0 }),
+        };
+      }
+      return {
+        id,
+        name: reader.optionalString(g, "name", path) ?? camp.id,
+        weight: reader.optionalNumber(g, "weight", path, 1, { min: 0 }),
+        habitat: g.habitat === undefined ? null : readHabitat(g, reader, path, biomes),
+        camp,
+        at: g.at === undefined ? "yard" : reader.oneOf(g, "at", path, OCCUPANT_PLACES),
+      };
+    });
+    featureOccupants.set(entry.id, { feature: entry.id, chance: reader.optionalNumber(raw, "chance", "occupants", 1, { min: 0, max: 1 }), groups: groups.filter((g) => g.camp.members.length > 0) });
+  }
+
+  // --- waterside mixes: their kinds named now the kinds are known ---
+  {
+    const reader = new Reader(issues, folders.get("rules")!.get("creatures")?.file ?? "rules/creatures.json5");
+    const raw = (folders.get("rules")!.get("creatures")?.data ?? {}) as RawObject;
+    const water = raw.waterside === undefined ? {} : reader.object(raw.waterside, "waterside");
+    reader.onlyKeys(water, "waterside", ["river", "lake", "shore"]);
+    const mix = (key: "river" | "lake" | "shore"): WatersideMix | null => {
+      if (water[key] === undefined) return null;
+      const path = `waterside.${key}`;
+      const m = reader.object(water[key], path);
+      reader.onlyKeys(m, path, ["within", "share", "kinds"]);
+      return {
+        within: reader.number(m, "within", path, { min: 0 }),
+        share: reader.optionalNumber(m, "share", path, 0.5, { min: 0, max: 1 }),
+        kinds: reader.array(m, "kinds", path).map((value, i) => {
+          const at = `${path}.kinds[${i}]`;
+          const k = reader.object(value, at);
+          reader.onlyKeys(k, at, ["kind", "weight", "habitat"]);
+          const kindId = reader.string(k, "kind", at);
+          const list = kinds.has(kindId) ? [kindId] : (speciesKinds.get(kindId) ?? []).map((x) => x.id);
+          if (kindId && list.length === 0 && !never.has(kindId) && !never.has(kindId.split(".")[0])) reader.fail(`${at}.kind`, `no creature kind or species "${kindId}"`);
+          return { kinds: list, weight: reader.optionalNumber(k, "weight", at, 1, { min: 0 }), habitat: k.habitat === undefined ? null : new Set(readHabitat(k, reader, at, biomes).keys()) };
+        }).filter((k) => k.kinds.length > 0),
+      };
+    };
+    config.waterside = { river: mix("river"), lake: mix("lake"), shore: mix("shore") };
+  }
+
   if (issues.length > 0) throw new ContentError(issues);
 
   const kindList = [...kinds.values()].sort(byId);
   for (const kind of kindList) game.templates.set(kind.id, kind.template);
   const signature = [kindList.map((k) => `${k.id}:${k.traits.join("+")}`).join(","), camps.map((c) => c.id).join(",")].join("|");
-  return { kinds, kindList, speciesKinds, camps, config, balance, scope, hash: hashString(signature) };
+  return { kinds, kindList, speciesKinds, camps, featureOccupants, config, balance, scope, hash: hashString(signature) };
+}
+
+/** A camp's or a group's `members`: which kind (a kind id, or a species for the variant the zone fits), how many. */
+function readMembers(obj: RawObject, reader: Reader, path: string, kinds: ReadonlyMap<string, CreatureKind>, speciesKinds: ReadonlyMap<string, readonly CreatureKind[]>, never: ReadonlySet<string> = new Set()): CampMember[] {
+  return reader.array(obj, "members", path).map((value, i): CampMember => {
+    const at = joinPath(path, `members[${i}]`);
+    const raw = reader.object(value, at);
+    reader.onlyKeys(raw, at, ["kind", "count", "levelOffset", "name", "at"]);
+    const kindId = reader.string(raw, "kind", at);
+    const list = kinds.has(kindId) ? [kindId] : (speciesKinds.get(kindId) ?? []).map((k) => k.id);
+    if (kindId && list.length === 0 && !never.has(kindId) && !never.has(kindId.split(".")[0])) reader.fail(`${at}.kind`, `no creature kind or species "${kindId}" (kinds: ${[...kinds.keys()].join(", ")})`);
+    return {
+      kinds: list,
+      count: raw.count === undefined ? [1, 1] : typeof raw.count === "number" ? [raw.count, raw.count] : reader.range(raw, "count", at, { allowEqual: true }),
+      levelOffset: reader.optionalNumber(raw, "levelOffset", at, 0, { integer: true }),
+      name: reader.optionalString(raw, "name", at) ?? "",
+      centre: raw.at === undefined ? false : reader.oneOf(raw, "at", at, ["centre"] as const) === "centre",
+    };
+  });
 }
 
 /** Where a species, a variant or a camp lives: `{ biome: weight }`, or a list of biomes (weight 1). */
@@ -469,7 +593,7 @@ function readConfig(entry: Entry | undefined, game: GameRules, names: ReadonlyMa
   const obj = entry ? reader.object(entry.data, "") : {};
   reader.onlyKeys(obj, "", [
     "rosterSize", "campsPerZone", "spacing", "emptyChance", "campChance", "groups", "maxSlope", "safeRadius", "activeRadius", "releaseRadius",
-    "releaseAfter", "corpse", "leash", "stuck", "social", "opening", "control", "aggro", "evadeSkill", "levels", "never",
+    "releaseAfter", "corpse", "leash", "stuck", "social", "opening", "control", "aggro", "evadeSkill", "levels", "never", "waterside",
   ]);
   const range = (key: string, fallback: [number, number]): [number, number] =>
     obj[key] === undefined ? fallback : typeof obj[key] === "number" ? [obj[key] as number, obj[key] as number] : reader.range(obj, key, "", { allowEqual: true });
@@ -519,6 +643,8 @@ function readConfig(entry: Entry | undefined, game: GameRules, names: ReadonlyMa
       cellSpread: levels.cellSpread === undefined ? [0, 1] : reader.range(levels, "cellSpread", "levels", { allowEqual: true }),
     },
     never: obj.never === undefined ? [] : reader.stringList(obj, "never", ""),
+    // Read once the kinds are (resolveCreatureRules): they name kinds.
+    waterside: { river: null, lake: null, shore: null },
   };
 }
 
