@@ -893,3 +893,13 @@ After the spawning, feature-enemy and quest work. None is started.
 **Features and placement**
 - Seed 3464640379, vale: 4 hunting lodges and no cave mouth or mine. Feature variety per world needs a floor
   (at least one of each lair kind where the land allows) and a cap on repeats; maybe why quests repeated so much.
+
+### Planned after most of wave 2 (the owner, 2026-11-30): settlements rework
+
+Settlement layouts made better and more flexible, and better buildings, more of them with a function and an
+interior: shops, a smithy, a barracks, a town hall, a bigger church, and so on. What waits on it, or should be
+built to fit it:
+- "More vendors" (playtest notes 2) and "places for trainers and other people" (playtest notes 1, features):
+  vendors and trainers will live in those buildings. Until then, add vendors only as people (no new buildings),
+  and keep shop stock and roles data-driven so they can move indoors.
+- Quest givers in settlements will want the same buildings (the reeve in the town hall, the priest in the church).
