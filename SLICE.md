@@ -844,3 +844,11 @@ session when the owner releases it (WORKFLOW.md).
   sometimes give one item (35%, from effort 3, at most common), never grey trash; delivering costs 1.2 effort (the
   quests check is green). Gathering goes to hostile spawns of the zone's levels, with all objects inside the marked
   circle. A salved creature turns peaceful ("Healed ..."); protocol 17. Pelts off the ground replaced.
+- **Quest census** (rules, ab793d4, `scripts/questCensus.mjs`): the owner's vale (3221015329) has 1 quest settlement
+  and 10 quests, all levels 1-3, 20% of the quest XP to level 10; the Full map has every third level empty and
+  heavy repeats (17 of 23 segments ever drawn). Proposal: (1c) quest levels across the whole band; (1a) givers at
+  lived-in features; (1b) a quest's level from where it sends you; then ~20 segments and 4 plots in two batches.
+  Waiting for the owner.
+- **Themed enemies** (owner, 2026-11-30; dungeons and creatures lane, working): hostile features get occupants (an
+  abandoned camp bandits or predators, a cemetery undead, ...), lived-in ones stay clear as future quest hubs; river,
+  lake and sea shores shape the open-land mix. Feeds the quest proposal (clear-the-camp quests).
