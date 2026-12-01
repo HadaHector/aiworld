@@ -591,3 +591,9 @@ Agreed with the owner for SLICE.md I8 and I1. Full numbers: `npm run probe -- sc
   wearable at its quest's level. A chain's last quest gets the best rarity there is near its level.
 - **The old authored gear** (the cloth and leather sets, plate pieces, rings) is still in `items/`, no
   longer in kits, loot or shops; the axis generator stays (the items probe tests it on a probe pack).
+
+**Authored pieces' armour type** (2026-12-01): an authored item may say its `armourType` (cloth,
+leather, mail, plate), which the tooltip shows as a ladder piece's line does. Set on the pre-ladder
+starter pieces that characters made then still wear: the warrior's bronze cap (mail), the leather
+belt, boots, bracers, gloves and shoulders (leather), and the mage's and priest's cloth hood,
+mantle, cuffs, gloves, slippers and rope belt (cloth). Who may wear which type is not a rule yet.
