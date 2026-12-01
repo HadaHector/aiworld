@@ -877,6 +877,8 @@ After the spawning, feature-enemy and quest work. None is started.
 - Every piece of jewellery adds a stat (rings and amulets without one are useless).
 - Gold dropped by creatures scales with their level.
 - More vendors (settlements and lived-in features; what they sell to be decided with the gameplay lane's shop).
+- The starting equipment has no armour type (cloth, leather, mail) in its data, so its tooltip shows none: set the types
+  on every authored starter piece (owner, 2026-12-01). Then the class rule for who may wear what.
 
 **Gameplay, combat and the HUD**
 - Item comparison in tooltips (against what is worn).
@@ -884,6 +886,9 @@ After the spawning, feature-enemy and quest work. None is started.
 - The same loot twice in a corpse stacks.
 - Shops buy from the player, with a buyback list.
 - Walking backwards with S steps the character backwards (its own animation, facing kept).
+- **Done** (UI work merged 9c4ac0d, back-step and charge 4fe2def). Follow-up (owner, 2026-12-01): the new map tooltip
+  sits far from the cursor (on the world map it showed ~400 px right of and above the pointer). It should sit next
+  to the pointer, as the other tooltips do. HUD work goes to the gameplay session (the UI session is ended).
 
 **Dungeons and creatures**
 - Animals twice their size (on top of the 15% already added to enemies): they are too hard to spot.
