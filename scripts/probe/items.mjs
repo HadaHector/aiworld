@@ -341,6 +341,17 @@ await section("belongings", () => {
   const far = make("player", 50, 0);
   check("loot out of reach is refused", system.openLoot(far, dummy.id) === "range");
 
+  {
+    // The same stacking loot twice is one pile (playtest notes 2): over many chests, no two part-stacks of a type.
+    let split = 0;
+    for (let n = 0; n < 60; n++) {
+      const other = make("chest", 1, 1);
+      system.openLoot(q, other.id);
+      const piles = other.loot.items.map((id) => system.store.get(id)).filter((it) => it && items.types[it.type].stack > 1);
+      for (const it of piles) if (piles.some((o) => o !== it && o.type === it.type && o.count < items.types[o.type].stack && it.count < items.types[it.type].stack)) split++;
+    }
+    check("the same stacking loot is one slot", split === 0, `${split} split piles`);
+  }
   const chest = make("chest", 1, 1);
   check("a chest is lootable before it is opened", system.lootable(chest) && chest.loot.items.length === 0);
   check("opening a chest rolls it", system.openLoot(q, chest.id) === "" && chest.loot.items.length >= 2);

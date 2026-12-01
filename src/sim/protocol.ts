@@ -282,6 +282,13 @@ export interface ShopSell {
   from: SlotRef;
 }
 
+/** Buys back from a vendor something sold this session: an index into the window's `buyback`. */
+export interface ShopBuyback {
+  type: "shopBuyback";
+  npc: number; // u32
+  index: number; // u16
+}
+
 /** Has an NPC who mends gear mend all of it. */
 export interface NpcRepair {
   type: "npcRepair";
@@ -340,6 +347,7 @@ export type ClientMessage =
   | Talk
   | ShopBuy
   | ShopSell
+  | ShopBuyback
   | NpcRepair
   | SetHome
   | Hello
@@ -568,10 +576,12 @@ export interface NpcWindow {
   repair: boolean;
   innkeeper: boolean;
   home: boolean;
-  /** Item type ids, how many a purchase gives, and what it costs. */
-  stock: { type: string; count: number; price: number }[];
+  /** Item type ids, how many a purchase gives, what it costs, and the roll it is made with - its stats as bought. */
+  stock: { type: string; count: number; price: number; roll: number }[];
   /** What it pays for an item: this share of its value (by how worn it is). Zero: it does not buy. */
   sellRate: number;
+  /** What the character sold this session, oldest first, and what buying each back costs (a vendor's only). */
+  buyback: { item: ItemState; price: number }[];
   /** Its quests for this character (QUESTS.md, *Talking*). */
   quests: { id: string; state: "offer" | "active" | "ready" }[];
 }

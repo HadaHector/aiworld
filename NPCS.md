@@ -14,7 +14,7 @@ milestone.
 |---|---|
 | Starting places | **One shared start for now.** Every new character starts in the same generated village, so friends in co-op begin together. A start is a rule with an optional filter (people, later faction), so a start per people is a data change later, not a code change |
 | The old start | **The fixed pieces around (0, 0) become village NPCs and props.** The trainer becomes class trainer NPCs, the strongbox goes to the innkeeper, and the dummy and the chest stand in the starting village. The mainland's fixed `entities` list goes |
-| Shops | **A simple shop.** A vendor sells a stock from pack data and buys anything at a share of its `value`. Prices are fixed: no area prices, no buyback, no limited stock |
+| Shops | **A simple shop.** A vendor sells a stock from pack data and buys anything at a share of its `value`. Prices are fixed: no area prices, no limited stock; a buyback list of what was sold this session |
 | Population | **The roles and villagers, indoors and out.** Quest givers, trainers, a vendor and an innkeeper, plus about one villager for every two or three houses. They stand inside enterable buildings (the innkeeper in the taproom, the priest in the nave) as well as by doors, on the square and in the street. Only settlements near a player are filled, as creature spawn points are |
 | Quest people | **Many NPCs exist only to fill a role in a quest**: a hermit at a ruin, a traveller on a road, a sexton at a churchyard. The quest generator asks for them and they are made to fit, as relatives are (QUESTS.md, *Quest people*) |
 
@@ -321,7 +321,12 @@ tags, each with an optional count per purchase:
 
 - **Buying**: at the item's `value`, less the standing discount. Stock is endless.
 - **Selling**: anything that is not a quest item, at `rules/items.json5`'s `sellRate` (0.25) of its
-  value, rolled stats and durability counted in. Gone once sold: no buyback.
+  value, rolled stats and durability counted in. Kept to buy back (UI lane, 2026-12-01): the last
+  12 things sold this session, at any vendor, for what they fetched (`shopBuyback`; not saved). With
+  the shop open, a right-click in the bag sells.
+- **Stock is rolled** (owner, 2026-12-01): each vendor keeps one roll per stock entry, sent with the
+  window and used for the purchase, then re-rolled - the tooltip shows the stats as bought. Tooltips
+  never show roll ranges or a roll's quality, and durability only on a worn-down item.
 - **Repair**: a `repair: true` NPC repairs worn and carried gear for money (ITEMS.md's repair cost),
   as the strongbox does today.
 - **The shop window** sits beside the bag: a grid of the stock with prices, buying by click or drag

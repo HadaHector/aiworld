@@ -346,8 +346,20 @@ await section("services", async () => {
   check("bought: in the bag, paid for", me.belongings.bag.filter((x) => x != null).length === bagBefore + 1 && me.belongings.wallet[main] === 10, String(me.belongings.wallet[main]));
   check("...and told", last("npcDone")?.what === "buy");
   const slot = me.belongings.bag.findIndex((x, i) => x != null && server.debug.items.ctx.store.get(x).type === items.typeIndex.get(window.stock[0].type));
+  check("what was shown is what was bought: the stock entry's roll", Number.isInteger(window.stock[0].roll) && server.debug.items.ctx.store.get(me.belongings.bag[slot]).roll === window.stock[0].roll >>> 0, `${window.stock[0].roll}`);
   await send({ type: "shopSell", npc: smith.id, from: { container: 0, slot } });
   check("sold back for a share of its value", me.belongings.bag[slot] == null && me.belongings.wallet[main] === 10 + Math.floor(items.types[items.typeIndex.get(window.stock[0].type)].value * items.config.sellRate), String(me.belongings.wallet[main]));
+  // The buyback list: what was sold this session, sold back for what it fetched.
+  const fetched = me.belongings.wallet[main] - 10;
+  await send({ type: "talk", npc: smith.id });
+  const again = last("npcWindow");
+  check("the sold item is on the buyback list, at what it fetched", again?.buyback?.length === 1 && again.buyback[0].item.type === window.stock[0].type && again.buyback[0].price === fetched, JSON.stringify(again?.buyback));
+  me.belongings.wallet[main] = fetched - 1;
+  await send({ type: "shopBuyback", npc: smith.id, index: 0 });
+  check("no money, no buyback", last("npcRefused")?.reason === "money");
+  me.belongings.wallet[main] = fetched + 5;
+  await send({ type: "shopBuyback", npc: smith.id, index: 0 });
+  check("bought back: in the bag, paid what it fetched, off the list", me.belongings.bag.filter((x) => x != null).length === bagBefore + 1 && me.belongings.wallet[main] === 5 && me.belongings.buyback.length === 0, `${me.belongings.wallet[main]} ${me.belongings.buyback.length}`);
   server.debug.items.wear(me, "armour");
   me.belongings.wallet[main] = 1000;
   await send({ type: "npcRepair", npc: smith.id });

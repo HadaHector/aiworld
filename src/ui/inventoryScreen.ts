@@ -3,7 +3,7 @@ import { iconFace, iconHtml, itemIcon } from "./icons";
 import { lookedIcon, questItemLook } from "./questItemLook";
 import { BUTTON_CLASS, DIM, GOLD, HEADING, PANEL, SLOT, SLOT_CLASS, windowHead } from "./theme";
 import type { GameRules } from "../sim/rules/gameRules";
-import { formatMoney, itemStats, rollQuality, type ItemRules, type ItemTypeDef } from "../sim/rules/itemRules";
+import { formatMoney, itemStats, type ItemRules, type ItemTypeDef } from "../sim/rules/itemRules";
 import { requirementLines } from "../sim/rules/requirements";
 import type { ClientMessage, ItemState } from "../sim/protocol";
 import type { BelongingsMirror } from "../game/belongingsMirror";
@@ -20,6 +20,8 @@ export interface InventoryOptions {
   items: ItemRules;
   mirror: BelongingsMirror;
   send: (message: ClientMessage) => void;
+  /** The vendor whose shop is open, 0 for none: a right-click on a bag item sells it there. */
+  shop?: () => number;
 }
 
 export interface InventoryScreen {
@@ -186,18 +188,16 @@ function itemTooltipAlone(game: GameRules, items: ItemRules, state: ItemState, {
   head.push(`<span style="color:#aaa">${rarity.name} ${armour ? `${armour} armour` : type.kind}${type.slots.length ? ` · ${type.slots.map((s) => items.slots[s].name).join(" or ")}` : ""}${type.fills.length ? " · two-handed" : ""}</span>`);
   const lines = [`<div style="display:flex; gap:8px; align-items:center;">${iconHtml(lookedIcon(itemIcon(type, rarity.color), look), 36)}<div>${head.join("<br>")}</div></div>`];
   const values = itemStats(type, state.roll);
+  // Its stats as they are: never the ranges a roll is drawn from, nor how well it rolled (owner,
+  // 2026-12-01). One not yet made (a quest's reward) shows the middle of each range.
   type.stats.forEach((s, i) => {
-    if (!unrolled && values[i] === 0) return;
+    const v = unrolled ? (s.whole ? Math.round((s.min + s.max) / 2) : Math.round(((s.min + s.max) / 2) * 10) / 10) : values[i];
+    if (v === 0) return;
     const kind = game.modifierKinds[s.kind].id;
-    const shown = unrolled ? `${s.min}${s.min !== s.max ? `-${s.max}` : ""}` : String(values[i]);
-    const sign = unrolled ? (s.max > 0 ? "+" : "") : values[i] > 0 ? "+" : "";
-    const amount = `${sign}${shown}${kind === "percent" ? "%" : ""}`;
-    const range = !unrolled && s.min !== s.max ? ` <span style="color:#777">(${s.min}-${s.max})</span>` : "";
-    lines.push(`${amount} ${game.stats[s.stat].name}${range}`);
+    lines.push(`${v > 0 ? "+" : ""}${v}${kind === "percent" ? "%" : ""} ${game.stats[s.stat].name}`);
   });
-  const quality = unrolled ? null : rollQuality(type, state.roll);
-  if (quality !== null) lines.push(`<span style="color:#9c9">Roll: ${Math.round(quality * 100)}%</span>`);
-  if (type.durability > 0) lines.push(`<span style="color:${state.durability === 0 ? "#e55" : "#ccc"}">Durability ${state.durability} / ${type.durability}${state.durability === 0 ? " - broken" : ""}</span>`);
+  // Durability only when it matters: an item that is worn down, never one not yet made.
+  if (type.durability > 0 && !unrolled && state.durability < type.durability) lines.push(`<span style="color:${state.durability === 0 ? "#e55" : "#ccc"}">Durability ${state.durability} / ${type.durability}${state.durability === 0 ? " - broken" : ""}</span>`);
   if (type.itemLevel > 1) lines.push(`<span style="color:#aaa">Item level ${type.itemLevel}</span>`);
   if (type.requires) for (const r of itemRequirements(game, type)) lines.push(`<span style="color:${r.met ? "#aaa" : "#ff6a5a"}">Requires ${r.text}</span>`);
   if (type.use) {
@@ -247,7 +247,7 @@ export function drawItem(cell: HTMLElement, items: ItemRules, state: ItemState |
  * the bank beside them at a strongbox, and the wallet. Drag an item onto a slot to move it there;
  * double-click to put it on, take it off or use it; drag it out of the screen to drop it.
  */
-export function createInventoryScreen({ game, items, mirror, send }: InventoryOptions): InventoryScreen {
+export function createInventoryScreen({ game, items, mirror, send, shop }: InventoryOptions): InventoryScreen {
   const root = el("div", `position: fixed; right: 16px; bottom: 120px; z-index: 950; padding: 10px; display: none; ${PANEL} user-select: none;`, document.body);
   root.addEventListener("contextmenu", (e) => e.preventDefault());
   windowHead(root, "Inventory", () => setVisible(false));
@@ -305,12 +305,16 @@ export function createInventoryScreen({ game, items, mirror, send }: InventoryOp
       if (!dropped && dragging && outside && !taken) send({ type: "itemDrop", from: dragging, count: 0 });
       dragging = null;
     });
-    // Double-click or right-click: put it on, take it off, use it - or move it to and from the bank.
-    const activate = (): void => {
+    // Double-click or right-click: put it on, take it off, use it - or move it to and from the bank;
+    // with a shop open, a right-click sells.
+    const activate = (sell: boolean): void => {
       const state = mirror.containers[container]?.[slot];
       if (!state) return;
       const type = items.types[items.typeIndex.get(state.type) ?? -1];
-      if (container === EQUIPMENT) send({ type: "itemUnequip", slot });
+      const vendor = sell && container === BAG ? (shop?.() ?? 0) : 0;
+      // A shop open: a right-click sells what is in the bag (not a quest item, which no one buys).
+      if (vendor && !type?.quest) send({ type: "shopSell", npc: vendor, from: { container, slot } });
+      else if (container === EQUIPMENT) send({ type: "itemUnequip", slot });
       else if (container === BANK) {
         const free = mirror.containers[BAG].indexOf(null);
         if (free >= 0) send({ type: "itemMove", from: { container, slot }, to: { container: BAG, slot: free }, count: 0 });
@@ -321,10 +325,10 @@ export function createInventoryScreen({ game, items, mirror, send }: InventoryOp
         if (free >= 0) send({ type: "itemMove", from: { container, slot }, to: { container: BANK, slot: free }, count: 0 });
       }
     };
-    cell.addEventListener("dblclick", activate);
+    cell.addEventListener("dblclick", () => activate(false));
     cell.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      activate();
+      activate(true);
     });
     cell.addEventListener("mousemove", (e) => {
       hover = { container, slot, x: e.clientX, y: e.clientY };

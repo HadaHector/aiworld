@@ -789,7 +789,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     // Its sound at once, as the hand does it (FEEDBACK.md).
     feedback.itemIntent(message);
   };
-  const inventory = createInventoryScreen({ game: gameRules, items: itemRules, mirror: belongings, send: sendItem });
+  const inventory = createInventoryScreen({ game: gameRules, items: itemRules, mirror: belongings, send: sendItem, shop: () => npcWindow.shop });
   // What tooltips hold an item's requirements and books against: the own character.
   setTooltipContext({
     worn: (slot) => belongings.containers[2]?.[slot] ?? null,
