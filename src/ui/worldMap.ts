@@ -151,7 +151,7 @@ export function createWorldMap(): WorldMap {
     const rect = view.canvas.getBoundingClientRect();
     markerTip.show(markersAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen), e.clientX, e.clientY);
   };
-  const markerTip = createMarkerTip(PANEL, root);
+  const markerTip = createMarkerTip(PANEL);
   const onUp = (): void => {
     drag = null;
     view.canvas.style.cursor = "grab";
@@ -227,6 +227,7 @@ export function createWorldMap(): WorldMap {
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("resize", size);
       view.setCache(null);
+      markerTip.dispose();
       root.remove();
     },
   };

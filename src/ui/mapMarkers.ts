@@ -139,11 +139,13 @@ export function markerTooltip(hits: readonly PlacedMarker[]): string {
   return blocks.join(`<div style="height:1px; background:#4d3f26; margin:4px 0;"></div>`);
 }
 
-/** A tooltip element for a map view: shown by the pointer with what is under it, hidden off markers. */
-export function createMarkerTip(panel: string, parent: HTMLElement = document.body): { show: (hits: readonly PlacedMarker[], x: number, y: number) => void; hide: () => void; dispose: () => void } {
+/** A tooltip element for a map view: shown by the pointer with what is under it, hidden off markers.
+ *  It hangs off the page's body, not the map: `position: fixed` inside a transformed parent (the
+ *  world map window is centred with a transform) is placed against that parent, not the screen. */
+export function createMarkerTip(panel: string): { show: (hits: readonly PlacedMarker[], x: number, y: number) => void; hide: () => void; dispose: () => void } {
   const tip = document.createElement("div");
   tip.style.cssText = `position: fixed; z-index: 1200; padding: 6px 8px; max-width: 300px; pointer-events: none; display: none; font-size: 12px; line-height: 1.35; ${panel}`;
-  parent.appendChild(tip);
+  document.body.appendChild(tip);
   let shown = "";
   return {
     show(hits, x, y) {

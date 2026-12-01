@@ -137,7 +137,7 @@ export function createMinimap(): Minimap {
   }, { passive: false });
   view.canvas.addEventListener("click", () => minimap.onOpenMap?.());
   // A marker's name under the pointer, as the canvas's tooltip.
-  const markerTip = createMarkerTip(QUIET_PANEL, element);
+  const markerTip = createMarkerTip(QUIET_PANEL);
   view.canvas.addEventListener("mousemove", (e) => {
     const rect = view.canvas.getBoundingClientRect();
     markerTip.show(markersAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen), e.clientX, e.clientY);
