@@ -47,6 +47,8 @@ export interface Intent {
   moveX: number; // f32
   moveZ: number; // f32
   jump: boolean;
+  /** Stepping backwards (S held): slower, facing kept. */
+  back?: boolean;
   /** Swimming up and down, held (WATER.md). */
   rise?: boolean;
   dive?: boolean;

@@ -9,6 +9,8 @@ import { sampleClip, type AnimationClip } from "./animationDef";
 export interface MotionInput {
   /** Speed over the ground, metres a second. */
   speed: number;
+  /** Moving the other way from its facing: the walk plays in reverse (a step back). */
+  backward?: boolean;
   grounded: boolean;
   /** Up the world, metres a second: rising after a jump, falling after it. */
   verticalSpeed: number;
@@ -114,15 +116,20 @@ export function createAnimator(skeleton: RaceSkeleton, clips: ReadonlyMap<string
       // Walking turns into running between 1.8 and 2.6 m/s. A cycle (two steps) covers more ground
       // the faster it goes, a running one more than a walking one, up to a point; past it the legs
       // only turn over faster.
-      const run = smooth(1.8, 2.6, speed);
+      // Stepping back is always the walk, played in reverse.
+      const backward = input.backward === true;
+      const run = backward ? 0 : smooth(1.8, 2.6, speed);
       const walkStride = leg * Math.min(2.6, 1.2 + 0.4 * speed);
       const runStride = leg * Math.min(4.2, 1.6 + 0.35 * speed);
       const stride = walkStride + (runStride - walkStride) * run;
       const lastPhase = phase;
-      if (input.grounded && !input.swimming) phase = (phase + (speed * dt) / stride) % 1;
+      if (input.grounded && !input.swimming) phase = (((phase + ((backward ? -1 : 1) * speed * dt) / stride) % 1) + 1) % 1;
       // A foot comes down where its thigh is furthest forward: the +x one at 0.25 of the cycle, the
       // other at 0.75.
-      const crossed = (at: number): boolean => (lastPhase < at && phase >= at) || (phase < lastPhase && (lastPhase < at || phase >= at));
+      const crossed = (at: number): boolean =>
+        backward
+          ? (lastPhase > at && phase <= at) || (phase > lastPhase && (lastPhase > at || phase <= at))
+          : (lastPhase < at && phase >= at) || (phase < lastPhase && (lastPhase < at || phase >= at));
       const step: AnimatedPose["step"] = input.grounded && !input.swimming && !input.dead && speed > 0.5 ? (crossed(0.25) ? "R" : crossed(0.75) ? "L" : undefined) : undefined;
       const play = input.play ?? (input.swing ? "swing" : undefined);
       const started = play ? clips.get(play) : undefined;

@@ -425,7 +425,7 @@ and despawns already reach the clients that see them.
   hexer variants on a `humanoid` entity template with a human race and outfits; only in camps),
   `spider` (`giantSpider`: hostile, alone, `venom` - a poison DoT - and `web` - a 3 s root).
 - **Camps**: `banditCamp`.
-- **Skills**: `bite`, `frostBite` (a slow), `rabidBite` (a bleed), `gore` (a charge with a short
+- **Skills**: `bite`, `frostBite` (a slow), `rabidBite` (a bleed), `gore` (a charge at 9 m/s, about 1.5x a chase, with a short
   stun), `hexBolt` (a cast to kick), `venom`, `web`, `evade`.
 - **Traits**: `rabid`, `thickHide`.
 - **Loot tables**: `wolf` (pelts and fangs - new material items), `boar` (meat, hide), `bandit`

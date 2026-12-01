@@ -13,6 +13,8 @@ export const WATER_SUBMERGED = 3;
 /** The pace a body moves at, metres a second: a player's, and what creatures' `speed` shares are of
  *  (CREATURES.md). There is no sprint. */
 export const MOVE_SPEED = 6;
+/** Stepping backwards (S): this share of the pace, facing kept the other way from the step. */
+export const BACK_PACE = 0.6;
 
 /** What a body wants this step: a world-space direction (its length the share of MOVE_SPEED, 1 for a
  *  player at full pace; a creature's may be more), jumping. */
@@ -20,6 +22,8 @@ export interface BodyInput {
   moveX: number;
   moveZ: number;
   jump: boolean;
+  /** Stepping backwards: slower, and it faces away from where it goes rather than turning round. */
+  back?: boolean;
   /** Swimming up and down (WATER.md), held; a jump from the surface hops out. */
   rise?: boolean;
   dive?: boolean;
@@ -72,7 +76,7 @@ export function createPlayerBody(
   let hop = 0;
 
   function step(deltaSeconds: number, input: BodyInput, speedScale = 1): void {
-    const speed = MOVE_SPEED * speedScale;
+    const speed = MOVE_SPEED * speedScale * (input.back ? BACK_PACE : 1);
     let moveX = input.moveX * speed;
     let moveZ = input.moveZ * speed;
     const feet = motor.state.feet;
@@ -133,7 +137,8 @@ export function createPlayerBody(
       const ground = groundAt(at.x, at.z, at.y + 0.5);
       if (!below && at.y < ground - 1) motor.teleport({ x: at.x, y: ground, z: at.z });
     }
-    if (moveX * moveX + moveZ * moveZ > 0) facing = Math.atan2(moveX, moveZ);
+    // It faces the way it moves; stepping back, the other way (a forced motion turns it as it goes).
+    if (moveX * moveX + moveZ * moveZ > 0) facing = input.back && !forced ? Math.atan2(-moveX, -moveZ) : Math.atan2(moveX, moveZ);
     waterState = WATER_DRY;
     if (rules && water && !below) {
       const now = motor.state.feet;

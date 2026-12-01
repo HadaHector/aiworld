@@ -365,6 +365,29 @@ await (async () => {
   a.end.send({ type: "debugModifier", entity: 0, stat: S("speed"), kind: rules.kindIndex.get("percent"), value: 100, source: "debug" });
   const fast = await walk(a);
   check("speed doubles the pace", Math.abs(fast / normal - 2) < 0.2, `${normal.toFixed(2)} m, then ${fast.toFixed(2)} m`);
+  // Stepping back (S): slower, and it keeps facing the other way from the step rather than turning.
+  {
+    const e = server.debug.entity(b.id);
+    const ahead = async () => {
+      b.end.send({ type: "intent", seq: 3, moveX: 0, moveZ: 1, jump: false });
+      await pump(10);
+      b.end.send({ type: "intent", seq: 4, moveX: 0, moveZ: 0, jump: false });
+      await pump(1);
+    };
+    await ahead();
+    const forwardFrom = { x: e.x, z: e.z };
+    await ahead();
+    const forward = Math.hypot(e.x - forwardFrom.x, e.z - forwardFrom.z);
+    const from = { x: e.x, z: e.z };
+    b.end.send({ type: "intent", seq: 5, moveX: 0, moveZ: -1, jump: false, back: true });
+    await pump(10);
+    const facing = e.body?.facing ?? e.facing;
+    b.end.send({ type: "intent", seq: 6, moveX: 0, moveZ: 0, jump: false });
+    await pump(1);
+    const back = Math.hypot(e.x - from.x, e.z - from.z);
+    check("stepping back goes back, at a share of the pace", e.z < from.z && Math.abs(back / forward - 0.6) < 0.12, `${forward.toFixed(2)} m ahead, ${back.toFixed(2)} m back`);
+    check("stepping back keeps the facing", Math.abs(Math.atan2(Math.sin(facing), Math.cos(facing))) < 0.05, `facing ${facing.toFixed(2)}`);
+  }
 })().catch((error) => {
   failures++;
   console.log("FAIL replication threw:", error);

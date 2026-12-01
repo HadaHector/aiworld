@@ -144,6 +144,8 @@ export async function createCharacterBody(scene: Scene, name: string, kit: BodyK
   let flinching: { forward: number; side: number; strength: number } | undefined;
   let pausedUntil = 0;
   let steps = 0;
+  /** Whether it is stepping back: moving against its facing. */
+  let backward = false;
   let flash: { start: number; seconds: number } | null = null;
   const flashColour = new Color3();
 
@@ -158,6 +160,13 @@ export async function createCharacterBody(scene: Scene, name: string, kit: BodyK
         // The animator works in the default body's metres: a taller one covers more ground per stride.
         const groundSpeed = moved > TELEPORT ? 0 : moved / dt / scaleY;
         speed += (groundSpeed - speed) * ease;
+        // Moving against its facing (a step back): the walk in reverse. A little either way of side-on
+        // keeps what it was, so a strafe does not flicker between the two.
+        if (moved > 1e-4 && moved <= TELEPORT) {
+          const along = ((state.x - last.x) * Math.sin(state.facing) + (state.z - last.z) * Math.cos(state.facing)) / moved;
+          if (along < -0.3) backward = true;
+          else if (along > 0.3) backward = false;
+        }
         rise += ((moved > TELEPORT ? 0 : (state.y - last.y) / dt / scaleY) - rise) * ease;
       }
       last = { x: state.x, y: state.y, z: state.z, at: now };
@@ -173,7 +182,7 @@ export async function createCharacterBody(scene: Scene, name: string, kit: BodyK
       wasDead = dead;
       // A hit pause stops the pose where it is; the body still goes where the entity is.
       if (now >= pausedUntil) {
-        const { pose, offset, step } = animator.update({ speed, grounded: state.grounded, verticalSpeed: rise, swimming: (state.water ?? 0) >= 2, play: playing, stop: stopping, flinch: flinching, dead, snap, hold: actions.hold }, dt);
+        const { pose, offset, step } = animator.update({ speed, backward, grounded: state.grounded, verticalSpeed: rise, swimming: (state.water ?? 0) >= 2, play: playing, stop: stopping, flinch: flinching, dead, snap, hold: actions.hold }, dt);
         playing = undefined;
         stopping = undefined;
         flinching = undefined;

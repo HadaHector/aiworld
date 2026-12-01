@@ -1,4 +1,5 @@
-// A boar's gore: it rushes in and knocks its target off its feet for a moment.
+// A boar's gore: it rushes in and knocks its target off its feet for a moment. The rush is about
+// 1.5x a creature's chase (9 m/s against MOVE_SPEED 6): seen coming, not a blink.
 {
   name: "Gore",
   icon: "weapon-sword-bone",
@@ -11,8 +12,8 @@
   cooldown: 12,
   states: {
     rush: {
-      enter: [{ do: "animation", name: "gore" }, { do: "move", group: "caster", kind: "dash", speed: 22, toTarget: true }],
-      length: { travel: 22 },
+      enter: [{ do: "animation", name: "gore" }, { do: "move", group: "caster", kind: "dash", speed: 9, toTarget: true }],
+      length: { travel: 9 },
       next: "hit",
     },
     hit: {

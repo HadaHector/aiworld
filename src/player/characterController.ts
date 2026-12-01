@@ -68,6 +68,8 @@ export function createCharacter(scene: Scene, start: { x: number; y: number; z: 
       moveX: forward.x * axis.y + right.x * axis.x,
       moveZ: forward.z * axis.y + right.z * axis.x,
       jump: input.takeJump(),
+      // S held, more back than sideways: a step back, facing kept, not a turn to run at the camera.
+      back: axis.y < 0 && -axis.y >= Math.abs(axis.x) * 0.5,
       rise: input.rising(),
       dive: input.diving(),
     };

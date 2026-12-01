@@ -1474,7 +1474,7 @@ export function createServer(options: ServerOptions): Server {
         if (!player) return;
         const length = Math.hypot(message.moveX, message.moveZ);
         const scale = length > 1 ? 1 / length : 1;
-        player.input = { moveX: message.moveX * scale, moveZ: message.moveZ * scale, jump: player.input.jump || message.jump, rise: message.rise === true, dive: message.dive === true };
+        player.input = { moveX: message.moveX * scale, moveZ: message.moveZ * scale, jump: player.input.jump || message.jump, back: message.back === true, rise: message.rise === true, dive: message.dive === true };
         player.ackSeq = message.seq;
         return;
       }
