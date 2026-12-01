@@ -3,7 +3,7 @@ import { createDungeonPresence, type DungeonPresence } from "./dungeonPresence";
 import type { DungeonMessage } from "../sim/protocol";
 import { createQuestMirror } from "./questMirror";
 import { createQuestItemLooks, setQuestItemLooks } from "../ui/questItemLook";
-import { createQuestLog } from "../ui/questLog";
+import { createQuestLog, objectiveLines } from "../ui/questLog";
 import { renderText } from "../sim/text";
 import { createNpcWindow } from "../ui/npcWindow";
 import { castForSettlement } from "../sim/npcs/cast";
@@ -55,7 +55,7 @@ import { nextEnemy } from "./targeting";
 import { EVENT_KIND } from "../sim/skills/events";
 import { FLAG } from "../sim/skills/flags";
 import { attackIcon, loadIconSets, loadItemUseIcons } from "../ui/icons";
-import { loadMarkerKinds, npcMarkers, type MapMarker } from "../map/markers";
+import { loadMarkerKinds, npcMarkers, type MapMarker, type MarkerLine } from "../map/markers";
 import { mouthSite } from "../sim/dungeons";
 import { PLAYER_TEMPLATE } from "../sim/rules/gameRules";
 import { MAX_ZOOM } from "../ui/mapView";
@@ -250,9 +250,14 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       const def = quests.defs.get(id);
       if (!def || active.state !== "active" || !questLog.isTracked(id)) continue;
       const title = renderText(def.text.title, gameRules.text);
+      // The tooltip: the quest and the objectives the area is for, with their counts.
+      const lines = objectiveLines(def, active, gameRules.text);
+      const detail = (only: number | null): MarkerLine[] => lines.filter((_, i) => only === null || i === only).map((l): MarkerLine => ({ kind: l.done ? "done" : "objective", text: l.text }));
       // Where it sends you: a gathering's or a place's area, a hunt's ground (QUESTS.md, *Levels*).
-      for (const o of def.objectives) if ("area" in o && o.area && o.area.dimension === currentDimension) markers.push({ kind: "questArea", x: o.area.x, z: o.area.z, radius: o.area.radius, title });
-      for (const w of def.where) if (w.dimension === currentDimension) markers.push({ kind: "questArea", x: w.x, z: w.z, radius: w.radius, title });
+      def.objectives.forEach((o, i) => {
+        if ("area" in o && o.area && o.area.dimension === currentDimension) markers.push({ kind: "questArea", x: o.area.x, z: o.area.z, radius: o.area.radius, title, detail: detail(i) });
+      });
+      for (const w of def.where) if (w.dimension === currentDimension) markers.push({ kind: "questArea", x: w.x, z: w.z, radius: w.radius, title, detail: detail(null) });
     }
     for (const entity of mirror.entities.values()) {
       if (entity.id === playerId || entity.templateId === PLAYER_TEMPLATE) continue;
@@ -364,7 +369,14 @@ export async function startSession(page: Page, options: SessionOptions): Promise
         worldMap.choices = keptChoices && typeof keptChoices === "object" ? { ...keptChoices } : {};
         savedInterface.worldMap = { markers: worldMap.choices };
       } else if (message.type === "mapPins") {
-        pinMarkers = message.npcs.flatMap(([x, z, mark, services, name, title]) => npcMarkers(markerKinds, x, z, mark, services, title ? `${name} <${title}>` : name));
+        pinMarkers = message.npcs.flatMap(([x, z, mark, services, name, title, pinQuests]) => {
+          // Under the name, the quests behind its mark - to take, to hand in - with their objectives.
+          const detail = (pinQuests ?? []).flatMap(([own, questTitle, lines]): MarkerLine[] => [
+            { kind: "quest", mark: own, text: renderText(questTitle, gameRules.text) },
+            ...(own.startsWith("!") ? lines.map((line): MarkerLine => ({ kind: "objective", text: renderText(line, gameRules.text) })) : []),
+          ]);
+          return npcMarkers(markerKinds, x, z, mark, services, title ? `${name} <${title}>` : name, detail);
+        });
         if (message.home) pinMarkers.push({ kind: "home", x: message.home[0], z: message.home[1], title: "Home" });
         minimap.invalidate();
       } else if (message.type === "mapZones") {
@@ -777,9 +789,10 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     // Its sound at once, as the hand does it (FEEDBACK.md).
     feedback.itemIntent(message);
   };
-  const inventory = createInventoryScreen({ game: gameRules, items: itemRules, mirror: belongings, send: sendItem });
+  const inventory = createInventoryScreen({ game: gameRules, items: itemRules, mirror: belongings, send: sendItem, shop: () => npcWindow.shop });
   // What tooltips hold an item's requirements and books against: the own character.
   setTooltipContext({
+    worn: (slot) => belongings.containers[2]?.[slot] ?? null,
     stat: (id) => {
       const index = gameRules.statIndex.get(id);
       return index === undefined ? undefined : mirror.entities.get(playerId)?.stats.get(index);
@@ -925,6 +938,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     setAttacking: (on) => client.send({ type: "attack", on }),
     useItem: (bagSlot) => sendItem({ type: "itemUse", from: { container: 0, slot: bagSlot } }),
     teleport: (byKey) => aimTeleport(byKey),
+    target: () => targetId,
     // A saved character's layout goes to its record; a quick one's stays in this browser.
     onSave: quick
       ? undefined
@@ -941,6 +955,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     setAttacking: (on) => client.send({ type: "attack", on }),
     teleport: () => aimTeleport(false),
     attackIcon: () => attackIcon(gameRules.skills[gameRules.skillIndex.get("autoAttack") ?? -1], itemRules, belongings.containers[2]),
+    ownId: () => playerId,
   });
   listenWindow("keydown", (e) => {
     if (!view || entering || menuOpen || e.repeat) return;

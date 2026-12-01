@@ -1,7 +1,7 @@
 import type { MapTileCache } from "../map/tileCache";
 import { MAP_METRES_PER_PIXEL } from "../map/tiles";
 import { placeMarkers, type MapMarker, type MarkerKind, type PlacedMarker } from "../map/markers";
-import { drawMarkers, markerAt } from "./mapMarkers";
+import { createMarkerTip, drawMarkers, markersAt } from "./mapMarkers";
 import { createMapView, MAX_ZOOM, MIN_ZOOM } from "./mapView";
 import { BRONZE, GOLD, QUIET_PANEL, TITLE_FONT } from "./theme";
 
@@ -137,12 +137,12 @@ export function createMinimap(): Minimap {
   }, { passive: false });
   view.canvas.addEventListener("click", () => minimap.onOpenMap?.());
   // A marker's name under the pointer, as the canvas's tooltip.
+  const markerTip = createMarkerTip(QUIET_PANEL, element);
   view.canvas.addEventListener("mousemove", (e) => {
     const rect = view.canvas.getBoundingClientRect();
-    const hit = markerAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen);
-    const title = hit ? (hit.count > 1 ? `${hit.marker.title} (+${hit.count - 1})` : hit.marker.title || hit.kind.name) : "";
-    if (view.canvas.title !== title) view.canvas.title = title;
+    markerTip.show(markersAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen), e.clientX, e.clientY);
   });
+  view.canvas.addEventListener("mouseleave", () => markerTip.hide());
 
   function draw(x: number, z: number, facing: number, lookX: number, lookZ: number): void {
     const ctx = view.draw({ centerX: x, centerZ: z, zoom: minimap.settings.zoom });

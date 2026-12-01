@@ -1,7 +1,10 @@
 import type { EntityMirror, MirroredEntity } from "./entityMirror";
 import { BAR_COLOURS, BAR_TEXT, BAR_TRACK, BUTTON_CLASS, GOLD, PANEL, TITLE_FONT, barFill } from "../ui/theme";
 import { PLAYER_TEMPLATE, type GameRules } from "../sim/rules/gameRules";
-import type { CombatEvent } from "../sim/protocol";
+import type { AuraState, CombatEvent } from "../sim/protocol";
+import { describeSkill } from "../sim/rules/skillText";
+import { durationText } from "../sim/rules/formulaFold";
+import { iconFace, iconHtml, skillIcon } from "../ui/icons";
 import { describeEvent } from "../sim/skills/combatLog";
 import { EVENT_KIND } from "../sim/skills/events";
 import { FLAG, FLAG_NAMES } from "../sim/skills/flags";
@@ -164,18 +167,69 @@ export function createCombatHud(options: CombatHudOptions): CombatHud {
       frame.castFill.style.width = `${(entity.cast.channel ? 1 - done : done) * 100}%`;
       text(frame.castText, `${rules.skills[entity.cast.skill]?.name ?? "?"} ${Math.max(0, entity.cast.start + entity.cast.length - now).toFixed(1)}`);
     } else frame.cast.style.display = "none";
-    // Buffs and debuffs: a chip each, with stacks and seconds left.
-    const chips = entity.auras.map((a) => {
-      const skill = rules.skills[a.skill];
-      const left = a.ends > 0 ? Math.max(0, a.ends - now) : 0;
-      return { debuff: skill?.display === "debuff", label: `${skill?.name ?? "?"}${a.stacks > 1 ? ` ×${a.stacks}` : ""}${a.ends > 0 ? ` ${left.toFixed(0)}s` : ""}` };
-    });
-    const signature = chips.map((c) => c.label).join("|");
+    drawAuras(frame, entity, now);
+  }
+
+  // Buffs and debuffs: an icon each, edged blue or red, with its stacks and the time left under it,
+  // and a tooltip - its name, what it does, the time left - while the pointer is on it.
+  const auraTip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 260px; pointer-events: none; display: none; ${PANEL}`, document.body);
+  let hovered: { frame: Frame; magic: number; entity: number } | null = null;
+  const shortTime = (s: number): string => (s >= 3600 ? `${Math.floor(s / 3600)}h` : s >= 60 ? `${Math.floor(s / 60)}m` : `${Math.ceil(s)}s`);
+
+  function auraTooltip(entity: MirroredEntity, aura: AuraState, now: number): string {
+    const skill = rules.skills[aura.skill];
+    if (!skill) return "?";
+    const debuff = skill.display === "debuff";
+    // Its numbers worked out where the own character put it on; as formulas for anyone else's.
+    const mine = aura.caster === ownId();
+    const view = mine ? { rank: mirror.own.spells.find((sp) => sp.skill === aura.skill)?.level ?? 1, stat: (i: number) => mirror.entities.get(ownId())?.stats.get(i) } : undefined;
+    const lines = describeSkill(rules, skill, view).filter((line, i) => i > 0 || !/^(An effect|Cast at|Always on)/.test(line));
+    const caster = mine ? "" : mirror.entities.get(aura.caster)?.name ?? "";
+    const left = aura.ends > 0 ? `${durationText(Math.max(0, aura.ends - now))} left` : "";
+    const escape = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    return `<div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">${iconHtml(skillIcon(skill), 28)}<div><b style="color:${debuff ? "#ff8a7a" : "#8cc8ff"};">${escape(skill.name)}</b>${aura.stacks > 1 ? ` ×${aura.stacks}` : ""}<br><span style="color:#aaa; font-size:10px;">${debuff ? "Debuff" : "Buff"}${caster ? ` · from ${escape(caster)}` : ""}${entity.id === ownId() ? "" : ` · on ${escape(entity.name)}`}</span></div></div>${lines.map((l) => `<div>${escape(l)}</div>`).join("")}${left ? `<div style="margin-top:4px; color:${GOLD};">${left}</div>` : ""}`;
+  }
+
+  function drawAuras(frame: Frame, entity: MirroredEntity, now: number): void {
+    const signature = `${entity.id}:${entity.auras.map((a) => `${a.magic}.${a.stacks}`).join("|")}`;
     if (frame.auras.dataset.sig !== signature) {
       frame.auras.dataset.sig = signature;
       frame.auras.innerHTML = "";
-      for (const chip of chips) {
-        el("span", `padding: 1px 6px; border-radius: 3px; font-size: 10px; border: 1px solid ${chip.debuff ? "#b0453a" : "#4a86b0"}; background: ${chip.debuff ? "linear-gradient(#6b2320, #3e1210)" : "linear-gradient(#1f4d6b, #102a3e)"}; box-shadow: 0 0 0 1px #000;`, frame.auras).textContent = chip.label;
+      for (const aura of entity.auras) {
+        const skill = rules.skills[aura.skill];
+        const debuff = skill?.display === "debuff";
+        const box = el("div", `position: relative; width: 26px; flex: none; text-align: center;`, frame.auras);
+        const face = el("div", `position: relative; width: 26px; height: 26px; border-radius: 3px; overflow: hidden; border: 1px solid ${debuff ? "#d0503f" : "#4a96d0"}; box-shadow: 0 0 0 1px #000; box-sizing: border-box; background: #120f0a;`, box);
+        iconFace(face, skillIcon(skill));
+        if (aura.stacks > 1) el("div", "position: absolute; right: 1px; bottom: 0; font: 700 10px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 1px #000, 0 0 2px #000;", face).textContent = String(aura.stacks);
+        const time = el("div", "font: 600 9px/1.2 system-ui, sans-serif; color: #ddd; text-shadow: 0 1px 1px #000; height: 11px;", box);
+        time.dataset.ends = String(aura.ends);
+        box.addEventListener("mouseenter", () => (hovered = { frame, magic: aura.magic, entity: entity.id }));
+        box.addEventListener("mousemove", (e) => {
+          auraTip.style.left = `${Math.min(window.innerWidth - auraTip.offsetWidth - 8, e.clientX + 14)}px`;
+          auraTip.style.top = `${Math.max(8, Math.min(window.innerHeight - auraTip.offsetHeight - 8, e.clientY + 14))}px`;
+        });
+        box.addEventListener("mouseleave", () => {
+          hovered = null;
+          auraTip.style.display = "none";
+        });
+      }
+      if (hovered?.frame === frame && !entity.auras.some((a) => a.magic === hovered!.magic)) {
+        hovered = null;
+        auraTip.style.display = "none";
+      }
+    }
+    // The time left, each frame.
+    for (const time of frame.auras.querySelectorAll<HTMLElement>("[data-ends]")) {
+      const ends = Number(time.dataset.ends);
+      text(time, ends > 0 ? shortTime(Math.max(0, ends - now)) : "");
+    }
+    if (hovered?.frame === frame) {
+      const aura = entity.auras.find((a) => a.magic === hovered!.magic);
+      if (aura && hovered.entity === entity.id) {
+        const html = auraTooltip(entity, aura, now);
+        if (auraTip.dataset.html !== html) auraTip.innerHTML = auraTip.dataset.html = html;
+        auraTip.style.display = "";
       }
     }
   }
@@ -195,7 +249,13 @@ export function createCombatHud(options: CombatHudOptions): CombatHud {
         if (xpBar.style.width !== width) xpBar.style.width = width;
       }
       xpBar.style.display = experience ? "block" : "none";
-      drawFrame(targetFrame, targetId ? mirror.entities.get(targetId) : undefined, now, true);
+      const target = targetId ? mirror.entities.get(targetId) : undefined;
+      drawFrame(targetFrame, target, now, true);
+      // A frame that went away takes its tooltip with it.
+      if (hovered && ((hovered.frame === targetFrame && !target) || (hovered.frame === ownFrame && !own))) {
+        hovered = null;
+        auraTip.style.display = "none";
+      }
       // The own cast bar.
       if (own?.cast) {
         const done = Math.min(1, Math.max(0, (now - own.cast.start) / Math.max(own.cast.length, 1e-6)));
@@ -220,7 +280,7 @@ export function createCombatHud(options: CombatHudOptions): CombatHud {
     dispose() {
       chat.dispose();
       style.remove();
-      for (const e of [ownFrame.root, targetFrame.root, castBar, bar, xpBar, deadBox]) e.remove();
+      for (const e of [ownFrame.root, targetFrame.root, castBar, bar, xpBar, deadBox, auraTip]) e.remove();
     },
   };
 }

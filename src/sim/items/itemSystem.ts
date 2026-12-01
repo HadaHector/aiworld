@@ -130,14 +130,22 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
     if (looter?.stats) context.set(statValues(looter.stats), game.stats.length);
     loot.items = [];
     loot.money = new Array<number>(items.currencies.length).fill(0);
+    // The same stacking item dropped twice is one pile (playtest notes 2): counts by type, in the
+    // order they first dropped; what does not stack stays one slot each.
+    const piles: { type: number; count: number }[] = [];
     for (const drop of rollLoot(items, def.loot, context, random, new Set(looter ? (world.originsOf?.(looter) ?? []) : []))) {
       if ("currency" in drop) {
         loot.money[drop.currency] += drop.amount;
         continue;
       }
-      const type = items.types[drop.type];
-      for (let left = drop.count; left > 0; left -= type.stack) {
-        loot.items.push(store.make(drop.type, Math.min(left, type.stack), roll32(random)(), type.durability).id);
+      const same = items.types[drop.type].stack > 1 ? piles.find((p) => p.type === drop.type) : undefined;
+      if (same) same.count += drop.count;
+      else piles.push({ type: drop.type, count: drop.count });
+    }
+    for (const pile of piles) {
+      const type = items.types[pile.type];
+      for (let left = pile.count; left > 0; left -= type.stack) {
+        loot.items.push(store.make(pile.type, Math.min(left, type.stack), roll32(random)(), type.durability).id);
       }
     }
     loot.rolled = true;
@@ -368,6 +376,9 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
 
     hasLoot: (entity) => !!entity.loot && hasContents(entity.loot),
     release(entity) {
+      // What it sold and could have bought back goes with it.
+      for (const entry of entity.belongings?.buyback ?? []) store.remove(entry.item);
+      if (entity.belongings) entity.belongings.buyback = [];
       const loot = entity.loot;
       if (!loot) return;
       for (const id of loot.items) if (id != null) store.remove(id);
@@ -383,6 +394,12 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
       source.loot ??= { items: [], money: new Array<number>(items.currencies.length).fill(0), rolled: true, armed: false, rolls: 0, respawnAt: 0, expires: Infinity };
       const loot = (source.loot.private ??= new Map());
       const list = loot.get(player.id) ?? [];
+      // A second drop of the same quest item joins the first, where the stack has room.
+      const pile = def.stack > 1 ? list.map((id: number | null) => (id == null ? undefined : store.get(id))).find((it: ItemInstance | undefined) => it && it.type === type && it.roll === roll >>> 0 && it.count + count <= def.stack) : undefined;
+      if (pile) {
+        pile.count += count;
+        return true;
+      }
       list.push(store.make(type, count, roll, def.durability).id);
       loot.set(player.id, list);
       return true;

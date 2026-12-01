@@ -5,7 +5,7 @@ import { renderText, type TextTable } from "../sim/text";
 import type { QuestMirror } from "../game/questMirror";
 import type { QuestRules } from "../sim/quests/quest";
 import { renderQuest } from "./questLog";
-import { drawItem, itemTooltip } from "./inventoryScreen";
+import { drawItem, itemTooltip, placeTip } from "./inventoryScreen";
 import type { GameRules } from "../sim/rules/gameRules";
 import type { ItemState } from "../sim/protocol";
 import { BUTTON_CLASS, CLOSE_CLASS, DIM, HEADING, PANEL, SLOT, SLOT_CLASS, TEXT, WINDOW_HEAD } from "./theme";
@@ -21,6 +21,8 @@ export interface NpcWindow {
   readonly visible: boolean;
   /** The NPC the window is open for, 0 for none. */
   readonly npc: number;
+  /** The vendor whose shop is open and buys, 0 for none: a right-click in the bag sells to it. */
+  readonly shop: number;
   open: (message: NpcWindowMessage, name: string, title: string) => void;
   /** Why the server would not, said in the window. */
   refused: (reason: string) => void;
@@ -86,7 +88,7 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
   let after = "";
   let unsubscribe: (() => void) | null = null;
 
-  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 240px; pointer-events: none; display: none; ${PANEL}`, document.body);
+  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 500px; pointer-events: none; display: none; ${PANEL}`, document.body);
   /** A grid of shop slots, in the bag's style. */
   const grid = (): HTMLElement => el("div", "display: grid; grid-template-columns: repeat(7, 38px); gap: 4px;", body);
 
@@ -100,10 +102,8 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
       act();
     });
     cell.addEventListener("mousemove", (e) => {
-      tip.innerHTML = itemTooltip(options.game, items, state, { unrolled, price });
-      tip.style.display = "";
-      tip.style.left = `${Math.max(8, Math.min(window.innerWidth - 250, e.clientX - 260))}px`;
-      tip.style.top = `${Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, e.clientY - 20))}px`;
+      tip.innerHTML = itemTooltip(options.game, items, state, { unrolled, price, compare: true });
+      placeTip(tip, e.clientX, e.clientY);
     });
     cell.addEventListener("mouseleave", () => (tip.style.display = "none"));
   }
@@ -152,8 +152,8 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
       const stock = grid();
       for (const [index, entry] of current!.stock.entries()) {
         const type = typeOf(entry.type);
-        // Stock is not made until bought: its stats show as ranges.
-        shopCell(stock, { id: 0, type: entry.type, roll: 0, count: entry.count, durability: type?.durability ?? 0 }, true, `Buy for ${money(entry.price)}`, () => send({ type: "shopBuy", npc, index }));
+        // Stock is rolled by the server: its stats show as they will be when bought.
+        shopCell(stock, { id: 0, type: entry.type, roll: entry.roll, count: entry.count, durability: type?.durability ?? 0 }, false, `Buy for ${money(entry.price)}`, () => send({ type: "shopBuy", npc, index }));
       }
     }
     if (current!.sellRate > 0) {
@@ -170,6 +170,16 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
         shopCell(sales, item, false, `Sell for ${money(Math.floor(type.value * current!.sellRate * item.count * worn))}`, () => send({ type: "shopSell", npc, from: { container: 0, slot } }));
       });
       if (!any) el("div", `color: ${DIM}; font-size: 11px;`, body, "Nothing to sell.");
+      // What was sold this session, newest first: bought back for what it fetched.
+      if (current!.buyback.length > 0) {
+        el("div", HEADING, body, "Buy back");
+        el("div", `color: ${DIM}; font-size: 11px; margin-bottom: 4px;`, body, "What you sold this session. Right-click to buy it back.");
+        const back = grid();
+        for (let index = current!.buyback.length - 1; index >= 0; index--) {
+          const { item, price } = current!.buyback[index];
+          shopCell(back, item, false, `Buy back for ${money(price)}`, () => send({ type: "shopBuyback", npc, index }));
+        }
+      }
     }
     el("div", `margin-top: 6px; color: ${DIM}; font-size: 11px;`, body, `Your purse: ${money(belongings.wallet[items.main] ?? 0)}`);
   }
@@ -181,7 +191,7 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
     if (page === SHOP && current.stock.length > 0) return renderShop(npc);
     const onPage = current.quests.find((q) => q.id === page);
     if (onPage) return renderPage(npc, onPage.id, onPage.state);
-    if (current.greeting) el("div", `font-style: italic; color: ${TEXT}; margin-bottom: 6px;`, body, `"${renderText({ text: current.greeting, args: current.greetingArgs }, options.text)}"`);
+    if (current.greeting) el("div", `font-style: italic; color: ${TEXT}; margin-bottom: 6px; white-space: pre-line;`, body, `"${renderText({ text: current.greeting, args: current.greetingArgs }, options.text)}"`);
     // One row for each thing it offers: its quests ("!" to take, "?" to hand in, grey while in
     // progress), then its services, each with its sign.
     const row = (mark: string, markColour: string, label: string, colour: string, act: () => void): void => {
@@ -230,6 +240,9 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
     },
     get npc() {
       return current?.npc ?? 0;
+    },
+    get shop() {
+      return root.style.display !== "none" && page === SHOP && current && current.sellRate > 0 ? current.npc : 0;
     },
     open(message, name, title) {
       // Newly talked to (not the window asked for again after an action), with one thing only to

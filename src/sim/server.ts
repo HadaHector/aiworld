@@ -1,7 +1,7 @@
 import { dimensionSeed, type DimensionDef } from "../world/content/dimensions";
 import { createDimension, type Dimension, type DimensionWorld } from "./dimension";
 import type { BodyInput } from "./playerBody";
-import { PROTOCOL_VERSION, cleanChoices, type ChatSend, type ClientMessage, type EntityAppearance, type ServerMessage } from "./protocol";
+import { PROTOCOL_VERSION, cleanChoices, type ChatSend, type ClientMessage, type EntityAppearance, type MapPins, type PinQuest, type ServerMessage } from "./protocol";
 import { createReplicator, type Replicator } from "./replication";
 import { addModifier, removeSource } from "./stats";
 import { restore } from "./resources";
@@ -30,7 +30,8 @@ import { exportBelongings, importBelongings } from "./items/save";
 import { startingPlace, startPoint } from "./spawn";
 import { chooseStarts, type ChosenStart } from "../world/settlements/starts";
 import { clampStanding, factionDef, standingWith, tierOf } from "./factions";
-import { buy, buyPrice, sell } from "./items/shop";
+import { buy, buyBack, buyPrice, sell } from "./items/shop";
+import { itemState } from "./items/itemReplication";
 import { createNpcSystem, type NpcSystem } from "./npcs/system";
 import { createQuestSystem, type QuestSystem } from "./quests/system";
 import { type HeldPlace, createWorldQuestState, generateQuests, questOrder } from "./quests/generator";
@@ -766,7 +767,20 @@ export function createServer(options: ServerOptions): Server {
 
   /** What a player asks of an NPC (NPCS.md, *Services*): to talk, buy, sell, have gear mended, or
    *  make its inn home. Each checks again that the NPC is near and will talk. */
-  function npcMessage(connection: Connection, player: Player, message: Extract<ClientMessage, { type: "talk" | "shopBuy" | "shopSell" | "npcRepair" | "setHome" }>): void {
+  /** Each vendor's stock as made (playtest notes, owner 2026-12-01): one roll per entry, so its
+   *  tooltip shows the item's real stats and buying gives exactly that one. Rolled when first shown,
+   *  re-rolled when bought; kept with the NPC entity, not saved. */
+  const shopRolls = new WeakMap<Entity, number[]>();
+  const freshRoll = (): number => Math.floor(Math.random() * 4294967296) >>> 0;
+  function stockRolls(npc: Entity, stock: { items: readonly unknown[] }): number[] {
+    const kept = shopRolls.get(npc);
+    if (kept && kept.length === stock.items.length) return kept;
+    const rolls = stock.items.map(() => freshRoll());
+    shopRolls.set(npc, rolls);
+    return rolls;
+  }
+
+  function npcMessage(connection: Connection, player: Player, message: Extract<ClientMessage, { type: "talk" | "shopBuy" | "shopSell" | "shopBuyback" | "npcRepair" | "setHome" }>): void {
     const id = message.npc >>> 0;
     const npc = loaded.get(player.entity.dimension)?.entities.get(id);
     const talked = npc ? npcSystem.talk(player.entity, npc) : "notNpc";
@@ -797,21 +811,35 @@ export function createServer(options: ServerOptions): Server {
           repair: services.repair === true,
           innkeeper: services.innkeeper === true,
           home: !!home && home.dimension === npc!.dimension && Math.hypot(home.x - npc!.x, home.z - npc!.z) < 12,
-          stock: stock && ctx ? stock.items.map((e) => ({ type: ctx.items.types[e.type].id, count: e.count, price: buyPrice(ctx, e, discount) })) : [],
+          stock: stock && ctx ? stock.items.map((e, i) => ({ type: ctx.items.types[e.type].id, count: e.count, price: buyPrice(ctx, e, discount), roll: stockRolls(npc!, stock)[i] })) : [],
           sellRate: stock && options.items ? options.items.config.sellRate : 0,
+          buyback: stock && ctx ? (player.entity.belongings?.buyback ?? []).flatMap((e) => {
+            const item = itemState(ctx.items, ctx.store, e.item);
+            return item ? [{ item, price: e.price }] : [];
+          }) : [],
           quests,
         });
         return;
       }
       case "shopBuy": {
         if (!stock || !ctx || !itemSystem) return refuse("notVendor");
-        const why = buy(ctx, player.entity, stock, message.index >>> 0, discount, () => Math.floor(Math.random() * 4294967296) >>> 0);
+        // What was shown is what is bought: the entry's own roll, then a fresh one stocked in its place.
+        const index = message.index >>> 0;
+        const rolls = stockRolls(npc!, stock);
+        const why = buy(ctx, player.entity, stock, index, discount, () => rolls[index] ?? 0);
         if (why) return refuse(why);
+        if (index < rolls.length) rolls[index] = freshRoll();
         break;
       }
       case "shopSell": {
         if (!stock || !ctx) return refuse("notVendor");
         const why = sell(ctx, player.entity, { container: message.from?.container >>> 0, slot: message.from?.slot >>> 0 });
+        if (why) return refuse(why);
+        break;
+      }
+      case "shopBuyback": {
+        if (!stock || !ctx) return refuse("notVendor");
+        const why = buyBack(ctx, player.entity, message.index >>> 0);
         if (why) return refuse(why);
         break;
       }
@@ -831,7 +859,7 @@ export function createServer(options: ServerOptions): Server {
         break;
       }
     }
-    connection.end.send({ type: "npcDone", npc: id, what: message.type === "shopBuy" ? "buy" : message.type === "shopSell" ? "sell" : message.type === "npcRepair" ? "repair" : "home" });
+    connection.end.send({ type: "npcDone", npc: id, what: message.type === "shopBuy" || message.type === "shopBuyback" ? "buy" : message.type === "shopSell" ? "sell" : message.type === "npcRepair" ? "repair" : "home" });
   }
 
   /** Takes a player out of where it is and sends it to a dimension, at a point or a start. */
@@ -1586,6 +1614,7 @@ export function createServer(options: ServerOptions): Server {
       case "talk":
       case "shopBuy":
       case "shopSell":
+      case "shopBuyback":
       case "npcRepair":
       case "setHome": {
         if (player && body) npcMessage(connection, player, message);
@@ -1801,12 +1830,14 @@ export function createServer(options: ServerOptions): Server {
           messages.push({ type: "markers", list });
         }
         // The map's pins: the NPCs further out too, with their marks and services, and the home.
-        const npcs: [number, number, string, string[], string, string][] = [];
+        const npcs: MapPins["npcs"] = [];
         for (const npc of npcSystem.debug.active(entity.dimension)) {
           if (Math.hypot(npc.x - entity.x, npc.z - entity.z) > MAP_PIN_RANGE) continue;
           const mark = questSystem.markerFor(entity, npc) ?? "";
           const services = npcSystem.servicesOf(npc);
-          if (mark || services.length > 0) npcs.push([Math.round(npc.x * 10) / 10, Math.round(npc.z * 10) / 10, mark, services, npc.name, npc.title ?? ""]);
+          // The quests behind the mark, for the map's tooltip: those to take or hand in first.
+          const quests = mark ? questSystem.marksFor(entity, npc).map(({ def, mark: own }): PinQuest => [own, def.text.title, def.objectives.map((o) => o.line)]) : [];
+          if (mark || services.length > 0) npcs.push([Math.round(npc.x * 10) / 10, Math.round(npc.z * 10) / 10, mark, services, npc.name, npc.title ?? "", quests]);
         }
         const player = connection.player;
         const home = player?.character?.travel.home ?? player?.quickHome;

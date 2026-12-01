@@ -270,6 +270,13 @@ await section("belongings", () => {
   const have = { level: 10, swordSkill: 0 };
   const lines = requirementLines(iron.requires.source, { itemLevel: iron.itemLevel }, (id) => have[id], names);
   check("an iron sword's requirements: the sword skill is the one missing", lines.length >= 1 && lines.filter((l) => !l.met).length === 1 && lines.find((l) => !l.met).text.includes("10"), JSON.stringify(lines));
+  {
+    const laddered = items.types.find((t) => t.parts.line && t.requires && t.itemLevel >= 4);
+    if (laddered) {
+      const text = requirementLines(laddered.requires.source, { itemLevel: laddered.itemLevel }, () => 0, names).map((l) => l.text).join("; ");
+      check("a level requirement reads \"Level N\", not a comparison", /^Level \d+$/.test(text), text);
+    }
+  }
   have.swordSkill = 10;
   check("...and none missing with it", requirementLines(iron.requires.source, { itemLevel: iron.itemLevel }, (id) => have[id], names).every((l) => l.met));
 
@@ -334,6 +341,17 @@ await section("belongings", () => {
   const far = make("player", 50, 0);
   check("loot out of reach is refused", system.openLoot(far, dummy.id) === "range");
 
+  {
+    // The same stacking loot twice is one pile (playtest notes 2): over many chests, no two part-stacks of a type.
+    let split = 0;
+    for (let n = 0; n < 60; n++) {
+      const other = make("chest", 1, 1);
+      system.openLoot(q, other.id);
+      const piles = other.loot.items.map((id) => system.store.get(id)).filter((it) => it && items.types[it.type].stack > 1);
+      for (const it of piles) if (piles.some((o) => o !== it && o.type === it.type && o.count < items.types[o.type].stack && it.count < items.types[it.type].stack)) split++;
+    }
+    check("the same stacking loot is one slot", split === 0, `${split} split piles`);
+  }
   const chest = make("chest", 1, 1);
   check("a chest is lootable before it is opened", system.lootable(chest) && chest.loot.items.length === 0);
   check("opening a chest rolls it", system.openLoot(q, chest.id) === "" && chest.loot.items.length >= 2);

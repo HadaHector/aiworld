@@ -69,6 +69,9 @@ export interface Belongings {
   lootOpen: number;
   /** Whether a strongbox is in reach this step: the bank can only be used then. */
   bankOpen: boolean;
+  /** What it sold to vendors this session, newest last, with what it was paid: any vendor sells it
+   *  back for that (NPCS.md, *The vendor's shop*). Not saved. */
+  buyback?: { item: number; price: number }[];
 }
 
 /** What a corpse, a chest or an item on the ground holds (see ITEMS.md, *Loot*). */
