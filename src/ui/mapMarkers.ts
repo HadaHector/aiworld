@@ -102,12 +102,71 @@ export function drawMarkers(ctx: CanvasRenderingContext2D, placed: readonly Plac
   }
 }
 
-/** The topmost marker under a CSS pixel, for a tooltip - an area counts anywhere inside it. */
-export function markerAt(placed: readonly PlacedMarker[], x: number, y: number, toScreen: (x: number, z: number) => { x: number; y: number }): PlacedMarker | null {
+/** Every marker under a CSS pixel, topmost first - an area counts anywhere inside it. */
+export function markersAt(placed: readonly PlacedMarker[], x: number, y: number, toScreen: (x: number, z: number) => { x: number; y: number }): PlacedMarker[] {
+  const out: PlacedMarker[] = [];
   for (let i = placed.length - 1; i >= 0; i--) {
     const p = placed[i];
     const reach = p.kind.shape === "area" && p.edge === null ? Math.max(p.kind.size / 2, areaPixels(p.marker, toScreen)) : Math.max(6, p.kind.size / 2);
-    if (Math.hypot(p.x - x, p.y - y) <= reach) return p;
+    if (Math.hypot(p.x - x, p.y - y) <= reach) out.push(p);
   }
-  return null;
+  // Points before the areas they stand in: the "!" under the pointer matters more than the circle round it.
+  return out.sort((a, b) => Number(a.kind.shape === "area") - Number(b.kind.shape === "area"));
 }
+
+const escape = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const MARK_COLOURS: Record<string, string> = { "!": "#f2d64b", "?": "#f2d64b", "!grey": "#9a9a9a", "?grey": "#9a9a9a" };
+
+/** The tooltip of what is under the pointer on a map: each marker's title and its detail lines - a
+ *  quest giver's quests with their objectives, a quest area's objectives - at once, not the browser's
+ *  slow title. */
+export function markerTooltip(hits: readonly PlacedMarker[]): string {
+  const seen = new Set<string>();
+  const blocks: string[] = [];
+  for (const hit of hits.slice(0, 4)) {
+    const title = hit.marker.title || hit.kind.name;
+    const key = `${title}|${(hit.marker.detail ?? []).map((l) => l.text).join("|")}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const lines = [`<b style="color:${hit.kind.colour};">${escape(title)}</b>${hit.count > 1 ? ` <span style="color:#aaa">(+${hit.count - 1})</span>` : ""}`];
+    if (hit.kind.shape === "area" && !hit.marker.detail?.length) lines.push(`<span style="color:#aaa">${escape(hit.kind.name)}</span>`);
+    for (const line of hit.marker.detail ?? []) {
+      if (line.kind === "quest") lines.push(`<span style="color:${MARK_COLOURS[line.mark ?? ""] ?? "#f2d64b"}; font-weight:700;">${escape(line.mark?.[0] ?? "")}</span> <span style="color:#f0e6cc;">${escape(line.text)}</span>`);
+      else lines.push(`<span style="color:${line.kind === "done" ? "#888" : "#d8ceb6"}; ${line.kind === "done" ? "text-decoration: line-through;" : ""} padding-left: 10px; display: inline-block;">- ${escape(line.text)}</span>`);
+    }
+    blocks.push(lines.join("<br>"));
+  }
+  return blocks.join(`<div style="height:1px; background:#4d3f26; margin:4px 0;"></div>`);
+}
+
+/** A tooltip element for a map view: shown by the pointer with what is under it, hidden off markers. */
+export function createMarkerTip(panel: string, parent: HTMLElement = document.body): { show: (hits: readonly PlacedMarker[], x: number, y: number) => void; hide: () => void; dispose: () => void } {
+  const tip = document.createElement("div");
+  tip.style.cssText = `position: fixed; z-index: 1200; padding: 6px 8px; max-width: 300px; pointer-events: none; display: none; font-size: 12px; line-height: 1.35; ${panel}`;
+  parent.appendChild(tip);
+  let shown = "";
+  return {
+    show(hits, x, y) {
+      if (hits.length === 0) {
+        tip.style.display = "none";
+        shown = "";
+        return;
+      }
+      const html = markerTooltip(hits);
+      if (html !== shown) tip.innerHTML = shown = html;
+      tip.style.display = "";
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      tip.style.left = `${Math.max(8, x + 16 + w > window.innerWidth - 8 ? x - 16 - w : x + 16)}px`;
+      tip.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, y + 12))}px`;
+    },
+    hide() {
+      tip.style.display = "none";
+      shown = "";
+    },
+    dispose() {
+      tip.remove();
+    },
+  };
+}
+

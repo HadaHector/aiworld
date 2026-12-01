@@ -45,6 +45,16 @@ export interface MapMarker {
   radius?: number;
   /** The tooltip: a name, a quest's title. */
   title: string;
+  /** More lines under the title in the tooltip: the quests behind a mark, an area's objectives. */
+  detail?: MarkerLine[];
+}
+
+/** A line of a marker's tooltip: a quest's title (with its mark) or an objective under it. */
+export interface MarkerLine {
+  text: string;
+  kind: "quest" | "objective" | "done";
+  /** A quest line's mark ("!", "?", "!grey", "?grey"). */
+  mark?: string;
 }
 
 const SHAPES = ["icon", "dot", "area", "label"] as const;
@@ -88,11 +98,11 @@ export function loadMarkerKinds(sources: readonly PackSource[]): Map<string, Mar
 }
 
 /** An NPC on the map (the server's MapPins): its quest kind, and its highest service kind. */
-export function npcMarkers(kinds: ReadonlyMap<string, MarkerKind>, x: number, z: number, mark: string, services: readonly string[], title: string): MapMarker[] {
+export function npcMarkers(kinds: ReadonlyMap<string, MarkerKind>, x: number, z: number, mark: string, services: readonly string[], title: string, detail?: MarkerLine[]): MapMarker[] {
   const out: MapMarker[] = [];
   let service: MarkerKind | null = null;
   for (const kind of kinds.values()) {
-    if (mark && kind.mark === mark) out.push({ kind: kind.id, x, z, title });
+    if (mark && kind.mark === mark) out.push({ kind: kind.id, x, z, title, detail });
     if (kind.service && services.includes(kind.service) && (!service || kind.priority > service.priority)) service = kind;
   }
   if (service) out.push({ kind: service.id, x, z, title });

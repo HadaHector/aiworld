@@ -50,6 +50,8 @@ export interface ActionBarOptions {
   useItem: (bagSlot: number) => void;
   /** The debug teleport: to the pointer at once from a key, or aimed by the next click from the bar. */
   teleport: (byKey: boolean) => void;
+  /** The selected target's id, 0 for none: a slot shows when it is out of a skill's range. */
+  target?: () => number;
 }
 
 /** What a drag carries onto the bar, as JSON under this type: a BarAction. */
@@ -123,6 +125,8 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
     el("div", `position: absolute; left: 4px; top: 2px; font: 700 10px/1 system-ui, sans-serif; color: ${GOLD}; text-shadow: 0 1px 1px #000; z-index: 2;`, cell).textContent = label;
     const name = el("div", "position: absolute; left: 3px; right: 3px; top: 15px; font-size: 10px; line-height: 1.15; text-shadow: 0 1px 2px #000;", cell);
     const count = el("div", "position: absolute; right: 3px; bottom: 2px; font: 700 10px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 1px #000; z-index: 2;", cell);
+    // Tinted red while the target is out of range, blue while the cost cannot be paid.
+    const tint = el("div", "position: absolute; inset: 0; pointer-events: none; display: none; z-index: 1;", cell);
     const cool = el("div", `position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, 0.66); display: flex; align-items: center; justify-content: center; font: 700 15px system-ui, sans-serif; color: ${GOLD}; text-shadow: 0 1px 2px #000;`, cell);
     cell.addEventListener("mouseenter", () => showTip(i));
     cell.addEventListener("mouseleave", () => (tip.style.display = "none"));
@@ -162,7 +166,7 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
         draw();
       } else set(i, action);
     });
-    return { cell, icon, name, count, cool };
+    return { cell, icon, name, count, cool, tint };
   });
   let dragFrom = -1;
   let dropped = false;
@@ -315,6 +319,29 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
     }
   }
 
+  /** What a skill's formulas read, as the own character has it: the rank and its own stats. */
+  function knownFor(rank: number): (name: string) => number | undefined {
+    const own = mirror.entities.get(options.ownId());
+    return (name) => (name === "level" ? rank : name.startsWith("caster.") ? own?.stats.get(game.statIndex.get(name.slice(7)) ?? -1) : undefined);
+  }
+
+  /** Whether the selected target is beyond a skill's range, measured as the server does: centre to
+   *  centre less both radii, with the rules' leeway. False with no target, or one the skill is not cast at. */
+  function outOfRange(skill: SkillDef, known: (name: string) => number | undefined): boolean {
+    if (skill.target !== "enemy" && skill.target !== "ally") return false;
+    const id = options.target?.() ?? 0;
+    const own = mirror.entities.get(options.ownId());
+    const target = id && id !== options.ownId() ? mirror.entities.get(id) : undefined;
+    if (!own || !target || !skill.range) return false;
+    const hostile = target.template?.hostility === "hostile" || target.template?.hostility === "neutral";
+    if ((skill.target === "enemy") !== hostile) return false;
+    const range = skill.range.constant ?? formulaValue(skill.range.source, known);
+    if (range === undefined) return false;
+    const radius = (e: typeof own): number => e.template?.look.radius ?? 0.5;
+    const gap = Math.hypot(own.x - target.x, own.y - target.y, own.z - target.z) - radius(own) - radius(target);
+    return gap > range + game.combat.rangeLeeway;
+  }
+
   function update(): void {
     placeNew();
     const now = mirror.serverTime();
@@ -326,6 +353,8 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
       let usable = true;
       let lit = false;
       let count = "";
+      let far = false;
+      let poor = false;
       if (action?.kind === "skill") {
         const skill = game.skillIndex.get(action.skill) ?? -1;
         const def = game.skills[skill];
@@ -334,16 +363,30 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
         else {
           const gcd = def.gcd !== "none" ? own.gcdUntil : 0;
           left = Math.max(spell.ready, gcd) - now;
-          // Greyed when the cost cannot be paid - from what the mirror has of the own resources.
-          usable = !def.cost.some((cost) => cost.amount.constant !== null && (ownEntity?.resources.get(cost.resource)?.current ?? 0) < cost.amount.constant);
+          const known = knownFor(spell.level);
+          // Blue when the cost cannot be paid - from what the mirror has of the own resources.
+          poor = def.cost.some((cost) => {
+            const amount = cost.amount.constant ?? formulaValue(cost.amount.source, known);
+            return amount !== undefined && (ownEntity?.resources.get(cost.resource)?.current ?? 0) < amount;
+          });
+          far = outOfRange(def, known);
         }
-      } else if (action?.kind === "attack") lit = own.attacking;
+      } else if (action?.kind === "attack") {
+        lit = own.attacking;
+        const attack = game.skills[game.skillIndex.get("autoAttack") ?? -1];
+        far = !!attack && outOfRange(attack, knownFor(1));
+      }
       else if (action?.kind === "item") {
         const n = bagCount(action.item);
         usable = n > 0;
         count = String(n);
       }
       if (action) c.cell.style.opacity = usable ? "1" : "0.5";
+      const tint = !action ? "" : far ? "rgba(200, 30, 20, 0.45)" : poor ? "rgba(30, 60, 200, 0.5)" : "";
+      if (c.tint.style.background !== tint) {
+        c.tint.style.background = tint;
+        c.tint.style.display = tint ? "" : "none";
+      }
       c.cell.style.boxShadow = lit ? "0 0 0 1px #000, 0 0 10px rgba(240, 201, 121, 0.7), inset 0 0 12px rgba(240, 201, 121, 0.35)" : "";
       c.cell.style.borderColor = lit ? GOLD : "";
       if (c.count.textContent !== count) c.count.textContent = count;

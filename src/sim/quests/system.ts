@@ -60,6 +60,8 @@ export interface QuestSystem {
   /** The mark over an NPC for a player (QUESTS.md, *Markers*): "?" to hand in, "!" to take, "?grey"
    *  in progress, "!grey" a level or two off; "" for none. */
   markerFor(player: Entity, npc: Entity): string;
+  /** The quests behind an NPC's mark for a player, each with its own mark - for the map's tooltips. */
+  marksFor(player: Entity, npc: Entity): { def: QuestDef; mark: string }[];
   /** Talking to an NPC: talk, receive and deliver objectives with it are done. */
   talked(player: Entity, npc: Entity): void;
   accept(player: Entity, npc: Entity, quest: string): string;
@@ -83,6 +85,8 @@ export interface QuestSystem {
 }
 
 const LOOK_EVERY = 0.5;
+/** Which mark wins over an NPC with several quests for a player. */
+const MARK_RANK: Record<string, number> = { "": 0, "!grey": 1, "?grey": 2, "!": 3, "?": 4 };
 /** Ground objects this near a player on the quest are filled; dropped once none has been near for a minute. */
 const OBJECTS_NEAR = 150;
 const OBJECTS_KEEP = 60;
@@ -100,6 +104,24 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
   const defs = new Map<string, QuestDef>();
   const parts = new Map<number, QuestPart>();
   const objectSets = new Map<string, ObjectSet>();
+  /** Every quest that puts a mark over an NPC for a player, with the mark it puts there (QUESTS.md, *Markers*). */
+  const marksOf = (player: Entity, npc: Entity): { def: QuestDef; mark: string }[] => {
+    const id = world.npcId(npc);
+    const part = partOf(player);
+    if (!id || !part) return [];
+    const out: { def: QuestDef; mark: string }[] = [];
+    const level = world.level(player);
+    for (const def of defs.values()) {
+      const active = part.active.get(def.id);
+      if (active && (active.state === "ready" ? def.ender === id : talkMoves(player, def, active, id))) out.push({ def, mark: "?" });
+      else if (active && def.ender === id) out.push({ def, mark: "?grey" });
+      else if (!active && def.giver === id && !part.done.has(def.id) && def.requires.quests.every((q) => part.done.has(q))) {
+        if (level >= def.requires.level) out.push({ def, mark: "!" });
+        else if (level + 2 >= def.requires.level) out.push({ def, mark: "!grey" });
+      }
+    }
+    return out;
+  };
   /** Named creatures standing, by "<quest>#<objective>": the entity, when it may come back once dead, when someone on it was last near. */
   const named = new Map<string, { entity: Entity | null; backAt: number; lastNear: number }>();
   /** Whether a creature is the one an objective names (any of the kind, for one that names none). */
@@ -314,25 +336,12 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
       return out;
     },
     markerFor(player, npc) {
-      const id = world.npcId(npc);
-      const part = partOf(player);
-      if (!id || !part) return "";
       let best = "";
-      const rank: Record<string, number> = { "": 0, "!grey": 1, "?grey": 2, "!": 3, "?": 4 };
-      const consider = (mark: string): void => {
-        if (rank[mark] > rank[best]) best = mark;
-      };
-      const level = world.level(player);
-      for (const def of defs.values()) {
-        const active = part.active.get(def.id);
-        if (active && (active.state === "ready" ? def.ender === id : talkMoves(player, def, active, id))) consider("?");
-        else if (active && def.ender === id) consider("?grey");
-        else if (!active && def.giver === id && !part.done.has(def.id) && def.requires.quests.every((q) => part.done.has(q))) {
-          if (level >= def.requires.level) consider("!");
-          else if (level + 2 >= def.requires.level) consider("!grey");
-        }
-      }
+      for (const { mark } of marksOf(player, npc)) if (MARK_RANK[mark] > MARK_RANK[best]) best = mark;
       return best;
+    },
+    marksFor(player, npc) {
+      return marksOf(player, npc);
     },
     talked(player, npc) {
       const id = world.npcId(npc);

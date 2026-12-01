@@ -138,8 +138,11 @@ The core pack's kinds:
 ### Drawing them
 
 - **Into the view's canvas**, every time the view redraws: icons from the icon set's atlas (a
-  placeholder glyph in the kind's colour where there is none), sorted by priority. Hovering one shows
-  a tooltip with its name (the NPC's name and title, the quest's title, the place's name).
+  placeholder glyph in the kind's colour where there is none), sorted by priority. Hovering shows at
+  once a tooltip of everything under the pointer, points before the areas round them: each one's name
+  (the NPC's name and title, the quest's title, the place's name) and its detail lines - under a "!"
+  or "?" the quests behind the mark (MapPins carries each one's mark, title and objective lines; a
+  "!" lists what the quest asks), under a quest area the objectives it is for, with their counts.
 - **Clusters.** Same-kind markers closer than `cluster` pixels merge into the highest-priority one
   with a small count.
 - **Edge arrows.** A kind with `edge: true` out of the minimap's radius but within `range` is drawn

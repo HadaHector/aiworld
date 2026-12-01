@@ -207,7 +207,7 @@ function itemTooltipAlone(game: GameRules, items: ItemRules, state: ItemState, {
     if (book) lines.push(`<span style="color:${book.met ? "#aaa" : "#ff6a5a"}">Can be learned by: ${book.text}</span>`);
   }
   if (type.equip) lines.push(`<span style="color:#6c6">Equip: ${type.equip.skill}</span>`);
-  if (look?.text) lines.push(`<span style="color:#d8ceb6; font-style:italic;">"${look.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"</span>`);
+  if (look?.text) lines.push(`<span style="color:#d8ceb6; font-style:italic;">"${look.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}"</span>`);
   if (type.quest) lines.push(`<span style="color:#fd6">Quest item${look ? ` · ${look.quest}` : ""}</span>`);
   if (price) lines.push(`<span style="color:#cb8">${price}</span>`);
   else if (type.value > 0) lines.push(`<span style="color:#cb8">${formatMoney(items.currencies[items.main], type.value)}</span>`);

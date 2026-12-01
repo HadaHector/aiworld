@@ -2,7 +2,7 @@ import type { MapTileCache } from "../map/tileCache";
 import { kindShown, placeMarkers, type MapMarker, type MarkerKind, type PlacedMarker } from "../map/markers";
 import { MAP_METRES_PER_PIXEL } from "../map/tiles";
 import { createMapView, MAX_ZOOM, MIN_ZOOM } from "./mapView";
-import { drawMarkers, markerAt } from "./mapMarkers";
+import { createMarkerTip, drawMarkers, markersAt } from "./mapMarkers";
 import { BUTTON_CLASS, DIM, GOLD, PANEL, TEXT, windowHead } from "./theme";
 
 const ZOOM_STEP = 1.15;
@@ -139,6 +139,7 @@ export function createWorldMap(): WorldMap {
   });
   const onMove = (e: MouseEvent): void => {
     if (drag) {
+      markerTip.hide();
       const scale = zoom / MAP_METRES_PER_PIXEL;
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 3) following = false;
       centreX = drag.cx - (e.clientX - drag.x) / scale;
@@ -146,12 +147,11 @@ export function createWorldMap(): WorldMap {
       dirty = true;
       return;
     }
-    if (e.target !== view.canvas) return;
+    if (e.target !== view.canvas) return markerTip.hide();
     const rect = view.canvas.getBoundingClientRect();
-    const hit = markerAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen);
-    const tip = hit ? (hit.count > 1 ? `${hit.marker.title} (+${hit.count - 1})` : hit.marker.title || hit.kind.name) : "";
-    if (view.canvas.title !== tip) view.canvas.title = tip;
+    markerTip.show(markersAt(placed, e.clientX - rect.left, e.clientY - rect.top, view.toScreen), e.clientX, e.clientY);
   };
+  const markerTip = createMarkerTip(PANEL, root);
   const onUp = (): void => {
     drag = null;
     view.canvas.style.cursor = "grab";

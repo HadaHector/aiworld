@@ -1059,6 +1059,12 @@ for (const introSeed of (process.env.INTRO_SEEDS ?? "2,7,8,15").split(",").map(N
     await goTo(q.giver);
     await pump(16);
     check(`${n + 1}: "!" over its giver`, marks().some(([e, m]) => e === giver.id && m === "!"), JSON.stringify(marks()));
+    if (n === 0) {
+      // The map's pin says which quest the "!" is for, and what it asks (the map's tooltip).
+      const pin = last("mapPins")?.npcs.find(([x, z]) => Math.hypot(x - giver.x, z - giver.z) < 0.2);
+      const quest = pin?.[6]?.find(([mark, title]) => mark === "!" && title.text === q.text.title.text);
+      check(`the map pin over the giver names its quest and objectives`, !!quest && quest[2].length === q.objectives.length, JSON.stringify(pin?.[6]));
+    }
     await talkTo(q.giver);
     check(`${n + 1}: offered`, last("npcWindow")?.quests.some((x) => x.id === q.id && x.state === "offer"), JSON.stringify(last("npcWindow")?.quests));
     await send({ type: "questAccept", npc: giver.id, quest: q.id });

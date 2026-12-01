@@ -49,6 +49,16 @@ function el(tag: string, css: string, parent?: HTMLElement, text?: string): HTML
   return e;
 }
 
+/** Text in paragraphs: a blank line starts a new one, a single line break stays a break. */
+export function paragraphs(parent: HTMLElement, text: string, css: string): void {
+  const box = el("div", `${css} margin-bottom: 6px;`, parent);
+  for (const part of text.split(/\n[ \t]*\n/)) {
+    if (part.trim()) el("p", "margin: 0 0 6px; white-space: pre-line;", box, part.trim());
+  }
+  const last = box.lastElementChild as HTMLElement | null;
+  if (last) last.style.marginBottom = "0";
+}
+
 /** An objective's line with its count: "Beasts slain: 1/2", struck through when done. */
 export function objectiveLines(def: QuestDef, active: ActiveQuest | undefined, table: TextTable): { text: string; done: boolean }[] {
   return def.objectives.map((o, i) => {
@@ -70,7 +80,7 @@ export function renderQuest(parent: HTMLElement, def: QuestDef, active: ActiveQu
   const colour = COLOURS[questColour(options.rules, def.level, options.level)];
   el("div", `font: 600 14px/1.3 ${TITLE_FONT}; color: ${colour}; margin-bottom: 4px;`, parent, `${renderText(def.text.title, options.text)}  [${def.level}]`);
   const words = options.page === "offer" ? def.text.offer : options.page === "done" ? def.text.done : def.text.progress;
-  el("div", `color: ${TEXT}; margin-bottom: 6px; white-space: pre-wrap;`, parent, renderText(words, options.text));
+  paragraphs(parent, renderText(words, options.text), `color: ${TEXT};`);
   if (active?.state === "failed") el("div", "color: #ff6a5a; margin-bottom: 4px;", parent, "Failed");
   el("div", HEADING, parent, "Objectives");
   for (const line of objectiveLines(def, active, options.text)) el("div", `color: ${line.done ? DIM : TEXT}; ${line.done ? "text-decoration: line-through;" : ""}`, parent, `- ${line.text}`);

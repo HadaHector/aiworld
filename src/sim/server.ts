@@ -1,7 +1,7 @@
 import { dimensionSeed, type DimensionDef } from "../world/content/dimensions";
 import { createDimension, type Dimension, type DimensionWorld } from "./dimension";
 import type { BodyInput } from "./playerBody";
-import { PROTOCOL_VERSION, cleanChoices, type ChatSend, type ClientMessage, type EntityAppearance, type ServerMessage } from "./protocol";
+import { PROTOCOL_VERSION, cleanChoices, type ChatSend, type ClientMessage, type EntityAppearance, type MapPins, type PinQuest, type ServerMessage } from "./protocol";
 import { createReplicator, type Replicator } from "./replication";
 import { addModifier, removeSource } from "./stats";
 import { restore } from "./resources";
@@ -1801,12 +1801,14 @@ export function createServer(options: ServerOptions): Server {
           messages.push({ type: "markers", list });
         }
         // The map's pins: the NPCs further out too, with their marks and services, and the home.
-        const npcs: [number, number, string, string[], string, string][] = [];
+        const npcs: MapPins["npcs"] = [];
         for (const npc of npcSystem.debug.active(entity.dimension)) {
           if (Math.hypot(npc.x - entity.x, npc.z - entity.z) > MAP_PIN_RANGE) continue;
           const mark = questSystem.markerFor(entity, npc) ?? "";
           const services = npcSystem.servicesOf(npc);
-          if (mark || services.length > 0) npcs.push([Math.round(npc.x * 10) / 10, Math.round(npc.z * 10) / 10, mark, services, npc.name, npc.title ?? ""]);
+          // The quests behind the mark, for the map's tooltip: those to take or hand in first.
+          const quests = mark ? questSystem.marksFor(entity, npc).map(({ def, mark: own }): PinQuest => [own, def.text.title, def.objectives.map((o) => o.line)]) : [];
+          if (mark || services.length > 0) npcs.push([Math.round(npc.x * 10) / 10, Math.round(npc.z * 10) / 10, mark, services, npc.name, npc.title ?? "", quests]);
         }
         const player = connection.player;
         const home = player?.character?.travel.home ?? player?.quickHome;

@@ -1,4 +1,5 @@
 import type { QuestDef, SavedQuests } from "./quests/quest";
+import type { Text } from "./text";
 /**
  * Every message between the client and the server (see SIMULATION.md). Each is a closed, flat
  * record: a `type` tag, then fields of known kinds, so a binary codec can be written for every one
@@ -10,7 +11,7 @@ import type { CombatEvent } from "./skills/events";
 export type { CombatEvent } from "./skills/events";
 
 /** Bumped whenever a message changes shape. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 // --- Client to server ------------------------------------------------------------------------
 
@@ -604,12 +605,17 @@ export interface Markers {
   list: [npc: number, mark: string][];
 }
 
+/** One quest behind an NPC's map mark: its own mark, its title and its objectives' lines - the
+ *  map's tooltip over the "!" or "?" (MAP.md). */
+export type PinQuest = [mark: string, title: Text, objectives: Text[]];
+
 /** What the map shows near the player (MAP.md, *Where they come from*), owner-only: the NPCs standing
  *  within the map's reach with the quest mark each has for it (as in Markers, "" for none) and its
- *  role's services by name, and its home if it is in this dimension. Sent when it changes. */
+ *  role's services by name, the quests behind the mark, and its home if it is in this dimension.
+ *  Sent when it changes. */
 export interface MapPins {
   type: "mapPins";
-  npcs: [x: number, z: number, mark: string, services: string[], name: string, title: string][];
+  npcs: [x: number, z: number, mark: string, services: string[], name: string, title: string, quests: PinQuest[]][];
   home: [x: number, z: number] | null;
 }
 

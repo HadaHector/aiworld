@@ -179,7 +179,7 @@ export function createNpcWindow(options: NpcWindowOptions): NpcWindow {
     if (page === SHOP && current.stock.length > 0) return renderShop(npc);
     const onPage = current.quests.find((q) => q.id === page);
     if (onPage) return renderPage(npc, onPage.id, onPage.state);
-    if (current.greeting) el("div", `font-style: italic; color: ${TEXT}; margin-bottom: 6px;`, body, `"${renderText({ text: current.greeting, args: current.greetingArgs }, options.text)}"`);
+    if (current.greeting) el("div", `font-style: italic; color: ${TEXT}; margin-bottom: 6px; white-space: pre-line;`, body, `"${renderText({ text: current.greeting, args: current.greetingArgs }, options.text)}"`);
     // One row for each thing it offers: its quests ("!" to take, "?" to hand in, grey while in
     // progress), then its services, each with its sign.
     const row = (mark: string, markColour: string, label: string, colour: string, act: () => void): void => {
