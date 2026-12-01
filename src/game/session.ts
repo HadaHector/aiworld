@@ -780,6 +780,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
   const inventory = createInventoryScreen({ game: gameRules, items: itemRules, mirror: belongings, send: sendItem });
   // What tooltips hold an item's requirements and books against: the own character.
   setTooltipContext({
+    worn: (slot) => belongings.containers[2]?.[slot] ?? null,
     stat: (id) => {
       const index = gameRules.statIndex.get(id);
       return index === undefined ? undefined : mirror.entities.get(playerId)?.stats.get(index);
@@ -941,6 +942,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
     setAttacking: (on) => client.send({ type: "attack", on }),
     teleport: () => aimTeleport(false),
     attackIcon: () => attackIcon(gameRules.skills[gameRules.skillIndex.get("autoAttack") ?? -1], itemRules, belongings.containers[2]),
+    ownId: () => playerId,
   });
   listenWindow("keydown", (e) => {
     if (!view || entering || menuOpen || e.repeat) return;

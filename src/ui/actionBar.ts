@@ -1,6 +1,7 @@
 import type { GameRules } from "../sim/rules/gameRules";
 import type { ItemRules } from "../sim/rules/itemRules";
-import { describeSkill } from "../sim/rules/skillText";
+import { describeSkill, type SkillView } from "../sim/rules/skillText";
+import { durationText, formulaValue } from "../sim/rules/formulaFold";
 import type { EntityMirror } from "../game/entityMirror";
 import type { BelongingsMirror } from "../game/belongingsMirror";
 import { TELEPORT_ICON, attackIcon, hasIcon, iconFace, iconHtml, itemIcon, skillIcon, type IconSpec } from "./icons";
@@ -196,8 +197,9 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
   const escape = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   /** A tooltip for something that is not an item: its icon and name, then what it says. */
-  function describe(spec: IconSpec, name: string, color: string, lines: string[], cost = ""): string {
-    const head = `<div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">${iconHtml(spec, 36)}<b style="color:${color}; font-size:13px;">${escape(name)}</b>${cost ? `<span style="margin-left:auto; align-self:flex-start; padding-left:10px;">${cost}</span>` : ""}</div>`;
+  function describe(spec: IconSpec, name: string, color: string, lines: string[], cost = "", cooldown = ""): string {
+    const corner = [cost, cooldown ? `<span style="color:#ccc;">${escape(cooldown)}</span>` : ""].filter(Boolean).join("<br>");
+    const head = `<div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">${iconHtml(spec, 36)}<b style="color:${color}; font-size:13px;">${escape(name)}</b>${corner ? `<span style="margin-left:auto; align-self:flex-start; padding-left:10px; text-align:right;">${corner}</span>` : ""}</div>`;
     return head + lines.map((line) => `<div>${escape(line)}</div>`).join("");
   }
 
@@ -215,13 +217,22 @@ export function createActionBar(parent: HTMLElement, options: ActionBarOptions):
       .join(", ");
   }
 
+  /** A skill's cooldown for the tooltip's corner, "8 s cooldown" - worked out for the character; "" for none. */
+  function cooldownText(skill: SkillDef, view: SkillView): string {
+    const n = skill.cooldown.constant ?? formulaValue(skill.cooldown.source, (name) => (name === "level" ? view.rank : name.startsWith("caster.") ? view.stat(game.statIndex.get(name.slice(7)) ?? -1) : undefined));
+    return n !== undefined && n > 0 ? `${durationText(n)} cooldown` : "";
+  }
+
   /** What a slot says about its action, on hover: an item's own tooltip, or a skill's icon, name and description. */
   function tooltip(action: BarAction): string {
     if (action.kind === "attack") return describe(iconOf(action), "Attack", GOLD, ["Swing at your target with your weapon until you stop or it dies. Press again to stop."]);
     if (action.kind === "teleport") return describe(iconOf(action), "Teleport (debug)", GOLD, [TELEPORT_TEXT]);
     if (action.kind === "skill") {
       const skill = game.skills[game.skillIndex.get(action.skill) ?? -1];
-      return skill ? describe(iconOf(action), skill.name, GOLD, describeSkill(game, skill), costText(skill)) : escape(action.skill);
+      if (!skill) return escape(action.skill);
+      const rank = mirror.own.spells.find((s) => s.skill === skill.index)?.level ?? 1;
+      const view = { rank, stat: (index: number) => mirror.entities.get(options.ownId())?.stats.get(index) };
+      return describe(iconOf(action), skill.name, GOLD, describeSkill(game, skill, view), costText(skill), cooldownText(skill, view));
     }
     const type = items.types[items.typeIndex.get(action.item) ?? -1];
     if (!type) return escape(action.item);

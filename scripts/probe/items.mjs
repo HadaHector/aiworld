@@ -270,6 +270,13 @@ await section("belongings", () => {
   const have = { level: 10, swordSkill: 0 };
   const lines = requirementLines(iron.requires.source, { itemLevel: iron.itemLevel }, (id) => have[id], names);
   check("an iron sword's requirements: the sword skill is the one missing", lines.length >= 1 && lines.filter((l) => !l.met).length === 1 && lines.find((l) => !l.met).text.includes("10"), JSON.stringify(lines));
+  {
+    const laddered = items.types.find((t) => t.parts.line && t.requires && t.itemLevel >= 4);
+    if (laddered) {
+      const text = requirementLines(laddered.requires.source, { itemLevel: laddered.itemLevel }, () => 0, names).map((l) => l.text).join("; ");
+      check("a level requirement reads \"Level N\", not a comparison", /^Level \d+$/.test(text), text);
+    }
+  }
   have.swordSkill = 10;
   check("...and none missing with it", requirementLines(iron.requires.source, { itemLevel: iron.itemLevel }, (id) => have[id], names).every((l) => l.met));
 

@@ -73,6 +73,8 @@ export interface TooltipContext {
   stat: (id: string) => number | undefined;
   /** For a book's skill id: who may read it, and whether the own character may now. Null for none. */
   book: (skill: string) => { text: string; met: boolean } | null;
+  /** What the own character wears in an equipment slot, for comparing an item with it. */
+  worn?: (slot: number) => ItemState | null;
 }
 let tooltipContext: TooltipContext | null = null;
 export function setTooltipContext(context: TooltipContext | null): void {
@@ -90,7 +92,89 @@ export function itemRequirements(game: GameRules, type: ItemTypeDef): { text: st
  *  they rolled, its durability and value - all worked out from its type and roll. `unrolled` is for
  *  an item not yet made (a shop's stock): stats show as their ranges, with no roll. `price` is a line
  *  that replaces the value - what a shop would charge or pay. */
-export function itemTooltip(game: GameRules, items: ItemRules, state: ItemState, { unrolled = false, price = "" }: { unrolled?: boolean; price?: string } = {}): string {
+/** The armour types a ladder line may be (ITEMS.md, *The ladder*): shown in an armour piece's tooltip. */
+const ARMOUR_TYPES = new Set(["cloth", "leather", "mail", "plate"]);
+
+/** An armour piece's type ("Leather"), from the ladder line it was made on; "" for none. */
+export function armourType(type: ItemTypeDef): string {
+  const line = type.parts.line ?? "";
+  return type.kind === "armour" && ARMOUR_TYPES.has(line) ? line.charAt(0).toUpperCase() + line.slice(1) : "";
+}
+
+export interface ItemTooltipOptions {
+  /** An item not yet made (a shop's stock, a reward): stats as their ranges. */
+  unrolled?: boolean;
+  /** A line in place of its value: what a shop charges or pays. */
+  price?: string;
+  /** Beside it, what the own character wears where it would go, and what changes if it is worn. */
+  compare?: boolean;
+}
+
+/** The stats an item gives, by stat and modifier kind; an unrolled one at the middle of its ranges. */
+function statTotals(items: ItemRules, state: ItemState | null, unrolled: boolean, into = new Map<string, number>(), sign = 1): Map<string, number> {
+  const type = state && items.types[items.typeIndex.get(state.type) ?? -1];
+  if (!type || (type.durability > 0 && state.durability === 0 && !unrolled)) return into;
+  const values = itemStats(type, state.roll);
+  type.stats.forEach((s, i) => {
+    const v = unrolled ? (s.whole ? Math.round((s.min + s.max) / 2) : (s.min + s.max) / 2) : values[i];
+    const key = `${s.stat}:${s.kind}`;
+    into.set(key, (into.get(key) ?? 0) + sign * v);
+  });
+  return into;
+}
+
+/** What the own character wears that an item would take the place of: the slot it would go in (an
+ *  empty one of its slots first) and the slots it would fill besides. */
+function replaced(items: ItemRules, type: ItemTypeDef): ItemState[] {
+  const worn = tooltipContext?.worn;
+  if (!worn || type.slots.length === 0) return [];
+  const slot = type.slots.find((s) => !worn(s)) ?? type.slots[0];
+  const out: ItemState[] = [];
+  for (const s of [slot, ...type.fills]) {
+    const state = worn(s);
+    if (state && !out.includes(state)) out.push(state);
+  }
+  // What it goes in may be filled by a two-handed weapon worn in another slot.
+  for (const s of items.slots) {
+    const state = worn(s.index);
+    const other = state && items.types[items.typeIndex.get(state.type) ?? -1];
+    if (state && other && other.fills.includes(slot) && !out.includes(state)) out.push(state);
+  }
+  return out;
+}
+
+/** The stat changes of wearing an item in place of what is worn, as coloured lines - "+3 Stamina" in green. */
+function differenceLines(game: GameRules, items: ItemRules, state: ItemState, worn: ItemState[], unrolled: boolean): string[] {
+  const totals = statTotals(items, state, unrolled);
+  for (const w of worn) statTotals(items, w, false, totals, -1);
+  const lines: string[] = [];
+  for (const stat of game.stats) {
+    for (const kind of game.modifierKinds) {
+      const v = totals.get(`${stat.index}:${kind.index}`);
+      if (!v || Math.abs(v) < 0.05) continue;
+      const shown = Number.isInteger(v) ? String(v) : v.toFixed(1);
+      const unit = kind.id === "percent" ? "%" : kind.id === "multiplier" ? "×" : "";
+      lines.push(`<span style="color:${v > 0 ? "#5d5" : "#f66"}">${v > 0 ? "+" : ""}${shown}${unit} ${stat.name}</span>`);
+    }
+  }
+  return lines;
+}
+
+/** An item's tooltip, and beside it - with `compare`, for an item that is worn - what the own
+ *  character wears where it would go, with the changes wearing it would make. */
+export function itemTooltip(game: GameRules, items: ItemRules, state: ItemState, options: ItemTooltipOptions = {}): string {
+  const own = itemTooltipAlone(game, items, state, options);
+  const type = items.types[items.typeIndex.get(state.type) ?? -1];
+  if (!options.compare || !type || type.slots.length === 0 || !tooltipContext?.worn) return own;
+  const worn = replaced(items, type);
+  const changes = differenceLines(game, items, state, worn, !!options.unrolled);
+  const change = `<div style="margin-top:6px; padding-top:4px; border-top:1px solid #4d3f26;"><span style="color:#aaa">If you wear it:</span><br>${changes.length ? changes.join("<br>") : `<span style="color:#888">No change in stats.</span>`}</div>`;
+  const column = (html: string): string => `<div style="width:230px; flex:none;">${html}</div>`;
+  const equipped = worn.map((w) => `<div style="color:#888; font-size:10px; margin-bottom:2px;">Equipped</div>${itemTooltipAlone(game, items, w, {})}`).join(`<div style="height:8px;"></div>`);
+  return `<div style="display:flex; gap:10px; align-items:flex-start;">${column(own + change)}${equipped ? `<div style="width:230px; flex:none; padding-left:10px; border-left:1px solid #4d3f26;">${equipped}</div>` : ""}</div>`;
+}
+
+function itemTooltipAlone(game: GameRules, items: ItemRules, state: ItemState, { unrolled = false, price = "" }: ItemTooltipOptions = {}): string {
   const index = items.typeIndex.get(state.type);
   if (index === undefined) return `<b>${state.type}</b><br><i>not in these packs</i>`;
   const type = items.types[index];
@@ -98,7 +182,8 @@ export function itemTooltip(game: GameRules, items: ItemRules, state: ItemState,
   // A quest item is named for its quest line ("Letter for Thilsell"), and drawn with its own icon or tint.
   const look = type.quest ? questItemLook(state) : null;
   const head = [`<b style="color:${rarity.color}">${look?.name ?? type.name}</b>${state.count > 1 ? ` x${state.count}` : ""}`];
-  head.push(`<span style="color:#aaa">${rarity.name} ${type.kind}${type.slots.length ? ` · ${type.slots.map((s) => items.slots[s].name).join(" or ")}` : ""}${type.fills.length ? " · two-handed" : ""}</span>`);
+  const armour = armourType(type);
+  head.push(`<span style="color:#aaa">${rarity.name} ${armour ? `${armour} armour` : type.kind}${type.slots.length ? ` · ${type.slots.map((s) => items.slots[s].name).join(" or ")}` : ""}${type.fills.length ? " · two-handed" : ""}</span>`);
   const lines = [`<div style="display:flex; gap:8px; align-items:center;">${iconHtml(lookedIcon(itemIcon(type, rarity.color), look), 36)}<div>${head.join("<br>")}</div></div>`];
   const values = itemStats(type, state.roll);
   type.stats.forEach((s, i) => {
@@ -127,6 +212,16 @@ export function itemTooltip(game: GameRules, items: ItemRules, state: ItemState,
   if (price) lines.push(`<span style="color:#cb8">${price}</span>`);
   else if (type.value > 0) lines.push(`<span style="color:#cb8">${formatMoney(items.currencies[items.main], type.value)}</span>`);
   return lines.join("<br>");
+}
+
+/** Puts a tooltip by the pointer, kept on screen: to its right and above it where there is room. */
+export function placeTip(tip: HTMLElement, x: number, y: number): void {
+  tip.style.display = "";
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const left = x + 14 + w > window.innerWidth - 8 ? x - 14 - w : x + 14;
+  tip.style.left = `${Math.max(8, left)}px`;
+  tip.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, y - h - 8))}px`;
 }
 
 /** A slot's face: the item's icon (or a placeholder for its kind) on a square tinted in the rarity's colour, and a count. */
@@ -169,7 +264,7 @@ export function createInventoryScreen({ game, items, mirror, send }: InventoryOp
   repair.addEventListener("click", () => send({ type: "itemRepair" }));
   const money = el("div", `margin-top: 8px; padding-top: 6px; border-top: 1px solid #4d3f26; color: ${GOLD}; font-weight: 600;`, root);
   const message = el("div", "margin-top: 4px; min-height: 16px; color: #e88;", root);
-  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 240px; pointer-events: none; display: none; ${PANEL}`, document.body);
+  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 500px; pointer-events: none; display: none; ${PANEL}`, document.body);
 
   let dragging: { container: number; slot: number } | null = null;
   let dropped = false;
@@ -232,18 +327,30 @@ export function createInventoryScreen({ game, items, mirror, send }: InventoryOp
       activate();
     });
     cell.addEventListener("mousemove", (e) => {
-      const state = mirror.containers[container]?.[slot];
-      if (!state) {
-        tip.style.display = "none";
-        return;
-      }
-      tip.innerHTML = itemTooltip(game, items, state);
-      tip.style.display = "";
-      tip.style.left = `${Math.min(window.innerWidth - 250, e.clientX + 14)}px`;
-      tip.style.top = `${Math.max(8, e.clientY - tip.offsetHeight - 8)}px`;
+      hover = { container, slot, x: e.clientX, y: e.clientY };
+      showHover();
     });
-    cell.addEventListener("mouseleave", () => (tip.style.display = "none"));
+    cell.addEventListener("mouseleave", () => {
+      hover = null;
+      tip.style.display = "none";
+    });
     return cell;
+  }
+
+  /** The slot under the pointer, and where the pointer is: its tooltip follows what is in the slot
+   *  now - an item swapped in by a right click shows at once, under a still cursor. */
+  let hover: { container: number; slot: number; x: number; y: number } | null = null;
+  let shown = "";
+  function showHover(): void {
+    const state = hover ? mirror.containers[hover.container]?.[hover.slot] : null;
+    if (!hover || !state || root.style.display === "none") {
+      tip.style.display = "none";
+      shown = "";
+      return;
+    }
+    const html = itemTooltip(game, items, state, { compare: hover.container !== EQUIPMENT });
+    if (html !== shown) tip.innerHTML = shown = html;
+    placeTip(tip, hover.x, hover.y);
   }
 
   const equipCells = items.slots.map((s) => {
@@ -281,6 +388,7 @@ export function createInventoryScreen({ game, items, mirror, send }: InventoryOp
     });
     bankBox.style.display = mirror.bankOpen ? "" : "none";
     money.textContent = items.currencies.map((c) => `${c.name}: ${formatMoney(c, mirror.wallet[c.index] ?? 0)}`).join("   ");
+    if (hover) showHover();
     const refused = mirror.refused;
     message.textContent = refused && performance.now() - refused.at < 4000 ? refusalText(game, items, refused) : "";
   }
@@ -331,7 +439,7 @@ export function createLootWindow({ game, items, mirror, send }: InventoryOptions
   all.className = BUTTON_CLASS;
   all.textContent = "Take all";
   all.addEventListener("click", () => send({ type: "lootTake", slot: TAKE_ALL }));
-  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 240px; pointer-events: none; display: none; ${PANEL}`, document.body);
+  const tip = el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 500px; pointer-events: none; display: none; ${PANEL}`, document.body);
 
   function refresh(): void {
     const loot = mirror.loot;
@@ -341,6 +449,8 @@ export function createLootWindow({ game, items, mirror, send }: InventoryOptions
       return;
     }
     title.textContent = "Loot";
+    // The rows are made anew: the one under the pointer may be gone.
+    tip.style.display = "none";
     list.innerHTML = "";
     const coins = loot.money.map((n, c) => (n > 0 ? formatMoney(items.currencies[c], n) + (c === items.main ? "" : ` ${items.currencies[c].name}`) : "")).filter(Boolean);
     if (coins.length > 0) el("div", `color:${GOLD}; font-weight: 600; padding: 2px 0;`, list).textContent = coins.join(", ");
@@ -354,10 +464,8 @@ export function createLootWindow({ game, items, mirror, send }: InventoryOptions
       name.textContent = `${type?.name ?? state.type}${state.count > 1 ? ` x${state.count}` : ""}`;
       row.addEventListener("click", () => send({ type: "lootTake", slot }));
       row.addEventListener("mousemove", (e) => {
-        tip.innerHTML = itemTooltip(game, items, state);
-        tip.style.display = "";
-        tip.style.left = `${e.clientX + 14}px`;
-        tip.style.top = `${e.clientY + 10}px`;
+        tip.innerHTML = itemTooltip(game, items, state, { compare: true });
+        placeTip(tip, e.clientX, e.clientY);
       });
       row.addEventListener("mouseleave", () => (tip.style.display = "none"));
     });

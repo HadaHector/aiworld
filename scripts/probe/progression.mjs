@@ -12,6 +12,8 @@ import { levelGains } from "../../src/sim/progression/levelUp.ts";
 import { exportProgress, importProgress } from "../../src/sim/progression/save.ts";
 import { loadContentFromDisk } from "../diskContent.mjs";
 import { formulaText } from "../../src/sim/rules/formulaText.ts";
+import { durationText, formulaValue } from "../../src/sim/rules/formulaFold.ts";
+import { describeSkill } from "../../src/sim/rules/skillText.ts";
 import { chapterText, ruleBookChapters } from "../../src/ui/ruleBook.ts";
 import { createWorldData, WORLD_SEED } from "../../src/world/worldData.ts";
 import { createServer } from "../../src/sim/server.ts";
@@ -135,7 +137,20 @@ await section("rule book", () => {
     [{ if: [{ ge: ["a", "b"] }, 1, 0] }, "if a ≥ b then 1, else 0"],
   ];
   for (const [tree, want] of cases) check(`formula text: ${want}`, formulaText(tree) === want, formulaText(tree));
+  // Tooltips: numbers rather than formulas, long times in minutes and hours.
+  for (const [s, want] of [[4800, "1 h 20 min"], [1.5, "1.5 s"], [45, "45 s"], [150, "2 min 30 s"], [3600, "1 h"], [90000, "1 d 1 h"]]) check(`duration ${s} s reads ${want}`, durationText(s) === want, durationText(s));
+  check("a formula folds to a number with its names known", formulaValue({ mul: [8, { add: [1, { mul: [0.2, { sub: ["level", 1] }] }] }] }, (n) => (n === "level" ? 3 : undefined)) === 11.2);
+  check("an unknown name stays", formulaValue({ add: ["target.armor", 1] }, () => undefined) === undefined);
   const game = loadRulesFromDisk(CONFIG);
+  {
+    const steady = game.skills[game.skillIndex.get("steadyShot")];
+    if (steady) {
+      const stats = new Map([...game.statIndex].map(([id, i]) => [i, id === "agility" ? 20 : id === "weaponMax" ? 10 : 0]));
+      const viewed = describeSkill(game, steady, { rank: 1, stat: (i) => stats.get(i) }).join(" ");
+      check("a skill's tooltip for a character shows numbers, not formulas", !/your |rank/.test(viewed) && /deals \d+ damage/.test(viewed), viewed);
+      check("...and its cooldown", /cooldown \d/.test(viewed), viewed);
+    }
+  }
   loadCreatureRulesFromDisk(CONFIG, game, SEED);
   const progression = loadProgressionRulesFromDisk(CONFIG, game, SEED);
   const items = loadItemRulesFromDisk(CONFIG, game, SEED);

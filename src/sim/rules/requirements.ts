@@ -1,4 +1,4 @@
-import { formulaText } from "./formulaText";
+import { formulaText, nameText } from "./formulaText";
 
 /**
  * An item's `requires` formula read for a player (ITEMS.md, *Requirements*): one line for each thing
@@ -87,7 +87,20 @@ export function requirementLines(source: unknown, known: Readonly<Record<string,
   for (const clause of clauses(fold(source, known))) {
     if (evaluate(clause, () => 0) === 1 && typeof clause === "object") continue;
     const met = evaluate(clause, value);
-    lines.push({ text: formulaText(clause, names), met: met === undefined || met !== 0 });
+    lines.push({ text: clauseText(clause, names), met: met === undefined || met !== 0 });
   }
   return lines;
+}
+
+/** A clause in words: a plain "at least" on one name reads "Level 4"; anything else as its formula. */
+function clauseText(clause: unknown, names: Readonly<Record<string, string>>): string {
+  if (typeof clause === "object" && clause !== null && !Array.isArray(clause)) {
+    const [op] = Object.keys(clause);
+    const args = (clause as Record<string, unknown>)[op];
+    if ((op === "ge" || op === "gt") && Array.isArray(args) && typeof args[0] === "string" && typeof args[1] === "number") {
+      const n = op === "gt" ? (Number.isInteger(args[1]) ? args[1] + 1 : args[1]) : args[1];
+      return `${nameText(args[0], names)} ${Math.round(n * 1000) / 1000}`;
+    }
+  }
+  return formulaText(clause, names);
 }

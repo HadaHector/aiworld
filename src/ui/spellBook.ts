@@ -1,5 +1,5 @@
 import type { GameRules } from "../sim/rules/gameRules";
-import { describeSkill } from "../sim/rules/skillText";
+import { describeSkill, type SkillView } from "../sim/rules/skillText";
 import type { EntityMirror } from "../game/entityMirror";
 import type { ProgressMirror } from "../game/progressMirror";
 import { ACTION_DRAG_TYPE, TELEPORT_TEXT, type BarAction } from "./actionBar";
@@ -26,6 +26,8 @@ export interface SpellBookOptions {
   teleport: () => void;
   /** The attack's icon - the weapon in hand; the attack skill's own when not given. */
   attackIcon?: () => IconSpec;
+  /** The own entity's id: with it, skill texts show numbers worked out for the character, not formulas. */
+  ownId?: () => number;
 }
 
 const HOW: Record<string, string> = { auto: "learned at a level", trainer: "taught by a trainer", item: "learned from a book", talent: "a talent", quest: "a quest's reward" };
@@ -40,6 +42,10 @@ function el(tag: string, css: string, parent?: HTMLElement, text?: string): HTML
 
 export function createSpellBook(options: SpellBookOptions): SpellBook {
   const { game, mirror, progress } = options;
+  const view = (rank: number): SkillView | undefined => {
+    const own = options.ownId;
+    return own ? { rank, stat: (index) => mirror.entities.get(own())?.stats.get(index) } : undefined;
+  };
   const root = el("div", `position: fixed; right: 16px; top: 60px; width: 330px; padding: 8px 10px; display: none; box-sizing: border-box; ${PANEL}`, document.body);
   windowHead(root, "Spell Book", () => toggle());
   el("div", `color: ${DIM}; font-size: 11px; margin-bottom: 4px;`, root, "Drag onto the action bar, or click to use now.");
@@ -82,14 +88,14 @@ export function createSpellBook(options: SpellBookOptions): SpellBook {
     for (const s of active) {
       const def = game.skills[s.skill];
       const how = learned.get(s.skill);
-      entry(body, def.name, skillIcon(def), `rank ${s.level} · ${how ? HOW[how] ?? how : "from the start"}`, describeSkill(game, def), { kind: "skill", skill: def.id }, () => options.cast(s.skill));
+      entry(body, def.name, skillIcon(def), `rank ${s.level} · ${how ? HOW[how] ?? how : "from the start"}`, describeSkill(game, def, view(s.level)), { kind: "skill", skill: def.id }, () => options.cast(s.skill));
     }
     if (passive.length) {
       el("div", HEADING, body, "Passive");
       for (const s of passive) {
         const def = game.skills[s.skill];
         const how = learned.get(s.skill);
-        entry(body, def.name, skillIcon(def), how ? HOW[how] ?? how : "always on", describeSkill(game, def), null, null);
+        entry(body, def.name, skillIcon(def), how ? HOW[how] ?? how : "always on", describeSkill(game, def, view(s.level)), null, null);
       }
     }
   }

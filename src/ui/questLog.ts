@@ -4,7 +4,7 @@ import { needed, questColour, type ActiveQuest, type QuestDef, type QuestRules }
 import { formatMoney, type ItemRules, type ItemTypeDef } from "../sim/rules/itemRules";
 import type { QuestMirror } from "../game/questMirror";
 import { iconBox, itemIcon } from "./icons";
-import { drawItem, itemTooltip } from "./inventoryScreen";
+import { drawItem, itemTooltip, placeTip } from "./inventoryScreen";
 import type { GameRules } from "../sim/rules/gameRules";
 import { BUTTON_CLASS, CLOSE_CLASS, DIM, GOLD, HEADING, PANEL, QUIET_PANEL, SLOT, SLOT_CLASS, TEXT, TITLE_FONT, WINDOW_HEAD } from "./theme";
 
@@ -94,7 +94,7 @@ export function renderQuest(parent: HTMLElement, def: QuestDef, active: ActiveQu
   if (r.choice.length > 0) {
     el("div", `color: ${DIM}; font-size: 11px; margin-top: 3px;`, parent, options.choose ? "Choose one of:" : "Choose one of (when you hand it in):");
     const row = el("div", "display: flex; gap: 6px; margin-top: 3px;", parent);
-    choiceTip ??= el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 240px; pointer-events: none; display: none; ${PANEL}`, document.body);
+    choiceTip ??= el("div", `position: fixed; z-index: 960; padding: 6px 8px; max-width: 500px; pointer-events: none; display: none; ${PANEL}`, document.body);
     const tip = choiceTip;
     tip.style.display = "none";
     r.choice.forEach((id, i) => {
@@ -105,10 +105,8 @@ export function renderQuest(parent: HTMLElement, def: QuestDef, active: ActiveQu
       if (options.chosen === i) cell.style.outline = `2px solid ${GOLD}`;
       if (options.choose) cell.addEventListener("click", () => options.choose!(i));
       cell.addEventListener("mousemove", (e) => {
-        tip.innerHTML = itemTooltip(options.game, options.items, { id: 0, type: id, roll: 0, count: 1, durability: 0 }, { unrolled: true });
-        tip.style.display = "";
-        tip.style.left = `${Math.max(8, Math.min(window.innerWidth - 250, e.clientX + 16))}px`;
-        tip.style.top = `${Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, e.clientY - 20))}px`;
+        tip.innerHTML = itemTooltip(options.game, options.items, { id: 0, type: id, roll: 0, count: 1, durability: 0 }, { unrolled: true, compare: true });
+        placeTip(tip, e.clientX, e.clientY);
       });
       cell.addEventListener("mouseleave", () => (tip.style.display = "none"));
     });
