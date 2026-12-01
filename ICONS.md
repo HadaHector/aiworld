@@ -84,10 +84,15 @@ then saves the VAE Decode output for both the icon and the full save and leaves 
 (RMBG) out of the graph (`--square` does the same for any list). In `assets_work/comfyUI/`:
 
 ```bash
-python icongen.py --list skills.json --out skills --n 8 --full --square
+python icongen.py --list skills.json --out skills --n 9 --batch 3 --full --square
+python icongen.py --list icons.json --out v2 --n 9 --batch 3 --full --only <names>   # new item icons
 python review.py --list skills.json --out skills     # pick one per skill; the school shows where an item's rarity does
 npm run icons:generated                              # items from v2/selected/full, skills from skills/selected/full
 ```
+
+**9 variations in 3 jobs of 3** (owner, 2026-12-01): each ComfyUI job runs the prompt upsampler once with its own
+seed, so separate jobs get differently worded captions and differ in more than noise. Three captions of three
+images each give more variety than two of four.
 
 `buildGenerated.mjs` takes the skill squares from `--squares` (default `assets_work/comfyUI/skills/selected/full`)
 and scales each whole square to the cell (`fillSquare` in `scripts/icons/image.mjs`), with no crop to
