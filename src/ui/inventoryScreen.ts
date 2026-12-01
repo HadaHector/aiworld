@@ -97,10 +97,10 @@ export function itemRequirements(game: GameRules, type: ItemTypeDef): { text: st
 /** The armour types a ladder line may be (ITEMS.md, *The ladder*): shown in an armour piece's tooltip. */
 const ARMOUR_TYPES = new Set(["cloth", "leather", "mail", "plate"]);
 
-/** An armour piece's type ("Leather"), from the ladder line it was made on; "" for none. */
+/** An armour piece's type ("Leather"): an authored piece's own `armourType`, else the ladder line it was made on; "" for none. */
 export function armourType(type: ItemTypeDef): string {
-  const line = type.parts.line ?? "";
-  return type.kind === "armour" && ARMOUR_TYPES.has(line) ? line.charAt(0).toUpperCase() + line.slice(1) : "";
+  const line = type.armourType || (type.parts.line ?? "");
+  return (type.kind === "armour" || type.kind === "clothing") && ARMOUR_TYPES.has(line) ? line.charAt(0).toUpperCase() + line.slice(1) : "";
 }
 
 export interface ItemTooltipOptions {

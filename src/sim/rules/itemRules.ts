@@ -90,6 +90,8 @@ export interface ItemTypeDef {
   itemLevel: number;
   /** The name of its icon in an icon set (ICONS.md); "" for none - the screens draw a placeholder by kind. */
   icon: string;
+  /** An authored piece's armour type ("cloth", "leather", "mail", "plate"); "" for none - a ladder piece takes its line's. */
+  armourType: string;
   /** The template it was made from and its parts by axis; "" and {} for an authored type. */
   template: string;
   parts: Record<string, string>;
@@ -204,7 +206,7 @@ export interface ItemRules {
 }
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-const ITEM_KEYS = ["name", "kind", "rarity", "slot", "fills", "gear", "tint", "stats", "modifiers", "requires", "durability", "stack", "quest", "use", "equip", "value", "level", "icon"];
+const ITEM_KEYS = ["name", "kind", "rarity", "slot", "fills", "gear", "tint", "stats", "modifiers", "requires", "durability", "stack", "quest", "use", "equip", "value", "level", "icon", "armourType"];
 const TEMPLATE_ONLY_KEYS = ["axes", "rarities", "extra", "only", "never", "unscaled"];
 const PART_ONLY_KEYS = ["id", "name", "level", "budget", "stats"];
 
@@ -604,6 +606,7 @@ function readType(id: string, index: number, obj: RawObject, reader: Reader, ctx
     value: priceOf(obj, reader, ctx, slots, rarity ?? 0),
     itemLevel: reader.optionalNumber(obj, "level", "", 1, { integer: true }),
     icon: reader.optionalString(obj, "icon", "") ?? "",
+    armourType: obj.armourType === undefined ? "" : reader.oneOf(obj, "armourType", "", ["cloth", "leather", "mail", "plate"] as const),
     template,
     parts,
   };
