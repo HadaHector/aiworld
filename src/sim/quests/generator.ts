@@ -539,7 +539,7 @@ export function generateQuests(input: GeneratorInput): QuestDef[] {
       const written = textPool.lines.length > 0 || textPool.banks.length > 0 ? tidy(pickLine(local, textPool, speaking(giver, []))) : "";
       looks[type] = {
         name: { text: template, args: nameArgs },
-        icon: lists && lists.icons.length > 0 ? lists.icons[(spun >>> 8) % lists.icons.length] : "",
+        icon: ref.itemIcon ?? (lists && lists.icons.length > 0 ? lists.icons[(spun >>> 8) % lists.icons.length] : ""),
         tint: lists && lists.tints.length > 0 ? lists.tints[(spun >>> 16) % lists.tints.length] : "",
         ...(written ? { text: { text: written, args: nameArgs } } : {}),
       };

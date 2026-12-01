@@ -8,7 +8,7 @@
   provides: ["trouble:tended"],
   people: { healer: { roles: ["priest", "innkeeper", "shopkeeper", "villager"], make: [] } },
   quest: {
-    parts: [{ part: "receiveParcel", npc: "healer" }, { part: "deliverParcel", npc: "giver", itemName: ["Bandages from {healerGiven}", "{healerGiven}'s Bandages", "Linen and Salve"] }],
+    parts: [{ part: "receiveParcel", npc: "healer" }, { part: "deliverParcel", npc: "giver", itemName: ["Bandages from {healerGiven}", "{healerGiven}'s Bandages", "Linen and Salve"], itemIcon: "item-bandage" }],
     title: ["Hurt at {place}", "Bandages", "Before I Bleed Out"],
     offer: [
       ["I'm hurt. The {creatures} caught me {when} and I can't walk far.", "My leg won't hold me. The {creatures} saw to that.", "I've been bleeding since they found me."],

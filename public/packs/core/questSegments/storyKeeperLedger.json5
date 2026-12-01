@@ -14,6 +14,7 @@
         part: "deliverLetter",
         npc: "giver",
         itemName: ["A Pawnbroker's Ledger Page", "The Page from Odo's Shoe", "The Horn's True History"],
+        itemIcon: "item-ledger-page",
         itemText: ["Item: one white horn, silver-mounted, taken in pledge for nine crowns. Not redeemed. Sold on at midsummer.", "Pledged: a white horn, poor silver, for nine crowns and a quart of oil. The owner did not return."],
       },
     ],

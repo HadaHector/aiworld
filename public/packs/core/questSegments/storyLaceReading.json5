@@ -18,6 +18,7 @@
         part: "deliverLetter",
         npc: "clerk",
         itemName: ["{readerGiven}'s Reading", "What the Collar Says", "The Reading of the Border"],
+        itemIcon: "item-lace-collar",
         itemText: [
           "A broken ring is a false promise. Three thorns are a beating. On the collar: one man holding another under the water, and the one on top wears a ring with a boar's head.",
           "Read the border from the left: the reeve, the river, and a man who holds him under. On the man's hand, a ring with a boar's head - such as your master's own clerk wears.",

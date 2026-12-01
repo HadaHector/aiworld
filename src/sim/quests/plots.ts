@@ -159,7 +159,7 @@ export interface PlotQuest {
    *  names neither takes up where the quest before left off. */
   giver: string | null;
   ender: string | null;
-  parts: { part: string; npc: string | null; item: string | null; /** Its log line in place of the part's. */ line: string | null; /** Its item's names in place of the part's. */ itemName: Pool | null; /** What its item says, in place of the part's. */ itemText: Pool | null; /** A drop's chance, in place of the part's. */ chance: number | null }[];
+  parts: { part: string; npc: string | null; item: string | null; /** Its log line in place of the part's. */ line: string | null; /** Its item's names in place of the part's. */ itemName: Pool | null; /** What its item says, in place of the part's. */ itemText: Pool | null; /** Its item's icon, in place of the rules' lists for the type (a daybook among parcels). */ itemIcon: string | null; /** A drop's chance, in place of the part's. */ chance: number | null }[];
   title: Pool;
   /** The offer, about five sentences: a pool for each, one line drawn from it. */
   offer: Pool[];
@@ -283,12 +283,12 @@ function readPlotQuest(reader: Reader, value: unknown, at: string, parts: Readon
   const questParts = reader.array(q, "parts", at).map((p, j) => {
     const pat = `${at}.parts[${j}]`;
     const raw = typeof p === "string" ? { part: p } : reader.object(p, pat);
-    reader.onlyKeys(raw, pat, ["part", "npc", "item", "line", "itemName", "itemText", "chance"]);
+    reader.onlyKeys(raw, pat, ["part", "npc", "item", "line", "itemName", "itemText", "itemIcon", "chance"]);
     const part = reader.string(raw, "part", pat);
     if (!parts.has(part)) reader.fail(`${pat}.part`, `no quest part "${part}"`);
     const npc = reader.optionalString(raw, "npc", pat) ?? null;
     if (npc && !names.has(npc)) reader.fail(`${pat}.npc`, `no person "${npc}" here`);
-    return { part, npc, item: reader.optionalString(raw, "item", pat) ?? null, line: reader.optionalString(raw, "line", pat) ?? null, itemName: raw.itemName === undefined ? null : readPool(reader, raw.itemName, `${pat}.itemName`), itemText: raw.itemText === undefined ? null : readPool(reader, raw.itemText, `${pat}.itemText`), chance: raw.chance === undefined ? null : reader.number(raw, "chance", pat, { min: 0, max: 1 }) };
+    return { part, npc, item: reader.optionalString(raw, "item", pat) ?? null, line: reader.optionalString(raw, "line", pat) ?? null, itemName: raw.itemName === undefined ? null : readPool(reader, raw.itemName, `${pat}.itemName`), itemText: raw.itemText === undefined ? null : readPool(reader, raw.itemText, `${pat}.itemText`), itemIcon: reader.optionalString(raw, "itemIcon", pat) ?? null, chance: raw.chance === undefined ? null : reader.number(raw, "chance", pat, { min: 0, max: 1 }) };
   });
   const offer = reader.array(q, "offer", at).map((group, j) => readPool(reader, group, `${at}.offer[${j}]`));
   const rewardRaw = q.reward === undefined ? {} : reader.object(q.reward, `${at}.reward`);

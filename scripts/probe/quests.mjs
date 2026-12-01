@@ -711,6 +711,8 @@ await section("the generator", async () => {
       // Quest items are named for their line and drawn from the rules' lists (QUESTS.md, *Quest items*).
       {
         const lists = w.rules.quests.itemLooks;
+        // A part reference's own icon for its item (a daybook among parcels) is as good as the lists'.
+        const ownIcons = new Set([...w.rules.quests.plots.flatMap((p) => p.quests), ...[...w.rules.quests.segments.values()].map((x) => x.quest)].flatMap((qq) => qq.parts.map((r) => r.itemIcon)).filter(Boolean));
         const lines = new Map();
         let broken = 0;
         for (const q of w.quests) {
@@ -720,7 +722,7 @@ await section("the generator", async () => {
             const shown = look ? fillText(look.name.text, look.name.args) : "";
             const list = lists[type] ?? { icons: [], tints: [] };
             if (!look || shown === "" || shown.includes("{") || /undefined| {2}/.test(shown)) broken++;
-            else if ((look.icon !== "" || list.icons.length > 0) && !list.icons.includes(look.icon)) broken++;
+            else if ((look.icon !== "" || list.icons.length > 0) && !list.icons.includes(look.icon) && !ownIcons.has(look.icon)) broken++;
             else if ((look.tint !== "" || list.tints.length > 0) && !list.tints.includes(look.tint)) broken++;
             else {
               const key = `${bindOf(q)}/${type}`;

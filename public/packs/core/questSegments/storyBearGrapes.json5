@@ -8,7 +8,7 @@
   giver: ["smith", "shopkeeper", "farmer", "villager"],
   creatures: { species: ["bear"] },
   quest: {
-    parts: [{ part: "receiveCure", npc: "giver", itemName: ["Bearberry Honey Cake", "A Cake of Bear Grapes", "Sourberry Cake"] }, "feedNamed"],
+    parts: [{ part: "receiveCure", npc: "giver", itemName: ["Bearberry Honey Cake", "A Cake of Bear Grapes", "Sourberry Cake"], itemIcon: "item-honey-cake" }, "feedNamed"],
     title: ["Bear Grapes", "Sourberry Hill", "The Old Neighbour"],
     offer: [
       [

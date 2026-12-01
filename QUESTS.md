@@ -685,7 +685,8 @@ as on any: so a quest can ask to calm the named bear rather than kill it.
 A part's `itemText` (or a part reference's) is what its quest item has written on it - a letter's
 lines, a daybook's page, a ledger's entry - drawn like its name with the same arguments, and stored
 in the line's `itemLooks` as `text`. The item's tooltip shows it, in quotes under its name. Lore can
-so travel in the item itself.
+so travel in the item itself. A part reference's `itemIcon` gives its item an icon of its own in
+place of the type's (the dyer's daybook among parcels, the honey cake among salves).
 
 ### Stories from story_ideas
 

@@ -92,3 +92,11 @@ npm run icons:generated                              # items from v2/selected/fu
 `buildGenerated.mjs` takes the skill squares from `--squares` (default `assets_work/comfyUI/skills/selected/full`)
 and scales each whole square to the cell (`fillSquare` in `scripts/icons/image.mjs`), with no crop to
 content; the item cutouts keep the crop and fit. Either folder may be missing.
+
+## What still has no icon (2026-12-01)
+
+`scripts/icons/missingIcons.mjs` lists every item type, quest item look and story item (a quest part
+reference's `itemIcon`) whose icon names nothing in the loaded sets: what still wants a prompt in
+`assets_work/comfyUI/icons.json`. The quest round of 2026-11-30 added six: `item-healing-draught`,
+`item-rolled-pelt` (the quest pelt), and the story items `item-dyers-daybook`, `item-ledger-page`,
+`item-honey-cake` and `item-lace-collar`. Until they are generated they draw the placeholder.
