@@ -31,27 +31,29 @@
   //   speed, dps  weapons: seconds a swing, and the share of the player's dps curve its swings make
   //   block       shields: block chance (%) and block value at levels 1 and 10
   //   fixed       stats every item of the line has as they are
+  // Each line's type (ITEMS.md, *Who may wear what*): an armour type (cloth, leather, mail; a cloak is
+  // cloth, anyone's) or a weapon family (shields are "shield", the orb "orb"); jewels have none.
   lines: {
     // Armour types: mage and priest wear cloth, the ranger leather, the warrior mail.
-    cloth: { armour: 0.55, stats: { intellect: 0.5, spirit: 0.35, stamina: 0.15 }, durability: 30 },
-    leather: { armour: 1, stats: { agility: 0.75, stamina: 0.25 }, durability: 40 },
-    mail: { armour: 1.45, stats: { strength: 0.7, stamina: 0.3 }, durability: 55 },
+    cloth: { armourType: "cloth", armour: 0.55, stats: { intellect: 0.5, spirit: 0.35, stamina: 0.15 }, durability: 30 },
+    leather: { armourType: "leather", armour: 1, stats: { agility: 0.75, stamina: 0.25 }, durability: 40 },
+    mail: { armourType: "mail", armour: 1.45, stats: { strength: 0.7, stamina: 0.3 }, durability: 55 },
     // Cloak, neck and ring: anyone's; a little of everything.
-    cloak: { armour: 1, stats: { stamina: 0.2, strength: 0.2, agility: 0.2, intellect: 0.2, spirit: 0.2 }, durability: 30 },
+    cloak: { armourType: "cloth", armour: 1, stats: { stamina: 0.2, strength: 0.2, agility: 0.2, intellect: 0.2, spirit: 0.2 }, durability: 30 },
     jewel: { stats: { stamina: 0.2, strength: 0.2, agility: 0.2, intellect: 0.2, spirit: 0.2 } },
     // Weapons.
-    sword: { speed: 2.4, dps: 0.4, stats: { strength: 0.8, stamina: 0.2 }, durability: 45 },
-    axe: { speed: 2.8, dps: 0.42, stats: { strength: 0.8, stamina: 0.2 }, durability: 45 },
-    mace: { speed: 2.6, dps: 0.36, stats: { strength: 0.4, spirit: 0.4, stamina: 0.2 }, durability: 45 },
-    dagger: { speed: 1.6, dps: 0.38, stats: { agility: 0.8, stamina: 0.2 }, durability: 40 },
+    sword: { family: "sword", speed: 2.4, dps: 0.4, stats: { strength: 0.8, stamina: 0.2 }, durability: 45 },
+    axe: { family: "axe", speed: 2.8, dps: 0.42, stats: { strength: 0.8, stamina: 0.2 }, durability: 45 },
+    mace: { family: "mace", speed: 2.6, dps: 0.36, stats: { strength: 0.4, spirit: 0.4, stamina: 0.2 }, durability: 45 },
+    dagger: { family: "dagger", speed: 1.6, dps: 0.38, stats: { agility: 0.8, stamina: 0.2 }, durability: 40 },
     // Two-handed: the off hand's budget too.
     // A bow shoots: auto-attack reaches 30 m with one (stats/attackRange.json5).
-    bow: { speed: 2.6, dps: 0.45, stats: { agility: 0.8, stamina: 0.2 }, fixed: { attackRange: 25 }, durability: 45 },
-    staff: { speed: 3, dps: 0.2, stats: { intellect: 0.65, spirit: 0.25, stamina: 0.1 }, durability: 45 },
-    wand: { speed: 1.8, dps: 0.2, stats: { intellect: 0.6, spirit: 0.3, stamina: 0.1 }, durability: 40 },
+    bow: { family: "bow", speed: 2.6, dps: 0.45, stats: { agility: 0.8, stamina: 0.2 }, fixed: { attackRange: 25 }, durability: 45 },
+    staff: { family: "staff", speed: 3, dps: 0.2, stats: { intellect: 0.65, spirit: 0.25, stamina: 0.1 }, durability: 45 },
+    wand: { family: "wand", speed: 1.8, dps: 0.2, stats: { intellect: 0.6, spirit: 0.3, stamina: 0.1 }, durability: 40 },
     // Off hands.
-    buckler: { armour: 0.12, stats: { stamina: 0.5, strength: 0.5 }, block: { chance: [6, 10], value: [4, 16] }, durability: 50 },
-    roundShield: { armour: 0.1, stats: { stamina: 0.5, spirit: 0.25, strength: 0.25 }, block: { chance: [5, 8], value: [3, 12] }, durability: 50 },
-    orb: { stats: { intellect: 0.5, spirit: 0.5 } },
+    buckler: { family: "shield", armour: 0.12, stats: { stamina: 0.5, strength: 0.5 }, block: { chance: [6, 10], value: [4, 16] }, durability: 50 },
+    roundShield: { family: "shield", armour: 0.1, stats: { stamina: 0.5, spirit: 0.25, strength: 0.25 }, block: { chance: [5, 8], value: [3, 12] }, durability: 50 },
+    orb: { family: "orb", stats: { intellect: 0.5, spirit: 0.5 } },
   },
 }

@@ -31,5 +31,7 @@
     ],
   },
   trees: ["priestLight"],
+  // What it may equip (ITEMS.md, *Who may wear what*): its armour type (and the lighter ones) and weapon families.
+  wear: { armour: ["cloth"], weapons: ["mace", "staff", "wand", "orb"] },
   items: { start: [{ item: "mace.start" }, { item: "orb.start" }, { item: "clothHead.start" }, { item: "clothShoulders.start" }, { item: "clothChest.start" }, { item: "clothWrists.start" }, { item: "clothHands.start" }, { item: "clothWaist.start" }, { item: "clothLegs.start" }, { item: "clothFeet.start" }, { item: "cloak.start" }, { item: "amulet.start" }, { item: "ring.start" }] },
 }

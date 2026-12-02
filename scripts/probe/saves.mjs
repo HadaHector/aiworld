@@ -2,6 +2,7 @@
 // stores, and a real `tiny` server with saves - making characters, entering, logging out, and a
 // restarted server finding the character, the clock and the world delta where they were left.
 //   npm run probe -- scripts/probe/saves.mjs
+import { allowWear } from "../../src/sim/progression/progress.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -201,6 +202,10 @@ await section("server", async () => {
   await t.pump(5);
   me = t.entity(a);
   me.belongings.wallet[items.main ?? 0] = 1234;
+  // What it may equip (ITEMS.md, *Who may wear what*): the warrior's, from its class; then one more, as a trainer would teach.
+  check("a warrior may wear mail and use its weapons", me.progress.wear.armour.has("mail") && ["sword", "shield"].every((w) => me.progress.wear.weapons.has(w)) && !me.progress.wear.weapons.has("bow"), JSON.stringify({ armour: [...me.progress.wear.armour], weapons: [...me.progress.wear.weapons] }));
+  check("...and is told so", JSON.stringify(a.last("progress")?.wear?.armour) === '["mail"]', JSON.stringify(a.last("progress")?.wear));
+  check("one more family can be taught in play", allowWear(me, { weapon: "bow" }) && me.progress.wear.weapons.has("bow") && !allowWear(me, { weapon: "bow" }));
   const health = me.resources.current[rules.health];
   const bagTypes = (e) => e.belongings.bag.map((id) => id && items.types[t.server.debug.items.store.get(id).type].id).filter(Boolean).sort().join();
   const worn = (e) => e.belongings.equipment.map((id) => id && items.types[t.server.debug.items.store.get(id).type].id).filter(Boolean).sort().join();
@@ -238,6 +243,7 @@ await section("server", async () => {
   check("its level back", lvl === 4, String(lvl));
   check("its bag back", bagTypes(me) === before.bag, `${bagTypes(me)} vs ${before.bag}`);
   check("what it wore back", worn(me) === before.worn, `${worn(me)} vs ${before.worn}`);
+  check("what it may equip back, the bow it learned too", me.progress.wear.armour.has("mail") && me.progress.wear.weapons.has("bow") && me.progress.wear.weapons.has("sword"), JSON.stringify({ armour: [...me.progress.wear.armour], weapons: [...me.progress.wear.weapons] }));
   check("its money back", me.belongings.wallet[items.main ?? 0] === 1234, `${me.belongings.wallet} (${gold?.id})`);
   // Out of combat it has regenerated a little since.
   const now = me.resources.current[rules.health];

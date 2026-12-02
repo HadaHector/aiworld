@@ -90,8 +90,10 @@ export interface ItemTypeDef {
   itemLevel: number;
   /** The name of its icon in an icon set (ICONS.md); "" for none - the screens draw a placeholder by kind. */
   icon: string;
-  /** An authored piece's armour type ("cloth", "leather", "mail", "plate"); "" for none - a ladder piece takes its line's. */
+  /** Its armour type ("cloth", "leather", "mail"; the rules' `armourTypes`), or "" (ITEMS.md, *Who may wear what*). */
   armourType: string;
+  /** Its weapon family ("sword", "staff", "shield", "orb"), or "". Every worn item but a trinket has one of the two. */
+  family: string;
   /** The template it was made from and its parts by axis; "" and {} for an authored type. */
   template: string;
   parts: Record<string, string>;
@@ -154,6 +156,9 @@ export interface ItemConfig {
   maxGenerated: number;
   /** A shop buys an item for this share of its value (NPCS.md, *The vendor's shop*). */
   sellRate: number;
+  /** Armour types, lightest first (ITEMS.md, *Who may wear what*): one who may wear a type may wear
+   *  every lighter one - mail allows leather and cloth. */
+  armourTypes: string[];
 }
 
 /** What a vendor sells (NPCS.md, *The vendor's shop*): item types, each sold `count` at a time. */
@@ -206,7 +211,7 @@ export interface ItemRules {
 }
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-const ITEM_KEYS = ["name", "kind", "rarity", "slot", "fills", "gear", "tint", "stats", "modifiers", "requires", "durability", "stack", "quest", "use", "equip", "value", "level", "icon", "armourType"];
+const ITEM_KEYS = ["name", "kind", "rarity", "slot", "fills", "gear", "tint", "stats", "modifiers", "requires", "durability", "stack", "quest", "use", "equip", "value", "level", "icon", "armourType", "family"];
 const TEMPLATE_ONLY_KEYS = ["axes", "rarities", "extra", "only", "never", "unscaled"];
 const PART_ONLY_KEYS = ["id", "name", "level", "budget", "stats"];
 
@@ -312,7 +317,7 @@ export function resolveItemRules(packs: PackSource[], game: GameRules, seed: num
   // --- types: authored, then generated ---
   const statNames = new Map(game.stats.map((s) => [s.id, s.index]));
   const requireNames = new Map([...statNames, ["itemLevel", game.stats.length]]);
-  const context: TypeContext = { game, rarityIndex, slotIndex, gearIds, requireNames, abilityRefs: [], balance, rarityBudgets: rarities.map((r) => r.budget) };
+  const context: TypeContext = { game, rarityIndex, slotIndex, gearIds, requireNames, abilityRefs: [], balance, rarityBudgets: rarities.map((r) => r.budget), armourTypes: config.armourTypes };
   const raw: { id: string; obj: RawObject; reader: Reader; template: string; parts: Record<string, string> }[] = [];
   for (const entry of entries("items")) {
     const reader = new Reader(issues, entry.file);
@@ -455,7 +460,7 @@ function readStock(entry: Entry, reader: Reader, ctx: { types: ItemTypeDef[]; ty
 function readConfig(entry: Entry | undefined, issues: ContentIssue[]): ItemConfig {
   const reader = new Reader(issues, entry?.file ?? "rules/items.json5");
   const obj = entry ? reader.object(entry.data, "") : {};
-  reader.onlyKeys(obj, "", ["wear", "repair", "bankRange", "pickUpRange", "lootRange", "groundLifetime", "maxGenerated", "sellRate"]);
+  reader.onlyKeys(obj, "", ["wear", "repair", "bankRange", "pickUpRange", "lootRange", "groundLifetime", "maxGenerated", "sellRate", "armourTypes"]);
   const wear = obj.wear === undefined ? {} : reader.object(obj.wear, "wear");
   reader.onlyKeys(wear, "wear", ["onDeath", "onHit", "onHitTaken", "hitChance"]);
   const repair = obj.repair === undefined ? {} : reader.object(obj.repair, "repair");
@@ -475,11 +480,14 @@ function readConfig(entry: Entry | undefined, issues: ContentIssue[]): ItemConfi
     groundLifetime: reader.optionalNumber(obj, "groundLifetime", "", 300, { min: 0 }),
     maxGenerated: reader.optionalNumber(obj, "maxGenerated", "", 2000, { min: 1, integer: true }),
     sellRate: reader.optionalNumber(obj, "sellRate", "", 0.25, { min: 0, max: 1 }),
+    armourTypes: obj.armourTypes === undefined ? ["cloth", "leather", "mail", "plate"] : reader.stringList(obj, "armourTypes", ""),
   };
 }
 
 interface TypeContext {
   game: GameRules;
+  /** The rules' armour types, lightest first. */
+  armourTypes: string[];
   balance: BalanceRules | null;
   /** Each rarity's budget multiplier, by rarity index. */
   rarityBudgets: number[];
@@ -585,6 +593,11 @@ function readType(id: string, index: number, obj: RawObject, reader: Reader, ctx
   const use = hook("use");
   const equip = hook("equip");
   if (equip && slots.length === 0) reader.fail("equip", "only an item that is worn (has a `slot`) has an `equip` skill");
+  // Its type (ITEMS.md, *Who may wear what*): every worn item but a trinket has an armour type or a weapon family.
+  const armourType = typeof obj.armourType === "string" ? obj.armourType : "";
+  if (armourType && !ctx.armourTypes.includes(armourType)) reader.fail("armourType", `no armour type "${armourType}" (rules/items.json5 armourTypes: ${ctx.armourTypes.join(", ")})`);
+  const family = reader.optionalString(obj, "family", "") ?? "";
+  if (slots.length > 0 && obj.kind !== "trinket" && !armourType && !family) reader.fail("", "an item that is worn has a type: an `armourType` (armour and clothing) or a weapon `family` (weapons, shields)");
 
   return {
     id,
@@ -606,7 +619,8 @@ function readType(id: string, index: number, obj: RawObject, reader: Reader, ctx
     value: priceOf(obj, reader, ctx, slots, rarity ?? 0),
     itemLevel: reader.optionalNumber(obj, "level", "", 1, { integer: true }),
     icon: reader.optionalString(obj, "icon", "") ?? "",
-    armourType: obj.armourType === undefined ? "" : reader.oneOf(obj, "armourType", "", ["cloth", "leather", "mail", "plate"] as const),
+    armourType,
+    family,
     template,
     parts,
   };

@@ -21,7 +21,7 @@ interface Entry {
 type Part = RawObject & { id: string };
 
 const DISCIPLINE_TEMPLATE_KEYS = ["axes", "only", "never", "name", "stat", "start", "cap", "next", "overflow", "rate", "xp", "unlocks", "visible", "group", "order", "vars"];
-const ORIGIN_TEMPLATE_KEYS = ["axes", "only", "never", "keep", "abilities", "tree", "unlocksOn", "slot", "name", "look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "items"];
+const ORIGIN_TEMPLATE_KEYS = ["wear", "axes", "only", "never", "keep", "abilities", "tree", "unlocksOn", "slot", "name", "look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "items"];
 
 /**
  * Expands `disciplineTemplates/` and `originTemplates/` into disciplines, origins and their talent
@@ -178,7 +178,7 @@ function fill(value: unknown, parts: Record<string, Part>): unknown {
   return value;
 }
 
-const ORIGIN_FIELDS = ["look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "items"];
+const ORIGIN_FIELDS = ["look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "items", "wear"];
 
 /** An origin from a template's own fields with each part's merged over them: stats add, lists add
  *  (a resource or a spell once), `look`, `disciplines` and `unlocks` merge. */
@@ -191,6 +191,8 @@ function makeOrigin(template: RawObject, parts: Record<string, Part>, reader: Re
   const disciplines: Record<string, number> = {};
   const unlocks: Record<string, unknown[]> = {};
   const start: unknown[] = [];
+  // What it may equip: each layer's armour types and weapon families together.
+  const wear = { armour: new Set<string>(), weapons: new Set<string>() };
   for (const layer of layers) {
     for (const k of Object.keys(layer)) {
       if (layer !== template && !["id", "name", ...ORIGIN_FIELDS].includes(k)) reader.fail(`axes`, `a part's "${k}" is not an origin field (expected one of: id, name, ${ORIGIN_FIELDS.join(", ")})`);
@@ -198,6 +200,10 @@ function makeOrigin(template: RawObject, parts: Record<string, Part>, reader: Re
     if (isObject(layer.stats)) for (const [k, v] of Object.entries(layer.stats)) stats[k] = (stats[k] ?? 0) + (typeof v === "number" ? v : 0);
     for (const k of Object.keys(lists)) if (Array.isArray(layer[k])) lists[k].push(...(layer[k] as unknown[]));
     if (isObject(layer.items) && Array.isArray(layer.items.start)) start.push(...layer.items.start);
+    if (isObject(layer.wear)) {
+      for (const a of Array.isArray(layer.wear.armour) ? layer.wear.armour : []) wear.armour.add(String(a));
+      for (const w of Array.isArray(layer.wear.weapons) ? layer.wear.weapons : []) wear.weapons.add(String(w));
+    }
     if (isObject(layer.look)) look = { ...look, ...layer.look };
     if (isObject(layer.disciplines)) for (const [k, v] of Object.entries(layer.disciplines)) disciplines[k] = Math.max(disciplines[k] ?? 0, typeof v === "number" ? v : 0);
     if (isObject(layer.unlocks)) for (const [k, v] of Object.entries(layer.unlocks)) if (Array.isArray(v)) unlocks[k] = [...(unlocks[k] ?? []), ...v];
@@ -222,6 +228,7 @@ function makeOrigin(template: RawObject, parts: Record<string, Part>, reader: Re
   });
   if (Object.keys(look).length > 0) own.look = look;
   if (start.length > 0) own.items = { start };
+  if (wear.armour.size > 0 || wear.weapons.size > 0) own.wear = { armour: [...wear.armour], weapons: [...wear.weapons] };
   return fill(own, parts) as RawObject;
 }
 

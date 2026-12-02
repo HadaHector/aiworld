@@ -9,12 +9,12 @@
   spells: [{ skill: "autoAttack" }],
   axes: {
     role: [
-      { id: "blade", name: "Blade", items: { start: [{ item: "sword.start" }] }, resources: ["rage"], spells: [{ skill: "heroicStrike" }], stats: { strength: 3 } },
-      { id: "warden", name: "Warden", items: { start: [{ item: "oakMace" }] }, resources: ["mana"], spells: [{ skill: "shield" }], stats: { stamina: 3 } },
+      { id: "blade", name: "Blade", items: { start: [{ item: "sword.start" }] }, wear: { armour: ["mail"], weapons: ["sword", "axe", "dagger", "shield"] }, resources: ["rage"], spells: [{ skill: "heroicStrike" }], stats: { strength: 3 } },
+      { id: "warden", name: "Warden", items: { start: [{ item: "mace.start" }] }, wear: { armour: ["mail"], weapons: ["mace", "staff", "shield"] }, resources: ["mana"], spells: [{ skill: "shield" }], stats: { stamina: 3 } },
     ],
     school: [
-      { id: "flame", name: "Flame", resources: ["mana"], spells: [{ skill: "fireball" }], stats: { intellect: 2 } },
-      { id: "holy", name: "Holy", resources: ["mana"], spells: [{ skill: "renew" }], stats: { spirit: 2 } },
+      { id: "flame", name: "Flame", wear: { weapons: ["wand", "orb"] }, resources: ["mana"], spells: [{ skill: "fireball" }], stats: { intellect: 2 } },
+      { id: "holy", name: "Holy", wear: { weapons: ["wand", "orb"] }, resources: ["mana"], spells: [{ skill: "renew" }], stats: { spirit: 2 } },
     ],
   },
   never: [{ role: "warden", school: "holy" }],

@@ -154,6 +154,9 @@ export interface OriginDef {
   statWeights: Map<number, number>;
   /** Where character creation lists it among its slot's (lower first; ties by id). */
   order: number;
+  /** What a character of it may equip (ITEMS.md, *Who may wear what*): armour types (the heaviest
+   *  allows the lighter ones) and weapon families; a character's is its origins' together. */
+  wear: { armour: string[]; weapons: string[] };
   template: string;
   file: string;
 }
@@ -248,7 +251,7 @@ const SOURCE_KEYS = ["on", "amount", "when", "rate", "credit", "tags", "notTags"
 const UNLOCK_KEYS = ["at", "from", "to", "every", "skill", "level", "how", "cost", "modifiers", "points", "resource", "disciplines", "knows"];
 const TREE_KEYS = ["name", "points", "discipline", "tiers", "nodes"];
 const NODE_KEYS = ["name", "tier", "ranks", "cost", "requires", "modifiers", "skill", "resource", "points"];
-export const ORIGIN_KEYS = ["slot", "name", "description", "look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "only", "never", "items", "order", "statWeights"];
+export const ORIGIN_KEYS = ["slot", "name", "description", "look", "stats", "modifiers", "resources", "spells", "disciplines", "unlocks", "trees", "only", "never", "items", "order", "statWeights", "wear"];
 /** The highest level any discipline may have: levels are sent as u16. */
 const LEVEL_LIMIT = 1000;
 
@@ -751,6 +754,12 @@ function readOrigin(entry: Entry & { template: string }, index: number, ctx: Rea
     only: obj.only === undefined ? [] : reader.stringList(obj, "only", ""),
     never: obj.never === undefined ? [] : reader.stringList(obj, "never", ""),
     order: reader.optionalNumber(obj, "order", "", 100),
+    wear: (() => {
+      if (obj.wear === undefined) return { armour: [], weapons: [] };
+      const raw = reader.object(obj.wear, "wear");
+      reader.onlyKeys(raw, "wear", ["armour", "weapons"]);
+      return { armour: raw.armour === undefined ? [] : reader.stringList(raw, "armour", "wear"), weapons: raw.weapons === undefined ? [] : reader.stringList(raw, "weapons", "wear") };
+    })(),
     statWeights: (() => {
       const out = new Map<number, number>();
       if (obj.statWeights === undefined) return out;

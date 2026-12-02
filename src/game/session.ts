@@ -793,6 +793,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
   // What tooltips hold an item's requirements and books against: the own character.
   setTooltipContext({
     worn: (slot) => belongings.containers[2]?.[slot] ?? null,
+    wear: () => progressMirror.progress?.wear ?? null,
     stat: (id) => {
       const index = gameRules.statIndex.get(id);
       return index === undefined ? undefined : mirror.entities.get(playerId)?.stats.get(index);

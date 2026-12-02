@@ -1,6 +1,7 @@
 // The progression test (see PROGRESSION.md): rules, curves, sources, unlocks, talents, origins and
 // saves, and a real `tiny` server where it matters.
 //   npm run probe -- scripts/probe/progression.mjs
+import { allowWear } from "../../src/sim/progression/progress.ts";
 import { ContentError } from "../../src/world/content/contentReader.ts";
 import { loadRulesFromDisk, loadCreatureRulesFromDisk, loadItemRulesFromDisk, loadProgressionRulesFromDisk, packSourcesFromDisk, readConfigFromDisk } from "../diskContent.mjs";
 import { resolveGameRules } from "../../src/sim/rules/gameRules.ts";
@@ -484,6 +485,8 @@ await section("server", async () => {
   dummy.combat.threat.set(b.id, { amount: 5, last: t.server.time });
   // b is a mage, with a staff: a sword in hand for the sword skill below.
   const itemsSys = t.server.debug.items;
+  // A mage may not use a sword (ITEMS.md, *Who may wear what*) until taught, as a trainer would.
+  allowWear(b, { weapon: "sword" });
   itemsSys.give(b, itemsSys.ctx.items.typeIndex.get("sword.start"), 1);
   itemsSys.equip(b, { container: 0, slot: b.belongings.bag.findIndex((id) => id != null && itemsSys.ctx.items.types[itemsSys.ctx.store.get(id).type].id === "sword.start") });
   const before = xp(b);

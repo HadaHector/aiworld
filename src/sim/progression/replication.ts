@@ -28,6 +28,7 @@ export function progressMessages(ctx: ProgressContext, entity: Entity, events: r
       stats: rules.config.statPoints
         ? { mode: rules.config.statPoints.mode, total: part.statTotal, left: statPointsLeft(ctx, part), given: [...part.statGiven].filter(([, n]) => n > 0).map(([stat, amount]) => ({ stat, amount })) }
         : null,
+      wear: { armour: [...part.wear.armour].sort(), weapons: [...part.wear.weapons].sort() },
     });
   }
   if (events && events.length > 0) out.push({ type: "progressEvents", events: events.map((e) => ({ ...e })) });

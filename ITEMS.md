@@ -592,8 +592,31 @@ Agreed with the owner for SLICE.md I8 and I1. Full numbers: `npm run probe -- sc
 - **The old authored gear** (the cloth and leather sets, plate pieces, rings) is still in `items/`, no
   longer in kits, loot or shops; the axis generator stays (the items probe tests it on a probe pack).
 
-**Authored pieces' armour type** (2026-12-01): an authored item may say its `armourType` (cloth,
-leather, mail, plate), which the tooltip shows as a ladder piece's line does. Set on the pre-ladder
-starter pieces that characters made then still wear: the warrior's bronze cap (mail), the leather
-belt, boots, bracers, gloves and shoulders (leather), and the mage's and priest's cloth hood,
-mantle, cuffs, gloves, slippers and rope belt (cloth). Who may wear which type is not a rule yet.
+### Who may wear what (the owner, 2026-12-02)
+
+- **Every worn item has a type, and must.** Armour and clothing carry an `armourType` (cloth,
+  leather, mail; plate is in the list for later), weapons, shields and the orb a weapon `family`
+  (sword, axe, mace, dagger, bow, staff, wand, shield, orb). A ladder piece takes its line's
+  (`rules/itemLayout.json5`: each line's `armourType` or `family`; a cloak is cloth); an authored item
+  says its own. The item loader refuses a worn item with neither (`an item that is worn has a type`),
+  and an armour type not in `rules/items.json5`'s `armourTypes`. Rings and amulets (trinkets with no
+  family) are anyone's.
+- **No legacy pieces.** The pre-ladder authored gear is gone (the old leather, cloth and plate sets,
+  the bronze cap, the old staffs, maces, rings and charms): old saves holding them lose them. Left
+  authored: the tunic, linen trousers and sandals every character starts in (cloth).
+- **What a character may equip is data on it**: its progress's `wear` - armour types and weapon
+  families - set when it is made from its origins' `wear` (the class's: warrior mail and sword, axe,
+  mace, dagger, shield; ranger leather and bow, dagger, sword, axe; mage cloth and staff, wand,
+  dagger, orb; priest cloth and mace, staff, wand, orb; a generated class's from its parts), saved
+  with its progress (`wear` in the save; an older save without it takes its origins'), and sent to
+  its client in the `progress` message (protocol 19).
+- **Armour is ordered** (`armourTypes`, lightest first): one who may wear mail may wear leather and
+  cloth; leather allows cloth. **Weapons are a plain list** of families.
+- **Grown in play**: `allowWear(entity, { armour } | { weapon })` (src/sim/progression/progress.ts)
+  adds one - a trainer teaching a weapon, later; `/wear <type or family>` does it from the console
+  (a dev command).
+- **The server refuses** to equip what a character may not (`untrained`: "You do not know how to use
+  that."), in `canWear` (src/sim/items/belongings.ts) with `wearRefusal` (src/sim/items/wear.ts); an
+  NPC or a creature, with no progress, may wear anything. **The tooltip** shows the type ("Leather
+  armour", "Sword") and, for what the own character may not equip, a red line ("Cannot wear Mail
+  armour", "Cannot use: Axe"); shops and loot still show such items.

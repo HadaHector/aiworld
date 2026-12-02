@@ -11,6 +11,7 @@ import type { ProgressionSystem } from "../progression/system";
 import type { SkillSystem } from "../skills/system";
 import type { CreatureSystem } from "../creatures/system";
 import { restore } from "../resources";
+import { allowWear } from "../progression/progress";
 import { FLAG, immunityOf, lowerFlag, raiseFlag } from "../skills/flags";
 
 /** The control effects /god keeps off you. */
@@ -190,6 +191,21 @@ export function createServerCommands(packs: readonly CommandPackDef[] = []): Ret
       const to = Math.max(1, Math.min(1000, num(level, 1)));
       host.progression.debugLevel(entity, index, to);
       reply("{discipline} is now level {level}.", { discipline: host.progression.rules.disciplines[index].name, level: to });
+    },
+  });
+
+  add({
+    id: "wear",
+    usage: "<armour type or weapon family>",
+    summary: "Lets your character equip an armour type or a weapon family (as a trainer would).",
+    dev: true,
+    args: [arg("what", "word")],
+    run({ entity, host, reply }, [what]) {
+      const word = String(what ?? "").trim();
+      if (!word) return reply("Name an armour type or a weapon family.");
+      const armour = host.itemRules?.config.armourTypes.includes(word) ?? false;
+      const added = allowWear(entity, armour ? { armour: word } : { weapon: word });
+      reply(added ? "You may now equip {what}." : "You could already equip {what}.", { what: word });
     },
   });
 

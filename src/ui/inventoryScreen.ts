@@ -1,3 +1,4 @@
+import { wearRefusal, type WearRights } from "../sim/items/wear";
 import { ACTION_DRAG_TYPE, takenByBar } from "./actionBar";
 import { iconFace, iconHtml, itemIcon } from "./icons";
 import { lookedIcon, questItemLook } from "./questItemLook";
@@ -42,6 +43,7 @@ const REFUSAL_TEXT: Record<string, string> = {
   empty: "There is nothing there.",
   slot: "That does not go there.",
   requires: "You cannot wear that yet.",
+  untrained: "You do not know how to use that.",
   bagFull: "Your bag is full.",
   range: "That is too far away.",
   quest: "Quest items cannot be dropped.",
@@ -77,6 +79,8 @@ export interface TooltipContext {
   book: (skill: string) => { text: string; met: boolean } | null;
   /** What the own character wears in an equipment slot, for comparing an item with it. */
   worn?: (slot: number) => ItemState | null;
+  /** What the own character may equip (ITEMS.md, *Who may wear what*), or null before it is known. */
+  wear?: () => WearRights | null;
 }
 let tooltipContext: TooltipContext | null = null;
 export function setTooltipContext(context: TooltipContext | null): void {
@@ -95,12 +99,10 @@ export function itemRequirements(game: GameRules, type: ItemTypeDef): { text: st
  *  an item not yet made (a shop's stock): stats show as their ranges, with no roll. `price` is a line
  *  that replaces the value - what a shop would charge or pay. */
 /** The armour types a ladder line may be (ITEMS.md, *The ladder*): shown in an armour piece's tooltip. */
-const ARMOUR_TYPES = new Set(["cloth", "leather", "mail", "plate"]);
 
-/** An armour piece's type ("Leather"): an authored piece's own `armourType`, else the ladder line it was made on; "" for none. */
+/** An item's armour type ("Leather"), or "" for none (ITEMS.md, *Who may wear what*). */
 export function armourType(type: ItemTypeDef): string {
-  const line = type.armourType || (type.parts.line ?? "");
-  return (type.kind === "armour" || type.kind === "clothing") && ARMOUR_TYPES.has(line) ? line.charAt(0).toUpperCase() + line.slice(1) : "";
+  return type.armourType ? type.armourType.charAt(0).toUpperCase() + type.armourType.slice(1) : "";
 }
 
 export interface ItemTooltipOptions {
@@ -185,7 +187,12 @@ function itemTooltipAlone(game: GameRules, items: ItemRules, state: ItemState, {
   const look = type.quest ? questItemLook(state) : null;
   const head = [`<b style="color:${rarity.color}">${look?.name ?? type.name}</b>${state.count > 1 ? ` x${state.count}` : ""}`];
   const armour = armourType(type);
-  head.push(`<span style="color:#aaa">${rarity.name} ${armour ? `${armour} armour` : type.kind}${type.slots.length ? ` · ${type.slots.map((s) => items.slots[s].name).join(" or ")}` : ""}${type.fills.length ? " · two-handed" : ""}</span>`);
+  const family = type.family ? type.family.charAt(0).toUpperCase() + type.family.slice(1) : "";
+  head.push(`<span style="color:#aaa">${rarity.name} ${armour ? `${armour} armour` : family || type.kind}${type.slots.length ? ` · ${type.slots.map((s) => items.slots[s].name).join(" or ")}` : ""}${type.fills.length ? " · two-handed" : ""}</span>`);
+  // What the own character may not equip is marked, and still shown (a shop's, a loot's).
+  const rights = type.slots.length > 0 ? tooltipContext?.wear?.() : null;
+  const cannot = rights ? wearRefusal(items, type, rights) : "";
+  if (cannot) head.push(`<span style="color:#ff6a5a">${cannot === "armour" ? `Cannot wear ${armour} armour` : `Cannot use: ${family}`}</span>`);
   const lines = [`<div style="display:flex; gap:8px; align-items:center;">${iconHtml(lookedIcon(itemIcon(type, rarity.color), look), 36)}<div>${head.join("<br>")}</div></div>`];
   const values = itemStats(type, state.roll);
   // Its stats as they are: never the ranges a roll is drawn from, nor how well it rolled (owner,

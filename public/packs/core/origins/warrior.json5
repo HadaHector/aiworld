@@ -34,5 +34,7 @@
     ],
   },
   trees: ["warriorArms"],
+  // What it may equip (ITEMS.md, *Who may wear what*): its armour type (and the lighter ones) and weapon families.
+  wear: { armour: ["mail"], weapons: ["sword", "axe", "mace", "dagger", "shield"] },
   items: { start: [{ item: "sword.start" }, { item: "roundShield.start" }, { item: "mailHead.start" }, { item: "mailShoulders.start" }, { item: "mailChest.start" }, { item: "mailWrists.start" }, { item: "mailHands.start" }, { item: "mailWaist.start" }, { item: "mailLegs.start" }, { item: "mailFeet.start" }, { item: "cloak.start" }, { item: "amulet.start" }, { item: "ring.start" }] },
 }

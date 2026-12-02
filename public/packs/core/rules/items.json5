@@ -12,4 +12,7 @@
   lootRange: 4,
   groundLifetime: 300,
   maxGenerated: 2000,
+  // Armour types, lightest first (ITEMS.md, *Who may wear what*): one who may wear a type may wear every
+  // lighter one - mail allows leather and cloth, leather allows cloth.
+  armourTypes: ["cloth", "leather", "mail", "plate"],
 }

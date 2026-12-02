@@ -11,7 +11,7 @@ import type { CombatEvent } from "./skills/events";
 export type { CombatEvent } from "./skills/events";
 
 /** Bumped whenever a message changes shape. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 // --- Client to server ------------------------------------------------------------------------
 
@@ -1013,6 +1013,8 @@ export interface Progress {
   /** Level-up stat points (SKILLBANK.md): `auto` or `manual`, how many the levels gave, how many wait
    *  to be spent, and where they went. Null when the game has none. */
   stats: { mode: string; total: number; left: number; given: { stat: number; amount: number }[] } | null; // short string, u16, u16, (u16, u16)s
+  /** What it may equip (ITEMS.md, *Who may wear what*): armour types and weapon families. */
+  wear: { armour: string[]; weapons: string[] }; // short strings
 }
 
 /** What happened to the own progress this step: XP, level-ups, learning, talents, refusals. */

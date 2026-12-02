@@ -10,6 +10,7 @@ import { createEntity } from "../../src/sim/entity.ts";
 import { statValue } from "../../src/sim/stats.ts";
 import { createItemSystem, GROUND_ITEM_TEMPLATE, TAKE_ALL } from "../../src/sim/items/itemSystem.ts";
 import { BAG, BANK, EQUIPMENT } from "../../src/sim/items/items.ts";
+import { wearRefusal } from "../../src/sim/items/wear.ts";
 import { loadContentFromDisk } from "../diskContent.mjs";
 import { createServer } from "../../src/sim/server.ts";
 import { createLocalChannel } from "../../src/sim/channel.ts";
@@ -48,7 +49,7 @@ function withProbePack(files, seed = 1234) {
 }
 // Core's gear is laddered (ITEMS.md, *The ladder*; scripts/probe/itemLadder.mjs tests it); the axis
 // generator is tested on the old sword and chestpiece templates, brought by a probe pack.
-const AXIS_PACK = { "itemTemplates/axisSword.json5": "// Swords from parts (see ITEMS.md, Generated item types): a metal times a form times how well it is\n// made (its model, weapons/sword.json5) times a rarity, so 3 x 3 x 3 x 3 = 81, less the crude rare and\n// plain ornate ones: 63 types. The metals' levels (1, 4, 8) leave a sword near every level a quest's reward can be at (QUESTS.md, *Item choices*). The rarer tiers draw extra stats from the pool below, which ones by the seed.\n{\n  kind: \"weapon\",\n  icon: \"item-sword-{material}-{form}\",\n  slot: \"mainHand\",\n  name: \"{make}{material} {form}\",\n  axes: {\n    material: [\n      { id: \"bronze\", name: \"Bronze\", tint: \"#c89a5a\", level: 1, budget: 1 },\n      { id: \"hardened\", name: \"Hardened\", tint: \"#b98a4e\", level: 4, budget: 1.25 },\n      // Iron needs some skill with swords (PROGRESSION.md: a discipline's level is a stat items require).\n      { id: \"iron\", name: \"Iron\", tint: \"#d6dae0\", level: 8, budget: 1.5, requires: { and: [{ ge: [\"level\", { sub: [\"itemLevel\", 8] }] }, { ge: [\"swordSkill\", 10] }] } },\n    ],\n    form: [\n      { id: \"short\", name: \"Shortsword\", stats: { weaponMin: [2, 3], weaponMax: [4, 5], weaponSpeed: -0.4, agility: [1, 2] } },\n      { id: \"long\", name: \"Longsword\", stats: { weaponMin: [3, 4], weaponMax: [6, 8], strength: [1, 2] } },\n      { id: \"great\", name: \"Greatsword\", fills: [\"offHand\"], stats: { weaponMin: [6, 8], weaponMax: [11, 14], weaponSpeed: 1.2, strength: [2, 3] }, durability: 60 },\n    ],\n    // How well it is made (CHARACTERS.md, *Weapons and shields*): which of the family's models it is.\n    make: [\n      { id: \"crude\", name: \"Crude \", gear: [\"sword.crude\"], budget: 0.85 },\n      { id: \"standard\", name: \"\", gear: [\"sword.standard\"] },\n      { id: \"ornate\", name: \"Ornate \", gear: [\"sword.ornate\"], budget: 1.2, level: 5 },\n    ],\n  },\n  rarities: [\"common\", \"uncommon\", \"rare\"],\n  // No crude rarity, no plain ornament.\n  never: [{ make: \"crude\", rarity: \"rare\" }, { make: \"ornate\", rarity: \"common\" }],\n  unscaled: [\"weaponSpeed\"],\n  extra: { stamina: [1, 3], strength: [1, 2], agility: [1, 2], spirit: [1, 2], intellect: [1, 2] },\n  durability: 45,\n  value: \"balance\",   // from the curves (rules/balance.json5): the level, slot and rarity set it\n  requires: { ge: [\"level\", { sub: [\"itemLevel\", 8] }] },\n}\n", "itemTemplates/axisChest.json5": "// Body armour from parts: a material (which sets the gear and the piece) times how well it is made\n// times a rarity - 3 x 3 x 3 = 27 types, none of them a worn uncommon or rare.\n{\n  kind: \"armour\",\n  slot: \"chest\",\n  name: \"{make} {material}\",\n  axes: {\n    material: [\n      { id: \"leather\", icon: \"item-leather-jerkin\", name: \"Leather Jerkin\", gear: [\"jerkin\"], stats: { armor: [18, 24], agility: [1, 2] }, durability: 40 },\n      { id: \"mail\", icon: \"item-mail-hauberk\", name: \"Mail Hauberk\", gear: [\"mailShirt\"], stats: { armor: [40, 50], stamina: [1, 2] }, level: 5, budget: 1.2, durability: 55 },\n      { id: \"plate\", icon: \"item-plate-cuirass\", name: \"Plate Cuirass\", gear: [\"mailShirt\", \"breastplate\"], stats: { armor: [70, 85], stamina: [2, 3] }, level: 10, budget: 1.4, durability: 75 },\n    ],\n    make: [\n      { id: \"worn\", name: \"Worn\", budget: 0.8 },\n      { id: \"sturdy\", name: \"Sturdy\" },\n      { id: \"fine\", name: \"Fine\", budget: 1.15 },\n    ],\n  },\n  rarities: [\"common\", \"uncommon\", \"rare\"],\n  never: [{ make: \"worn\", rarity: \"uncommon\" }, { make: \"worn\", rarity: \"rare\" }],\n  extra: { stamina: [1, 2], strength: [1, 2], agility: [1, 2], spirit: [1, 2] },\n  value: \"balance\",   // from the curves (rules/balance.json5): the level, slot and rarity set it\n}\n" };
+const AXIS_PACK = { "itemTemplates/axisSword.json5": "// Swords from parts (see ITEMS.md, Generated item types): a metal times a form times how well it is\n// made (its model, weapons/sword.json5) times a rarity, so 3 x 3 x 3 x 3 = 81, less the crude rare and\n// plain ornate ones: 63 types. The metals' levels (1, 4, 8) leave a sword near every level a quest's reward can be at (QUESTS.md, *Item choices*). The rarer tiers draw extra stats from the pool below, which ones by the seed.\n{\n  kind: \"weapon\",\n  family: \"sword\",\n  icon: \"item-sword-{material}-{form}\",\n  slot: \"mainHand\",\n  name: \"{make}{material} {form}\",\n  axes: {\n    material: [\n      { id: \"bronze\", name: \"Bronze\", tint: \"#c89a5a\", level: 1, budget: 1 },\n      { id: \"hardened\", name: \"Hardened\", tint: \"#b98a4e\", level: 4, budget: 1.25 },\n      // Iron needs some skill with swords (PROGRESSION.md: a discipline's level is a stat items require).\n      { id: \"iron\", name: \"Iron\", tint: \"#d6dae0\", level: 8, budget: 1.5, requires: { and: [{ ge: [\"level\", { sub: [\"itemLevel\", 8] }] }, { ge: [\"swordSkill\", 10] }] } },\n    ],\n    form: [\n      { id: \"short\", name: \"Shortsword\", stats: { weaponMin: [2, 3], weaponMax: [4, 5], weaponSpeed: -0.4, agility: [1, 2] } },\n      { id: \"long\", name: \"Longsword\", stats: { weaponMin: [3, 4], weaponMax: [6, 8], strength: [1, 2] } },\n      { id: \"great\", name: \"Greatsword\", fills: [\"offHand\"], stats: { weaponMin: [6, 8], weaponMax: [11, 14], weaponSpeed: 1.2, strength: [2, 3] }, durability: 60 },\n    ],\n    // How well it is made (CHARACTERS.md, *Weapons and shields*): which of the family's models it is.\n    make: [\n      { id: \"crude\", name: \"Crude \", gear: [\"sword.crude\"], budget: 0.85 },\n      { id: \"standard\", name: \"\", gear: [\"sword.standard\"] },\n      { id: \"ornate\", name: \"Ornate \", gear: [\"sword.ornate\"], budget: 1.2, level: 5 },\n    ],\n  },\n  rarities: [\"common\", \"uncommon\", \"rare\"],\n  // No crude rarity, no plain ornament.\n  never: [{ make: \"crude\", rarity: \"rare\" }, { make: \"ornate\", rarity: \"common\" }],\n  unscaled: [\"weaponSpeed\"],\n  extra: { stamina: [1, 3], strength: [1, 2], agility: [1, 2], spirit: [1, 2], intellect: [1, 2] },\n  durability: 45,\n  value: \"balance\",   // from the curves (rules/balance.json5): the level, slot and rarity set it\n  requires: { ge: [\"level\", { sub: [\"itemLevel\", 8] }] },\n}\n", "itemTemplates/axisChest.json5": "// Body armour from parts: a material (which sets the gear and the piece) times how well it is made\n// times a rarity - 3 x 3 x 3 = 27 types, none of them a worn uncommon or rare.\n{\n  kind: \"armour\",\n  slot: \"chest\",\n  name: \"{make} {material}\",\n  axes: {\n    material: [\n      { id: \"leather\", armourType: \"leather\", icon: \"item-leather-jerkin\", name: \"Leather Jerkin\", gear: [\"jerkin\"], stats: { armor: [18, 24], agility: [1, 2] }, durability: 40 },\n      { id: \"mail\", armourType: \"mail\", icon: \"item-mail-hauberk\", name: \"Mail Hauberk\", gear: [\"mailShirt\"], stats: { armor: [40, 50], stamina: [1, 2] }, level: 5, budget: 1.2, durability: 55 },\n      { id: \"plate\", armourType: \"plate\", icon: \"item-plate-cuirass\", name: \"Plate Cuirass\", gear: [\"mailShirt\", \"breastplate\"], stats: { armor: [70, 85], stamina: [2, 3] }, level: 10, budget: 1.4, durability: 75 },\n    ],\n    make: [\n      { id: \"worn\", name: \"Worn\", budget: 0.8 },\n      { id: \"sturdy\", name: \"Sturdy\" },\n      { id: \"fine\", name: \"Fine\", budget: 1.15 },\n    ],\n  },\n  rarities: [\"common\", \"uncommon\", \"rare\"],\n  never: [{ make: \"worn\", rarity: \"uncommon\" }, { make: \"worn\", rarity: \"rare\" }],\n  extra: { stamina: [1, 2], strength: [1, 2], agility: [1, 2], spirit: [1, 2] },\n  value: \"balance\",   // from the curves (rules/balance.json5): the level, slot and rarity set it\n}\n" };
 const axis = withProbePack(AXIS_PACK);
 const axisOf = (id) => axis.types[axis.typeIndex.get(id)];
 function refused(files, what, pattern) {
@@ -59,6 +60,19 @@ function refused(files, what, pattern) {
     check(`${what} refused`, error instanceof ContentError && error.issues.some((i) => pattern.test(i.message)), error.message);
   }
 }
+
+// --- who may wear what (ITEMS.md) ---
+await section("who may wear what", () => {
+  const t = (id) => items.types[items.typeIndex.get(id)];
+  const warrior = { armour: ["mail"], weapons: ["sword", "shield"] };
+  const mage = { armour: ["cloth"], weapons: ["staff", "orb"] };
+  check("mail allows mail, leather and cloth", ["mailChest.start", "leatherChest.start", "clothChest.start"].every((id) => wearRefusal(items, t(id), warrior) === ""));
+  check("cloth does not allow leather or mail", wearRefusal(items, t("leatherChest.start"), mage) === "armour" && wearRefusal(items, t("mailChest.start"), mage) === "armour" && wearRefusal(items, t("clothChest.start"), mage) === "");
+  check("weapons by family: a sword for the warrior, not the mage", wearRefusal(items, t("sword.start"), warrior) === "" && wearRefusal(items, t("sword.start"), mage) === "weapon" && wearRefusal(items, t("staff.start"), mage) === "");
+  check("a shield and an orb are families too", wearRefusal(items, t("roundShield.start"), warrior) === "" && wearRefusal(items, t("roundShield.start"), mage) === "weapon" && wearRefusal(items, t("orb.start"), mage) === "" && wearRefusal(items, t("orb.start"), warrior) === "weapon");
+  check("rings and amulets are anyone's", wearRefusal(items, t("ring.start"), mage) === "" && wearRefusal(items, t("amulet.start"), warrior) === "");
+  check("a cloak is cloth: anyone's", wearRefusal(items, t("cloak.start"), mage) === "" && wearRefusal(items, t("cloak.start"), warrior) === "");
+});
 
 // --- the rules ---
 await section("rules", () => {
@@ -95,6 +109,12 @@ await section("rules", () => {
   refused({ "items/badStack.json5": "{ name: 'X', stack: 5, stats: { stamina: [1, 2] } }" }, "a stacking type with a range", /stacking type has no stat ranges/);
   refused({ "items/badSlot.json5": "{ name: 'X', slot: 'tail' }" }, "an unknown slot", /no equipment slot "tail"/);
   refused({ "items/badGear.json5": "{ name: 'X', slot: 'head', gear: ['crown'] }" }, "an unknown gear piece", /no gear piece "crown"/);
+  // Who may wear what (ITEMS.md): every worn item but a trinket has a type.
+  refused({ "items/untyped.json5": "{ name: 'X', kind: 'armour', slot: 'head' }" }, "a worn item with no type", /has a type/);
+  refused({ "items/badType.json5": "{ name: 'X', kind: 'armour', slot: 'head', armourType: 'silk' }" }, "an unknown armour type", /no armour type "silk"/);
+  check("every worn item but a trinket has a type", items.types.every((t) => t.slots.length === 0 || t.kind === "trinket" || t.armourType || t.family), items.types.filter((t) => t.slots.length > 0 && t.kind !== "trinket" && !t.armourType && !t.family).map((t) => t.id).join());
+  check("a ladder piece takes its line's type", items.types.filter((t) => ["cloth", "leather", "mail"].includes(t.parts.line)).every((t) => t.armourType === t.parts.line) && items.types.filter((t) => t.parts.line === "sword").every((t) => t.family === "sword") && items.types.filter((t) => t.parts.line === "roundShield").every((t) => t.family === "shield"));
+  check("no pre-ladder starter pieces are left", !items.typeIndex.has("plateHelm") && !items.typeIndex.has("leatherBoots") && !items.typeIndex.has("oakMace"));
   refused({ "lootTables/a.json5": "{ pick: [{ table: 'b' }] }", "lootTables/b.json5": "{ pick: [{ table: 'a' }] }" }, "a cycle of loot tables", /in a circle/);
   refused({ "lootTables/c.json5": "{ pick: [{ item: 'nothingLikeIt' }] }" }, "a loot entry naming no item", /no item type "nothingLikeIt"/);
   refused({ "currencies/gems.json5": "{ main: true }" }, "two main currencies", /exactly one currency/);
@@ -257,11 +277,23 @@ await section("belongings", () => {
   // Equip the long sword back into the main hand: the greatsword swaps into its bag slot.
   check("a one-hander swaps the two-hander out", system.equip(p, B(bagIndex(p, "sword.start"))) === "" && typeIdOf(worn(p, "mainHand")) === "sword.start" && bagIndex(p, "bow.start") >= 0);
 
+  // Who may wear what: a character with rights (its progress's wear) is refused what it may not equip.
+  {
+    const had = p.progress;
+    p.progress = { wear: { armour: new Set(["cloth"]), weapons: new Set(["staff"]) } };
+    system.give(p, items.typeIndex.get("mailChest.start"), 1);
+    check("a cloth-wearer is refused mail", system.equip(p, B(bagIndex(p, "mailChest.start"))) === "untrained" && typeIdOf(worn(p, "chest")) !== "mailChest.start");
+    system.give(p, items.typeIndex.get("axe.start"), 1);
+    check("...and an axe it does not know", system.equip(p, B(bagIndex(p, "axe.start"))) === "untrained");
+    p.progress.wear.armour.add("mail");
+    check("let it wear mail, and it may", system.equip(p, B(bagIndex(p, "mailChest.start"))) === "" && typeIdOf(worn(p, "chest")) === "mailChest.start");
+    p.progress = had;
+  }
   // Requires: an iron greatsword wants level 0 (itemLevel 8 - 8), a level-1 player passes; push it.
-  system.give(p, items.typeIndex.get("plateHelm"), 1);
-  check("a helm with a level requirement goes on at level 1", system.equip(p, B(bagIndex(p, "plateHelm"))) === "");
-  const knight = { ...items.types[items.typeIndex.get("plateHelm")] };
-  check("requires reads the wearer's level", knight.requires.run(Object.assign(new Float64Array(items.statCount + 1), { [stat("level")]: 0 })) === 0);
+  system.give(p, items.typeIndex.get("mailHead.loot3"), 1);
+  check("a helm with a level requirement goes on at level 1", system.equip(p, B(bagIndex(p, "mailHead.loot3"))) === "");
+  const knight = { ...items.types[items.typeIndex.get("mailHead.loot3")] };
+  check("requires reads the wearer's level", knight.requires.run(Object.assign(new Float64Array(items.statCount + 1), { [stat("level")]: 0, [items.statCount]: knight.itemLevel })) === 0);
 
   // What an item asks, line by line: an iron sword wants sword skill 10 as well as its level - a
   // level-10 character with no sword skill lacks exactly that.
@@ -282,7 +314,7 @@ await section("belongings", () => {
 
   // Durability: broken gives nothing, repair brings it back.
   const helm = worn(p, "head");
-  const stamina = statOf(p, "stamina");
+  const stamina = statOf(p, "armor"); // (the helm's armour, what breaking takes away)
   system.wear(p, "armour");
   system.wear(p, "armour");
   system.wear(p, "armour");
@@ -290,11 +322,11 @@ await section("belongings", () => {
   system.wear(p, "armour");
   system.wear(p, "armour");
   check("armour wears down to 0", helm.durability === 0, String(helm.durability));
-  check("a broken helm gives no stats", statOf(p, "stamina") < stamina && !p.stats.modifiers.some((m) => m.source === "item:head"));
-  check("a broken helm still shows", p.gear.includes("plateHelm"));
+  check("a broken helm gives no stats", statOf(p, "armor") < stamina && !p.stats.modifiers.some((m) => m.source === "item:head"));
+  check("a broken helm still shows", p.gear.includes(items.types[helm.type].id), p.gear.join());
   check("repair costs money", system.repair(p) === "money");
   p.belongings.wallet[items.main] = 100000;
-  check("repairing", system.repair(p) === "" && helm.durability === items.types[helm.type].durability && statOf(p, "stamina") === stamina);
+  check("repairing", system.repair(p) === "" && helm.durability === items.types[helm.type].durability && statOf(p, "armor") === stamina);
   check("repair took money", p.belongings.wallet[items.main] < 100000);
   check("nothing to repair", system.repair(p) === "nothing");
   const tunic = worn(p, "chest");

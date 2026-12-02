@@ -15,6 +15,8 @@ export interface SavedProgress {
   knows: string[];
   /** Stat points spent by hand (`manual` stat points), by stat id; absent when none. */
   stats?: Record<string, number>;
+  /** What it may equip: armour types and weapon families. Absent in an older save: its origins' then. */
+  wear?: { armour: string[]; weapons: string[] };
 }
 
 export function exportProgress(ctx: ProgressContext, entity: Entity): SavedProgress | null {
@@ -30,6 +32,7 @@ export function exportProgress(ctx: ProgressContext, entity: Entity): SavedProgr
   }
   for (const [skill, how] of part.learned) if (how !== "talent") saved.learned[game.skills[skill].id] = how;
   if (part.statsSpent.size > 0) saved.stats = Object.fromEntries([...part.statsSpent].map(([stat, n]) => [game.stats[stat].id, n]));
+  saved.wear = { armour: [...part.wear.armour].sort(), weapons: [...part.wear.weapons].sort() };
   return saved;
 }
 
@@ -82,6 +85,8 @@ export function importProgress(ctx: ProgressContext, entity: Entity, saved: Save
     if (stat === undefined || !rules.config.statPoints?.stats.includes(stat)) skipped.push(`stat points ${statId}`);
     else part.statsSpent.set(stat, Math.max(0, Math.floor(n)));
   }
+  // What it may equip, as saved - grown in play beyond its origins'; an older save keeps its origins'.
+  if (saved.wear) part.wear = { armour: new Set(saved.wear.armour ?? []), weapons: new Set(saved.wear.weapons ?? []) };
   syncStatPoints(ctx, entity);
   recount(ctx, entity);
   part.events.length = 0;

@@ -35,6 +35,9 @@ export interface LadderLine {
   block: { chance: [number, number]; value: [number, number] } | null;
   /** Stats every item of the line has as they are, whatever its level (a bow's attack range). */
   fixed: Record<string, number>;
+  /** The type its items have (ITEMS.md, *Who may wear what*): an armour type, or a weapon family; "" for none (jewels). */
+  armourType: string;
+  family: string;
 }
 
 export interface ItemLayout {
@@ -50,7 +53,7 @@ export interface ItemLayout {
   lines: Map<string, LadderLine>;
 }
 
-const LINE_KEYS = ["armour", "stats", "durability", "speed", "dps", "block", "fixed"];
+const LINE_KEYS = ["armour", "stats", "durability", "speed", "dps", "block", "fixed", "armourType", "family"];
 
 /** Reads `rules/itemLayout.json5`. */
 export function readItemLayout(data: unknown, reader: Reader, rarityIds: ReadonlySet<string>, game: GameRules): ItemLayout {
@@ -97,6 +100,8 @@ export function readItemLayout(data: unknown, reader: Reader, rarityIds: Readonl
     }
     lines.set(id, {
       fixed,
+      armourType: reader.optionalString(raw, "armourType", path) ?? "",
+      family: reader.optionalString(raw, "family", path) ?? "",
       armour: reader.optionalNumber(raw, "armour", path, 0, { min: 0 }),
       stats: weights,
       durability: reader.optionalNumber(raw, "durability", path, 0, { min: 0, integer: true }),
@@ -260,6 +265,8 @@ export function generateLadder(
       value: rung.role === layout.trash.role ? Math.max(1, Math.round(balance.itemPrice(rung.level, slotIds[0] ?? "", rarityBudget.get(rung.rarity) ?? 1) * layout.trash.value)) : "balance",
     };
     if (line.durability > 0 && item.durability === undefined) item.durability = line.durability;
+    if (line.armourType) item.armourType = line.armourType;
+    if (line.family) item.family = line.family;
     const own = perRung[rung.id] ?? (rung.role === layout.trash.role ? perRung.trash : undefined);
     if (own !== undefined) for (const [k, v] of Object.entries(reader.object(own, joinPath("rungs", rung.id)))) item[k] = v;
     made.push({ id: `${templateId}.${rung.id}`, obj: item, template: templateId, parts: { rung: rung.id, role: rung.role, line: lineId } });

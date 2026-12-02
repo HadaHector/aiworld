@@ -97,7 +97,7 @@ export interface LootPart {
 
 /** Why something an item message asked for did not happen - what `itemRefused` says. */
 export const REFUSALS = [
-  "", "cannot", "empty", "slot", "requires", "bagFull", "range", "quest", "unique", "bank", "dead", "money", "nothing",
+  "", "cannot", "empty", "slot", "requires", "bagFull", "range", "quest", "unique", "bank", "dead", "money", "nothing", "untrained",
 ] as const;
 export type Refusal = (typeof REFUSALS)[number];
 

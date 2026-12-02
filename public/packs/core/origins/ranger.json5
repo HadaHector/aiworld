@@ -32,5 +32,7 @@
     ],
   },
   trees: [],
+  // What it may equip (ITEMS.md, *Who may wear what*): its armour type (and the lighter ones) and weapon families.
+  wear: { armour: ["leather"], weapons: ["bow", "dagger", "sword", "axe"] },
   items: { start: [{ item: "bow.start" }, { item: "leatherHead.start" }, { item: "leatherShoulders.start" }, { item: "leatherChest.start" }, { item: "leatherWrists.start" }, { item: "leatherHands.start" }, { item: "leatherWaist.start" }, { item: "leatherLegs.start" }, { item: "leatherFeet.start" }, { item: "cloak.start" }, { item: "amulet.start" }, { item: "ring.start" }] },
 }

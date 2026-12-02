@@ -31,6 +31,9 @@ export interface ProgressPart {
   originSkills: Map<string, Set<number>>;
   /** Stat points spent by hand, by stat index (`manual` stat points; SKILLBANK.md). Saved. */
   statsSpent: Map<number, number>;
+  /** What it may equip (ITEMS.md, *Who may wear what*): armour types and weapon families. Set from its
+   *  origins when made, saved, and grown in play (`allowWear`: a trainer teaching a weapon). */
+  wear: { armour: Set<string>; weapons: Set<string> };
   /** Worked out: stat points its levels gave, and where they went (by hand or by the class's weights). */
   statTotal: number;
   statGiven: Map<number, number>;
@@ -95,6 +98,7 @@ export function createProgress(ctx: ProgressContext, entity: Entity, origins: Ma
     trees: [],
     originSkills: new Map(),
     statsSpent: new Map(),
+    wear: { armour: new Set(), weapons: new Set() },
     statTotal: 0,
     statGiven: new Map(),
     events: [],
@@ -104,6 +108,8 @@ export function createProgress(ctx: ProgressContext, entity: Entity, origins: Ma
   const { rules } = ctx;
   for (const [slot, index] of origins) {
     const origin = rules.origins[index];
+    for (const a of origin.wear.armour) part.wear.armour.add(a);
+    for (const w of origin.wear.weapons) part.wear.weapons.add(w);
     const skills = new Set<number>();
     for (const s of Array.isArray(origin.raw.spells) ? origin.raw.spells : []) {
       const id = typeof s === "object" && s !== null ? (s as { skill?: unknown }).skill : s;
@@ -556,4 +562,22 @@ export function applyTalents(ctx: ProgressContext, entity: Entity): void {
 export function teach(ctx: ProgressContext, entity: Entity, skill: number, how: How, level = 1): void {
   if (entity.progress?.learned.has(skill)) return;
   learnSkill(ctx, entity, skill, how, level);
+}
+
+/** Lets a character equip one more armour type or weapon family (ITEMS.md, *Who may wear what*) - a
+ *  trainer teaching a weapon, a quest's reward. False if it could already. */
+export function allowWear(entity: Entity, what: { armour?: string; weapon?: string }): boolean {
+  const part = entity.progress;
+  if (!part) return false;
+  let changed = false;
+  if (what.armour && !part.wear.armour.has(what.armour)) {
+    part.wear.armour.add(what.armour);
+    changed = true;
+  }
+  if (what.weapon && !part.wear.weapons.has(what.weapon)) {
+    part.wear.weapons.add(what.weapon);
+    changed = true;
+  }
+  if (changed) part.dirty = true;
+  return changed;
 }

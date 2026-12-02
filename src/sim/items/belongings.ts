@@ -5,6 +5,7 @@ import { itemStats } from "../rules/itemRules";
 import { addModifier, removeSource, statValues } from "../stats";
 import { BAG, BANK, EQUIPMENT, type Belongings, type ItemInstance, type ItemStore, type Refusal, type SlotRef } from "./items";
 import type { ItemHooks } from "./itemHooks";
+import { wearRefusal } from "./wear";
 
 /** What the belongings functions work with: the rules, the store and the ability system's hooks. */
 export interface ItemContext {
@@ -94,6 +95,8 @@ export function canWear(ctx: ItemContext, entity: Entity, item: ItemInstance, sl
   const type = ctx.items.types[item.type];
   if (!type.slots.includes(slot)) return "slot";
   if (entity.combat?.dead) return "dead";
+  // What it may wear (ITEMS.md, *Who may wear what*): a character's own rights; an NPC or a creature any.
+  if (entity.progress && wearRefusal(ctx.items, type, entity.progress.wear)) return "untrained";
   if (type.requires) {
     const values = new Float64Array(ctx.items.statCount + 1);
     if (entity.stats) values.set(statValues(entity.stats));

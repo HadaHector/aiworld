@@ -1,1 +1,0 @@
-{ name: "Knight Tassets", icon: "item-plate-tassets", kind: "armour", rarity: "uncommon", slot: "waist", gear: ["tassets"], stats: { armor: [20, 26] }, durability: 50, value: 90, level: 10 }
