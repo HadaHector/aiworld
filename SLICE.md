@@ -912,3 +912,4 @@ built to fit it:
   (armour cloth/leather/mail, weapons their family), legacy items dropped (old saves may break). What a character
   may equip is saved data on the character, set at creation from the class, changeable in play (learning a weapon);
   heavier armour allows every lighter one. The server enforces it, and tooltips mark what can't be worn.
+  Merged e68099d. Rings and amulets stay untyped, wearable by anyone (owner, 2026-12-02).
