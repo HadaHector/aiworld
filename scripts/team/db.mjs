@@ -8,8 +8,10 @@ process.removeAllListeners('warning'); // node:sqlite prints an ExperimentalWarn
 const { DatabaseSync } = await import('node:sqlite');
 
 export const STATUSES = ['open', 'wip', 'done', 'dismissed'];
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const DB_PATH = process.env.TEAM_DB || path.join(root, 'tasks', 'team.db');
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Run from tasks/ the db sits beside the scripts; run from scripts/team/ it goes to <repo>/tasks/.
+const dataDir = path.basename(here) === 'tasks' ? here : path.resolve(here, '../../tasks');
+export const DB_PATH = process.env.TEAM_DB || path.join(dataDir, 'team.db');
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 const db = new DatabaseSync(DB_PATH);
