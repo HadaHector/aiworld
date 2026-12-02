@@ -34,7 +34,7 @@
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
   .bar .sp { flex: 1; }
 
-  .add { display: flex; gap: 8px; margin-bottom: 10px; }
+  .add { display: flex; gap: 8px; margin-top: 12px; }
   textarea, input[type=text] { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; resize: vertical; }
   .add textarea { flex: 1; min-height: 38px; }
 
@@ -79,11 +79,11 @@
 </header>
 <main>
   <div class="bar" id="bar"></div>
+  <div id="tasks"></div>
   <div class="add" id="add" hidden>
     <textarea id="newBody" placeholder="New task (Ctrl+Enter to add)" rows="1"></textarea>
     <button id="addBtn">Add</button>
   </div>
-  <div id="tasks"></div>
 </main>
 <div id="menu"></div>
 <div class="err" id="err"></div>
@@ -231,7 +231,9 @@ $('newBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ct
 async function addTask() {
   const l = current(), body = $('newBody').value.trim(); if (!l || !body) return;
   await api('POST', `/api/lists/${l.id}/tasks`, { body }).catch(() => null) && ($('newBody').value = '');
-  load(true);
+  await load(true);
+  $('newBody').focus(); // ready for the next one; the form sits below the list
+  $('newBody').scrollIntoView({ block: 'nearest' });
 }
 
 load(true);
