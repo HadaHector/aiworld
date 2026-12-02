@@ -5,6 +5,13 @@ agents, a web page for the owner. Data is one SQLite file, `tasks/team.db` (the 
 folder is gitignored). SQLite serialises writers, so concurrent agents are safe and
 `next` can never hand the same task to two agents. Needs Node 22+ (no npm dependencies).
 
+## Running it
+
+Inside the repo (branch with the `team` npm script): `npm run team -- <command>`.
+Copied into a `tasks/` folder (e.g. `C:\Projectek\aiworld\tasks`): `node tasks/team.mjs <command>`.
+Every example below uses the npm form; swap in the node form where needed.
+If it fails right away, check `node -v` (needs 22 or newer).
+
 ## Owner: web UI
 
 ```
