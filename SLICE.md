@@ -908,3 +908,7 @@ built to fit it:
   vendors and trainers will live in those buildings. Until then, add vendors only as people (no new buildings),
   and keep shop stock and roles data-driven so they can move indoors.
 - Quest givers in settlements will want the same buildings (the reeve in the town hall, the priest in the church).
+- **Item types and equip rules** (owner, 2026-12-02; rules lane, working): every equippable item must have a type
+  (armour cloth/leather/mail, weapons their family), legacy items dropped (old saves may break). What a character
+  may equip is saved data on the character, set at creation from the class, changeable in play (learning a weapon);
+  heavier armour allows every lighter one. The server enforces it, and tooltips mark what can't be worn.
