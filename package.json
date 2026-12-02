@@ -14,7 +14,8 @@
     "probe": "node --experimental-strip-types --import ./scripts/probe/hook.mjs",
     "probes": "node scripts/probe/run.mjs",
     "duel": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./scripts/probe/hook.mjs scripts/tools/duel.mjs",
-    "server": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./scripts/server/hook.mjs scripts/server/main.mjs"
+    "server": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./scripts/server/hook.mjs scripts/server/main.mjs",
+    "team": "node scripts/team/team.mjs"
   },
   "devDependencies": {
     "@types/d3-delaunay": "^6.0.4",

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team tasks</title>
+<style>
+  :root {
+    --bg: #fafaf8; --panel: #fff; --line: #dcdcd6; --text: #1d1d1b; --muted: #6b6b66;
+    --blue: #1a5fd0; --green: #187a3a; --gray: #8a8a84; --accent: #1a5fd0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #1f1f1c; --line: #343430; --text: #e8e8e3; --muted: #9a9a94;
+      --blue: #6aa5ff; --green: #5fcf82; --gray: #7c7c76; --accent: #6aa5ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  header { padding: 14px 16px 0; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 17px; margin: 0 0 10px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .tab { display: flex; gap: 6px; align-items: baseline; }
+  .tab .n { color: var(--muted); font-size: 12px; }
+  .tab.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 16px 60px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+  .bar .sp { flex: 1; }
+  .add { display: flex; gap: 8px; margin-bottom: 14px; }
+  .add textarea { flex: 1; min-height: 38px; }
+  textarea, input[type=text] { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; resize: vertical; }
+  .task { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: start; }
+  .id { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 6px; }
+  .task textarea.body { border-color: transparent; background: transparent; padding: 4px 6px; resize: none; overflow: hidden; }
+  .task textarea.body:focus, .task input.comment:focus { border-color: var(--accent); background: var(--bg); }
+  .task input.comment { grid-column: 2; border-color: transparent; background: transparent; font-size: 13px; color: var(--muted); padding: 3px 6px; }
+  .task input.comment:not(:placeholder-shown) { border-color: var(--line); }
+  .meta { grid-column: 2 / 4; display: flex; gap: 12px; font-size: 12px; color: var(--muted); align-items: center; }
+  .side { display: flex; flex-direction: column; gap: 6px; align-items: end; }
+  select.status { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 3px 6px; font-weight: 600; }
+  .s-open  { color: var(--text); }
+  .s-wip   { color: var(--blue); }
+  .s-done  { color: var(--green); }
+  .s-dismissed { color: var(--gray); }
+  .del { border: none; background: none; color: var(--muted); padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .err { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #b3261e; color: #fff; padding: 8px 14px; border-radius: 6px; display: none; }
+  @media (max-width: 560px) { .task { grid-template-columns: auto 1fr; } .side { grid-column: 1 / 3; flex-direction: row; justify-content: space-between; align-items: center; } .meta { grid-column: 1 / 3; } .task input.comment { grid-column: 1 / 3; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Team tasks</h1>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div class="bar" id="bar"></div>
+  <div class="add" id="add" hidden>
+    <textarea id="newBody" placeholder="New task (Ctrl+Enter to add)" rows="1"></textarea>
+    <button id="addBtn">Add</button>
+  </div>
+  <div id="tasks"></div>
+</main>
+<div class="err" id="err"></div>
+<script>
+const STATUS = { open: 'open', wip: 'work in progress', done: 'done', dismissed: 'dismissed' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('team.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('team.' + k, JSON.stringify(v)); } catch {} },
+};
+
+let state = [], raw = '', selected = store.get('tab', null), hideClosed = store.get('hideClosed', false), pending = false;
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { flash(j.error || 'error'); throw new Error(j.error); }
+  return j;
+}
+function flash(msg) { const e = $('err'); e.textContent = msg; e.style.display = 'block'; setTimeout(() => (e.style.display = 'none'), 3500); }
+const fmt = (iso) => new Date(iso).toLocaleString('sv').slice(0, 16);
+const current = () => state.find((l) => l.id === selected) || state[0];
+
+async function load(force) {
+  let text;
+  try { text = await (await fetch('/api/state')).text(); } catch { return; }
+  if (!force && text === raw) return;
+  const editing = document.activeElement && document.activeElement.matches('textarea, input, select');
+  if (editing && !force) { pending = true; return; }
+  raw = text; state = JSON.parse(text); pending = false;
+  if (!state.find((l) => l.id === selected)) selected = state[0]?.id ?? null;
+  render();
+}
+
+function render() {
+  $('tabs').innerHTML = state.map((l) => {
+    const live = l.tasks.filter((t) => t.status === 'open' || t.status === 'wip').length;
+    return `<button class="tab ${l.id === selected ? 'active' : ''}" data-tab="${l.id}">${esc(l.name)} <span class="n">${live}</span></button>`;
+  }).join('') + '<button id="newList" title="New tab">+ tab</button>';
+
+  const l = current();
+  $('add').hidden = !l;
+  if (!l) {
+    $('bar').innerHTML = '';
+    $('tasks').innerHTML = '<div class="empty">No tabs yet. Use “+ tab” to create one (e.g. a teammate’s name).</div>';
+    return;
+  }
+  $('bar').innerHTML = `
+    <button data-act="rename">Rename tab</button>
+    <button data-act="left" title="Move tab left">◀</button>
+    <button data-act="right" title="Move tab right">▶</button>
+    <button data-act="delList">Delete tab</button>
+    <span class="sp"></span>
+    <label><input type="checkbox" id="hide" ${hideClosed ? 'checked' : ''}> hide done &amp; dismissed</label>`;
+  const shown = l.tasks.filter((t) => !(hideClosed && (t.status === 'done' || t.status === 'dismissed')));
+  $('tasks').innerHTML = shown.length ? shown.map(taskHtml).join('') : '<div class="empty">Nothing here.</div>';
+  document.querySelectorAll('textarea.body').forEach(grow);
+}
+
+function taskHtml(t) {
+  return `<div class="task s-${t.status}" data-id="${t.id}">
+    <div class="id">#${t.id}</div>
+    <textarea class="body" rows="1" data-f="body">${esc(t.body)}</textarea>
+    <div class="side">
+      <select class="status s-${t.status}" data-f="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" class="s-${k}" ${k === t.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    </div>
+    <input type="text" class="comment" data-f="comment" placeholder="comment" value="${esc(t.comment)}">
+    <div class="meta"><span>edited ${fmt(t.updated_at)}</span><button class="del" data-act="delTask">delete</button></div>
+  </div>`;
+}
+function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+
+// --- events -----------------------------------------------------------------
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const l = current();
+  if (b.dataset.tab) { selected = Number(b.dataset.tab); store.set('tab', selected); return render(); }
+  if (b.id === 'newList') {
+    const name = prompt('Name of the new tab:'); if (!name) return;
+    const created = await api('POST', '/api/lists', { name }).catch(() => null);
+    if (created) { selected = created.id; store.set('tab', selected); load(true); }
+  } else if (b.id === 'addBtn') addTask();
+  else if (b.dataset.act === 'rename') { const n = prompt('Rename tab:', l.name); if (n && n !== l.name) { await api('PATCH', `/api/lists/${l.id}`, { name: n }).catch(() => {}); load(true); } }
+  else if (b.dataset.act === 'left' || b.dataset.act === 'right') { await api('PATCH', `/api/lists/${l.id}`, { move: b.dataset.act === 'left' ? -1 : 1 }); load(true); }
+  else if (b.dataset.act === 'delList') { if (confirm(`Delete tab “${l.name}” and its ${l.tasks.length} task(s)?`)) { await api('DELETE', `/api/lists/${l.id}`); load(true); } }
+  else if (b.dataset.act === 'delTask') { const id = b.closest('.task').dataset.id; if (confirm(`Delete task #${id}?`)) { await api('DELETE', `/api/tasks/${id}`); load(true); } }
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'hide') { hideClosed = e.target.checked; store.set('hideClosed', hideClosed); return render(); }
+  const f = e.target.dataset.f, row = e.target.closest('.task'); if (!f || !row) return;
+  await api('PATCH', `/api/tasks/${row.dataset.id}`, { [f]: e.target.value }).catch(() => {});
+  load(true);
+});
+document.addEventListener('input', (e) => { if (e.target.matches('textarea.body')) grow(e.target); });
+document.addEventListener('focusout', () => setTimeout(() => { if (pending) load(); }, 150));
+$('newBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addTask(); } });
+async function addTask() {
+  const l = current(), body = $('newBody').value.trim(); if (!l || !body) return;
+  await api('POST', `/api/lists/${l.id}/tasks`, { body }).catch(() => null) && ($('newBody').value = '');
+  load(true);
+}
+
+load(true);
+setInterval(() => load(false), 2500); // pick up changes made by agents through the CLI
+</script>
+</body>
+</html>

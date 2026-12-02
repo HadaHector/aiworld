@@ -35,3 +35,6 @@ saves/
 assets_work
 # Renders of `npm run shot` (SHOTS.md)
 shots/
+
+# Local task lists for the agent team (scripts/team)
+tasks/
