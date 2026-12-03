@@ -95,11 +95,32 @@ node C:/Projectek/aiworld/tasks/team.mjs lists
   UI `art`; Design `rules`. Others run single probes (`npm run probe -- scripts/probe/<x>.mjs`).
 - One heavy probe run at a time; `npm run probes` takes a lock, so a second run waits.
 
+## Probes
+
+This is not test-driven development. A probe is kept only if it catches something that would not be
+noticed by playing:
+
+- **Generated worlds:** across many seeds, dungeons are walkable, places are reachable, rivers behave.
+- **Saves and server:** a character loads back correctly; the server refuses what it should.
+- **Content wiring:** every pack loads and every reference resolves.
+- **Repeat bugs:** something that has broken twice.
+
+No committed checks for balance numbers, item stats, quest rewards or other tuning, for UI, sound or
+visual feedback, or to show that a new feature works.
+
+- A new feature gets **no** committed probe by default. Check it with a throwaway script
+  (`scripts/probe/scratch.mjs`) if you need to, and do not commit it.
+- Adding a permanent check means telling the owner what it protects against.
+- When a deliberate design change breaks a check outside the list above, delete the check; do not
+  rewrite it to match.
+- Run probes only when a change can reach something on the list.
+
 ## Assistant of Boss (master)
 
 - Merge a branch when its owner says it is ready.
 - After every merge, typecheck.
-- After a merge that is not a fast-forward, run the probes of the areas it touched.
+- After a merge that is not a fast-forward, run probes only if it can reach something on the list under
+  *Probes*; UI or tuning merges get the typecheck only.
 - Push `master` when everything is green. When something is red, the branch's owner fixes it first.
 - Do not summarise what a merge changed; only say if something is not as expected.
 - On merge cleanup of a worktree: unlink its `node_modules` junction with `rmdir` **before**
