@@ -13,6 +13,8 @@ import { BAG, BANK, EQUIPMENT } from "../../src/sim/items/items.ts";
 import { wearRefusal } from "../../src/sim/items/wear.ts";
 import { loadContentFromDisk } from "../diskContent.mjs";
 import { createServer } from "../../src/sim/server.ts";
+import { hurt } from "../../src/sim/skills/combat.ts";
+import { unitMoved } from "../../src/sim/skills/casting.ts";
 import { createLocalChannel } from "../../src/sim/channel.ts";
 import { PROTOCOL_VERSION } from "../../src/sim/protocol.ts";
 import { createWorldData, WORLD_SEED } from "../../src/world/worldData.ts";
@@ -169,9 +171,9 @@ await section("loot", () => {
   const tomeFor = (origins) => rollLoot(items, "chest", context, mulberry32(7), new Set(origins)).some((d) => "type" in d && items.types[d.type].id === "tomeOfFrostNova");
   check("the mage's book drops for a mage", tomeFor(["mage"]));
   check("...and not for a priest or for nobody", !tomeFor(["priest"]) && !tomeFor([]));
-  // 2-3 rolls, mean 2.5; wolf pelts weigh 20 of 95 (lootTables/chest.json5).
+  // 2-3 rolls, mean 2.5; wolf pelts weigh 20 of 103 (lootTables/chest.json5).
   const pelts = counts.get("wolfPelt") ?? 0;
-  const expected = N * 2.5 * (20 / 95);
+  const expected = N * 2.5 * (20 / 103);
   check("weights hold over 10,000 rolls", Math.abs(pelts - expected) / expected < 0.05, `${pelts} vs ${expected.toFixed(0)}`);
   // Nesting and conditions: the dummy's table gives starter gear through a nested table, and the key
   // only to a looter under level 5.
@@ -207,7 +209,7 @@ await section("belongings", () => {
   };
   const hookCalls = [];
   const hooks = {
-    use: (user, item, skill) => (hookCalls.push(`use ${skill}`), true),
+    use: (user, item, skill, spend) => (hookCalls.push(`use ${skill}`), spend?.(), true),
     equip: (wearer, item, skill, source) => hookCalls.push(`equip ${skill} ${source}`),
     unequip: (wearer, source) => hookCalls.push(`unequip ${source}`),
   };
@@ -543,6 +545,41 @@ await section("boundary", async () => {
   const some = server.debug.entity(a.id).belongings.bag.findIndex((id) => id != null);
   await send(a, { type: "itemMove", from: { container: BAG, slot: some }, to: { container: BANK, slot: 0 }, count: 0 });
   check("into the bank", take(a).some((m) => m.type === "itemSlot" && m.container === BANK && m.slot === 0 && m.item));
+
+  // The Scroll of Escape (ITEMS.md): used up only when its ten seconds are done.
+  const me = server.debug.entity(a.id);
+  const scroll = rulesHere.typeIndex.get("escapeScroll");
+  const mine = () => me.belongings.bag;
+  const slotOf = () => mine().findIndex((id) => id != null && server.debug.items.ctx.store.get(id).type === scroll);
+  check("a character starts with a Scroll of Escape", slotOf() >= 0);
+  const world = server.debug.dimensions.get(me.dimension).world;
+  const towns = world.settlements.filter((t) => t.tier !== "hamlet");
+  const sites = towns.length > 0 ? towns : world.settlements;
+  // Well away from every square.
+  a.end.send({ type: "teleport", x: banker.x + 300, z: banker.z });
+  await pump(30);
+  // Each a global cooldown after the last.
+  const read = async () => {
+    await pump(60);
+    await send(a, { type: "itemUse", from: { container: BAG, slot: slotOf() } }, 2);
+  };
+  await read();
+  check("reading it starts a cast and keeps the scroll", !!me.combat.casting && slotOf() >= 0);
+  unitMoved(server.debug.skills.sys, me);
+  check("moving breaks it", !me.combat.casting && slotOf() >= 0);
+  await read();
+  check("reading again", !!me.combat.casting);
+  hurt(server.debug.skills.sys, me, 1);
+  check("damage breaks it", !me.combat.casting && slotOf() >= 0);
+  await read();
+  const before = { x: me.x, z: me.z };
+  const nearest = [...sites].sort((p, q) => Math.hypot(p.x - before.x, p.z - before.z) - Math.hypot(q.x - before.x, q.z - before.z))[0];
+  await pump(270);
+  check("nine seconds in, still reading", !!me.combat.casting && Math.hypot(me.x - before.x, me.z - before.z) < 1);
+  await pump(45);
+  const off = nearest ? Math.hypot(me.x - nearest.x, me.z - nearest.z) : Infinity;
+  check("then on the nearest village or town's square", off < 25, `${off.toFixed(1)} m from it`);
+  check("and the scroll is gone", slotOf() < 0);
 });
 
 console.log(`${checks - failures}/${checks} checks passed`);

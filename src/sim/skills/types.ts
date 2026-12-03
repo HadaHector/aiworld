@@ -14,6 +14,8 @@ export interface Spell {
   ready: number;
   /** A passive's running magic. */
   passive: Magic | null;
+  /** An item's use: takes the item as the cast commits; false if it is gone, and the cast fails. */
+  spend?: () => boolean;
 }
 
 /** A cast asked for while the unit was busy, fired when it is free (the queue window). */
@@ -133,6 +135,8 @@ export interface SkillWorld {
   despawn(entity: Entity): void;
   /** Pushes a unit: a dash, a leap or a knockback (see `move`). */
   push(entity: Entity, motion: ForcedMotion): void;
+  /** Takes a player to the nearest village or town (see `escape`). */
+  escape?(entity: Entity): void;
 }
 
 export interface ForcedMotion {

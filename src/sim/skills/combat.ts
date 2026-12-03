@@ -4,6 +4,7 @@ import { LOCAL } from "../rules/skillRules";
 import { restore } from "../resources";
 import { statValue, statValues } from "../stats";
 import { defenceValues, type StatReader } from "../rules/defenceRules";
+import { unitHurt } from "./casting";
 import { EVENT_FLAG, EVENT_KIND, type CombatEventKind } from "./events";
 import { FLAG, hasFlag, lowerFlag, raiseFlag } from "./flags";
 import { endMagic, signal } from "./magic";
@@ -254,6 +255,7 @@ export function dealDamage(sys: Sys, magic: Magic, target: Entity, base: number,
     if (flags & EVENT_FLAG.crit) trigger(sys, source, "critDealt", skill);
   }
   trigger(sys, target, "hitTaken", skill);
+  unitHurt(sys, target);
   if (target.resources.current[health] <= 0 && target.template.mortal && !combat.dead) die(sys, target, source, skill);
 }
 
@@ -268,6 +270,7 @@ export function hurt(sys: Sys, target: Entity, amount: number, cause = ""): void
   restore(target.resources, health, -amount);
   const dealt = before - target.resources.current[health];
   emit(sys, "hit", { source: 0, target: target.id, skill: -1, amount: dealt, flags: EVENT_FLAG.periodic, name: cause, at: target });
+  unitHurt(sys, target);
   if (target.resources.current[health] <= 0 && target.template.mortal) die(sys, target, undefined, null);
 }
 

@@ -190,6 +190,12 @@ registerAction<InterruptData>("interrupt", {
   check: (obj, path, ctx) => ({ lockout: ctx.optionalExpr(obj, "lockout", path, 0) }),
 });
 
+// Takes a player to the nearest village or town (ITEMS.md, *The Scroll of Escape*).
+registerAction<Record<string, never>>("escape", {
+  keys: [],
+  check: () => ({}),
+});
+
 registerAction<MoveData>("move", {
   keys: ["kind", "speed", "distance", "height", "toTarget"],
   check: (obj, path, ctx) => ({

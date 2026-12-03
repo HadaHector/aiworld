@@ -137,6 +137,7 @@ A state is where a magic is and what holds while it is there:
 | `on` | Event → state: `{ moved: "end", interrupted: "end", hitTaken: { to: "proc", filter: { tags: ["melee"] } } }` |
 | `bar` | `cast` or `channel`: shown as its caster's cast bar while it is in this state |
 | `breakOnMove` | Moving or jumping sends the magic to `on.moved`, or ends it |
+| `breakOnDamage` | Any hit (a blocked or absorbed one too) or harm from the world (drowning) ends a cast not yet committed |
 | `interruptible` | An interrupt action sends it to `on.interrupted`, or ends it |
 | `commit` | Entering it pays the cost and starts the cooldown. Without one, the start state commits |
 

@@ -160,6 +160,8 @@ export interface StateDef {
   on: Transition[];
   bar: "" | "cast" | "channel";
   breakOnMove: boolean;
+  /** Any hit or harm its caster takes ends it. */
+  breakOnDamage: boolean;
   interruptible: boolean;
   commit: boolean;
   /** Groups filled again before each tick. */
@@ -250,7 +252,7 @@ const SKILL_KEYS = [
   "requires", "blockedBy", "targetRequires", "targetBlockedBy", "display", "dispel", "keepOnDeath", "stacking", "areas", "groups", "vars", "start", "states",
   "cues", "icon", "iconOf",
 ];
-const STATE_KEYS = ["length", "period", "enter", "tick", "exit", "hold", "next", "on", "bar", "breakOnMove", "interruptible", "commit", "refill"];
+const STATE_KEYS = ["length", "period", "enter", "tick", "exit", "hold", "next", "on", "bar", "breakOnMove", "breakOnDamage", "interruptible", "commit", "refill"];
 const FILTER_KEYS = ["relation", "alive", "has", "hasNot", "flags", "notFlags", "self", "los", "range", "facing"];
 
 const known = (names: Iterable<string>): string => [...names].join(", ") || "none";
@@ -502,6 +504,7 @@ function readSkill(entry: Entry, index: number, vars: string[], read: ReadContex
       on,
       bar,
       breakOnMove: reader.boolean(raw, "breakOnMove", path, false),
+      breakOnDamage: reader.boolean(raw, "breakOnDamage", path, false),
       interruptible: reader.boolean(raw, "interruptible", path, false),
       commit: reader.boolean(raw, "commit", path, false),
       refill,

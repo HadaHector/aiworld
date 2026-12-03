@@ -20,7 +20,7 @@ export interface CastOptions {
   /** Queue it if the unit is busy and will be free within the queue window. */
   queue?: boolean;
   /** A spell the unit does not keep (an item's use, a `cast` action's `mode: "cast"`). */
-  transient?: { level: number };
+  transient?: { level: number; spend?: () => boolean };
   depth?: number;
 }
 
@@ -42,7 +42,7 @@ function tryCast(sys: Sys, unit: Entity, skillIndex: number, targetId: number, o
   const skill = sys.rules.skills[skillIndex];
   if (!combat || !skill) return fail("unknown");
   let spell: Spell | null = combat.spells.find((s) => s.skill === skillIndex) ?? null;
-  if (!spell && options.transient) spell = { skill: skillIndex, level: options.transient.level, source: "", ready: 0, passive: null };
+  if (!spell && options.transient) spell = { skill: skillIndex, level: options.transient.level, source: "", ready: 0, passive: null, spend: options.transient.spend };
   if (!spell) return fail("unknown");
   if (skill.passive) return fail("passive");
   if (combat.dead) return fail("dead");
@@ -163,6 +163,10 @@ function commit(sys: Sys, magic: Magic): boolean {
     emit(sys, "castFailed", { source: unit.id, skill: skill.index, reason: REASON.cost, at: unit });
     return false;
   }
+  if (spell.spend && !spell.spend()) {
+    emit(sys, "castFailed", { source: unit.id, skill: skill.index, reason: REASON.cannot, at: unit });
+    return false;
+  }
   for (const c of skill.cost) {
     const amount = Math.max(0, evaluate(sys, magic, c.amount, target));
     if (unit.resources) spend(unit.resources, c.resource, Math.min(amount, unit.resources.current[c.resource]));
@@ -221,6 +225,13 @@ export function unitMoved(sys: Sys, unit: Entity): void {
     emit(sys, "castStopped", { source: unit.id, target: magic.target, skill: magic.skill.index, reason: REASON.moved, at: unit });
     if (!signal(sys, magic, "moved")) endMagic(sys, magic, "moved");
   }
+}
+
+/** The unit took a hit or harm: a cast that damage breaks ends. */
+export function unitHurt(sys: Sys, unit: Entity): void {
+  const magic = unit.combat?.casting;
+  if (!magic || magic.committed || !magic.skill.states[magic.state]?.breakOnDamage) return;
+  stopCast(sys, unit);
 }
 
 /**

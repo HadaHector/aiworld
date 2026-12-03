@@ -1,0 +1,2 @@
+// Priced as a potion (rules/balance.json5 `priceMinutes.potion`); reading it is skills/escapeScroll.json5.
+{ name: "Scroll of Escape", icon: "item-spell-scroll", kind: "book", rarity: "common", stack: 5, use: { skill: "escapeScroll", consume: true }, value: "potion" }

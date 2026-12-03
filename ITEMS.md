@@ -352,8 +352,9 @@ equip: { skill: "thornsAura" },                  // while equipped
 ```ts
 // src/sim/items/itemHooks.ts
 interface ItemHooks {
-  /** An item was used: cast its ability from the user. True if it went off (the item is then consumed if `consume`). */
-  use(user: Entity, item: ItemInstance, ability: string): boolean;
+  /** An item was used: cast its ability from the user. True if it went off or its cast started.
+   *  `spend` (given if the type says `consume`) is called as the cast commits; false: the item is gone. */
+  use(user: Entity, item: ItemInstance, ability: string, spend?: () => boolean): boolean;
   /** An item went on: start its ability (an aura) under this source... */
   equip(wearer: Entity, item: ItemInstance, ability: string, source: string): void;
   /** ...and it came off or broke: end whatever that source started. */
@@ -367,6 +368,20 @@ interface ItemHooks {
   when it loads (`ItemRules.abilityRefs` lists them with file and path), so the error is still a
   content error naming the item's file.
 - The ability system wires it in `server.ts` when it lands; nothing in `src/sim/items` imports it.
+
+**When an item is used up.** As its skill commits: at once for an instant one, at the end of a cast
+bar. A cast broken before that keeps the item, and so does one whose item has left the bag.
+
+### The Scroll of Escape
+
+`items/escapeScroll.json5`, read by `skills/escapeScroll.json5` (the owner, 2026-12-03):
+
+- A 10 s cast; moving or any damage breaks it, and the scroll is kept.
+- It puts the reader on the square of the nearest **village or town** (hamlets only if a dimension has
+  nothing else), by the `escape` action.
+- It works in dungeons and caves: the town nearest the lair's entrance, and the lair is left.
+- Every new character starts with one; the general store sells them at a potion's price, and chests
+  hold one now and then. It does not set or use the home.
 
 ## Messages
 

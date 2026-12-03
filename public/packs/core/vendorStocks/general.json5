@@ -5,6 +5,7 @@
     { item: "bread", count: 5 },
     { item: "healthPotion", count: 5 },
     { item: "manaPotion", count: 5 },
+    { item: "escapeScroll", count: 1 },
     { template: "bow", roles: ["start", "shop"] },
     { template: "staff", roles: ["start", "shop"] },
     { template: "wand", roles: ["start", "shop"] },

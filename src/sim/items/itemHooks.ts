@@ -7,9 +7,10 @@ import type { ItemInstance } from "./items";
  * the skill system's own hooks.
  */
 export interface ItemHooks {
-  /** An item was used: cast its skill from the user. True if it went off - the item is then used
-   *  up if its type says `consume`. */
-  use(user: Entity, item: ItemInstance, skill: string): boolean;
+  /** An item was used: cast its skill from the user. True if it went off or its cast started.
+   *  `spend`, given when the item's type says `consume`, is called as the cast commits - at once for
+   *  an instant skill, at its end for one with a cast bar; false means the item is gone by then. */
+  use(user: Entity, item: ItemInstance, skill: string, spend?: () => boolean): boolean;
   /** An item went on: give its skill under this source (a passive starts)... */
   equip(wearer: Entity, item: ItemInstance, skill: string, source: string): void;
   /** ...and it came off or broke: take back whatever that source gave. */
