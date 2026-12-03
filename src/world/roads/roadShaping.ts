@@ -7,6 +7,8 @@ import {
   ROAD_CORNER_MIN_RADIUS,
   ROAD_CORNER_FREE_RADIUS,
   ROAD_SWITCHBACK_ANGLE,
+  ROAD_SWITCHBACK_CLIMB,
+  ROAD_SWITCHBACK_CLIMB_RUN,
   ROAD_SWITCHBACK_APART,
   ROAD_SWITCHBACK_REACH_SHARE,
   ROAD_SWITCHBACK_SEGMENTS,
@@ -27,6 +29,18 @@ export function steepWidth(heightAt: (x: number, z: number) => number, x: number
   const d = 4;
   const slope = Math.hypot(heightAt(x + d, z) - heightAt(x - d, z), heightAt(x, z + d) - heightAt(x, z - d)) / (2 * d);
   return 1 - (1 - ROAD_STEEP_WIDTH) * smoothstep(ROAD_STEEP_NARROW_FROM, ROAD_STEEP_NARROW_TO, slope);
+}
+
+/** Whether a road climbs through a corner: down one leg from it and up the other, as a serpentine
+ *  does on its hillside. A bend on flat ground, or at the top or foot of a rise, does not. */
+function climbsThrough(heightAt: (x: number, z: number) => number, before: CellPoint, corner: CellPoint, after: CellPoint): boolean {
+  const rise = (end: CellPoint): number => {
+    const u = Math.min(1, ROAD_SWITCHBACK_CLIMB_RUN / Math.hypot(end.x - corner.x, end.z - corner.z));
+    return heightAt(corner.x + (end.x - corner.x) * u, corner.z + (end.z - corner.z) * u) - heightAt(corner.x, corner.z);
+  };
+  const back = rise(before);
+  const on = rise(after);
+  return back * on < 0 && Math.min(Math.abs(back), Math.abs(on)) >= ROAD_SWITCHBACK_CLIMB;
 }
 
 /** `steepWidth` at each point of a line, averaged over ROAD_STEEP_WIDTH_SMOOTH either way along it. */
@@ -264,11 +278,12 @@ export function roundCorners(points: CellPoint[], chordIsClear: ChordTest, heigh
     };
 
     let rounded: CellPoint[] | null = null;
-    // A corner sharper than a right angle is a switchback: rounded inside, its two legs would run
+    // A corner sharper than a right angle that the road climbs through is a switchback (any other is
+    // only a sharp bend): rounded inside, its two legs would run
     // into each other - the road beside itself, overlapping, all the way in to the turn. It swings
     // out round the corner instead, holding the legs apart.
     const along = ((before.x - corner.x) * (after.x - corner.x) + (before.z - corner.z) * (after.z - corner.z)) / (inLength * outLength);
-    if (along > Math.cos(ROAD_SWITCHBACK_ANGLE)) {
+    if (along > Math.cos(ROAD_SWITCHBACK_ANGLE) && climbsThrough(heightAt, before, corner, after)) {
       // As far apart as the road is wide there - a narrowed mountain road turns tighter.
       const width = steepWidth(heightAt, corner.x, corner.z);
       for (const apart of ROAD_SWITCHBACK_APART) {

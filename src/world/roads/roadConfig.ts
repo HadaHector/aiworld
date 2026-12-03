@@ -295,6 +295,10 @@ export const ROAD_CORNER_FREE_RADIUS = 14;
 // two 16-unit roads. It leaves a leg at most this share of the leg's length from the corner, so two
 // switchbacks at the ends of one leg cannot meet.
 export const ROAD_SWITCHBACK_ANGLE = Math.PI / 2;
+// ... and only where the road climbs through it: at least ..._CLIMB metres down one leg and up the
+// other within ..._CLIMB_RUN of the corner. Elsewhere a switchback reads as a loop for no reason.
+export const ROAD_SWITCHBACK_CLIMB = 2;
+export const ROAD_SWITCHBACK_CLIMB_RUN = 40;
 export const ROAD_SWITCHBACK_APART = [28, 22];
 export const ROAD_SWITCHBACK_REACH_SHARE = 0.45;
 export const ROAD_SWITCHBACK_SEGMENTS = 6;

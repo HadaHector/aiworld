@@ -99,6 +99,8 @@ no longer do so.
   laid line (`record` in `roadNetwork.ts`), not from the path it was planned on.
 - **Tracks look wider for roads to follow:** their search counts the distance still to go at half
   (`ROAD_TRACK_HEURISTIC_WEIGHT`), so neighbouring camps tend to share a track instead of running side by side.
+- A switchback is drawn only where the road climbs through the corner (down one leg, up the other); any other
+  sharp turn is a plain bend.
 - A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 
