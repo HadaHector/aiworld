@@ -76,6 +76,7 @@ export function sampleBiomeArea(seed: number, content: WorldContent, biomeId: st
     isRiverEdge: false,
     areaBorderGap: Infinity,
     riverGap: Infinity,
+    waterGap: Infinity,
     roadGap: Infinity,
     roadMiddle: 0,
     roadAbandoned: 0,

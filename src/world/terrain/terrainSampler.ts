@@ -37,7 +37,7 @@ import { compilePipeline, type CompiledPipeline } from "./pipeline/pipelineCompi
 import { createBoundaryHillEvaluator } from "./boundaryHills/boundaryHillsEvaluator";
 import { createRiverEvaluator } from "./rivers/riverEvaluator";
 import { buildRiverProfiles, riverProfileAt, riverSprings, type RiverProfile, type RiverWaterSample } from "./rivers/riverLevels";
-import { RIVER_SPRING_ROCKS, RIVER_WATERLINE_FADE } from "./rivers/riverConfig";
+import { RIVER_SPRING_ROCKS, RIVER_WATERLINE_FADE, RIVER_BED_HALF_WIDTH_MOUTH, RIVER_BED_HALF_WIDTH_SOURCE } from "./rivers/riverConfig";
 import { WATER_SURFACE, createFlatWaters, type FlatWaters } from "../water";
 import { RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER } from "./rivers/riverConfig";
 
@@ -62,6 +62,9 @@ export interface TerrainSample {
   /** True distance to the nearest river centreline, Infinity past riverField's search radius.
    *  Continuous everywhere, so it is the signal to use for anything that has to vary smoothly. */
   riverGap: number;
+  /** Distance from the nearest river's water edge (negative in it), Infinity past the same radius -
+   *  what keeps a thick trunk out of the water (foliage/treeScatter.ts). */
+  waterGap: number;
   /** True distance to the nearest road centreline, Infinity past the road field's search radius.
    *  The material pipeline paints the road surface from this - there is no road mesh. */
   roadGap: number;
@@ -307,6 +310,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     // were worked out from: cut before it, a bed near the coast was pulled down toward the seabed with
     // the land, far under its own water.
     let waterSurface = WATER_SURFACE;
+    let waterGap = area.isRiverEdge ? area.riverGap - lerp(RIVER_BED_HALF_WIDTH_MOUTH, RIVER_BED_HALF_WIDTH_SOURCE, area.riverTaper) : Infinity;
     let waterLine = SEA_LEVEL;
     const ownLevels = riverProfiles.length > 0;
     const carveOwnLevels = (ground: number): number => {
@@ -314,6 +318,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
       let reached = -Infinity;
       let nearest = Infinity;
       const noise = carveRiver.edgeNoise(worldX, worldZ);
+      waterGap = Infinity;
       riverField.querySegments(worldX, worldZ, (distance, taper, river) => {
         const water = riverProfileAt(riverProfiles[river], taper, riverWater);
         if (distance < nearest) {
@@ -321,6 +326,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
           reached = distance < water.reach ? water.level : -Infinity;
           waterLine = Math.max(SEA_LEVEL, water.level - RIVER_WATERLINE_FADE * Math.max(0, distance - water.reach));
         }
+        waterGap = Math.min(waterGap, distance - (water.halfWidth ?? lerp(RIVER_BED_HALF_WIDTH_MOUTH, RIVER_BED_HALF_WIDTH_SOURCE, taper)));
         carved = Math.min(carved, carveRiver(true, taper, distance, worldX, worldZ, ground, water, noise));
       });
       if (reached > waterSurface) waterSurface = reached;
@@ -418,6 +424,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
       areaBorderGap: area.areaBorderGap,
       isRiverEdge: area.isRiverEdge,
       riverGap: area.riverGap,
+      waterGap,
       roadGap,
       roadMiddle,
       roadAbandoned,

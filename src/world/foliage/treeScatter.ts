@@ -545,18 +545,20 @@ function createScatter(seed: number, level: ScatterLevel): { scatter: TreeScatte
    * the lake is a fade, because a hard line in a density field reads as a drawn edge in the world.
    * A kind with `wetFeet` (a mangrove) is not held back by the shore rule.
    */
-  function survivalFade(ground: TreeGround, wetFeet = false, uncleared = false): number {
+  function survivalFade(ground: TreeGround, wetFeet = false, uncleared = false, foot = 0): number {
     const { sample } = ground;
     if (!sample.isLand) return 0;
     // roadGap is Infinity where no road is in range, which smoothstep clamps to 1. A feature (a
     // quarry) clears the ground it took the same way - unless asked what would grow without it.
     // Nor on a levelled pad - under a house, a compound's building or prop - fading in past its edge.
-    const road = smoothstep(level.roadClearance, level.roadFade, sample.roadGap) * (uncleared ? 1 : 1 - sample.featureClear) * smoothstep(PAD_TREE_CLEARANCE, PAD_TREE_FADE, sample.padGap);
+    const road = smoothstep(level.roadClearance, level.roadFade, sample.roadGap - Math.max(0, foot - TREE_FOOT_FREE)) * (uncleared ? 1 : 1 - sample.featureClear) * smoothstep(PAD_TREE_CLEARANCE, PAD_TREE_FADE, sample.padGap - foot);
     if (stone) return ground.height < ROCK_MIN_HEIGHT ? 0 : road;
     if (sample.lakeFactor > TREE_MAX_LAKE_FACTOR) return 0;
     // Nor in a river at its own level, nor right on its waterline (the sea's shore is the zones' rules').
     const riverFade = sample.waterSurface > WATER_SURFACE && !wetFeet ? smoothstep(sample.waterSurface + RIVER_TREE_CLEARANCE[0], sample.waterSurface + RIVER_TREE_CLEARANCE[1], ground.height) : 1;
     if (riverFade <= 0) return 0;
+    // A thick trunk keeps its whole foot out of a river's water, not only its middle.
+    if (foot > 0 && !wetFeet && sample.waterGap < foot) return 0;
 
     // Zones that do not set rules of their own share the defaults' object, so the usual case is a
     // single rule set that needs no blending at all.
@@ -671,13 +673,14 @@ function createScatter(seed: number, level: ScatterLevel): { scatter: TreeScatte
       const size = kind.growsOld ? candidate.size : 1;
       const girth = kind.shape.model === "branching" || kind.shape.model === "conifer" ? kind.shape.trunk.radius * (kind.scale[0] + candidate.scaleRoll * (kind.scale[1] - kind.scale[0])) * size : 0;
       const spared = ground.sample.featureStumps > 0 && (size > 1 || girth > FELL_MAX_RADIUS);
-      const fade = survivalFade(ground, kind.wetFeet === true, spared);
+      const foot = footOf(kind, (kind.scale[0] + candidate.scaleRoll * (kind.scale[1] - kind.scale[0])) * size);
+      const fade = survivalFade(ground, kind.wetFeet === true, spared, foot);
       if (candidate.densityRoll >= wanted * fade) {
         // One a feature's clearing took - that would have grown but for it - may be left as its
         // stump: a tree's kind only (a bush or a stone just goes), a share of them by its roll.
         const stumps = ground.sample.featureStumps;
         if (stumps > 0 && !stone && (kind.shape.model === "branching" || kind.shape.model === "conifer") && stumpRoll(candidate) < stumps) {
-          if (candidate.densityRoll < wanted * survivalFade(ground, kind.wetFeet === true, true)) {
+          if (candidate.densityRoll < wanted * survivalFade(ground, kind.wetFeet === true, true, foot)) {
             // Older the nearer the yard, where the felling began - but not in neat rings: a stump
             // left from one year stands among the next year's.
             const age = Math.min(1, Math.max(0, ground.sample.featureStumpAge + (stumpRoll({ rotation: candidate.rotation * 3.7 }) - 0.5) * 0.6));
@@ -789,6 +792,16 @@ function createScatter(seed: number, level: ScatterLevel): { scatter: TreeScatte
     },
   };
 }
+
+/** How far a tree's trunk reaches from its middle where it meets the ground, about, in metres - its
+ *  kind's radius and flare at its size. 0 for what has no trunk. */
+function footOf(kind: TreeKindDef, scale: number): number {
+  const shape = kind.shape;
+  return shape.model === "branching" || shape.model === "conifer" ? shape.trunk.radius * shape.trunk.flare * scale : 0;
+}
+
+/** A foot this wide needs no more room from a road than the road's own clearance gives. */
+const TREE_FOOT_FREE = 3;
 
 /** The thickest trunk (radius, metres, as placed) loggers fell - a thicker one is left standing. */
 export const FELL_MAX_RADIUS = 1.6;

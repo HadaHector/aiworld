@@ -202,7 +202,7 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
 - **What reads it**: bridges (`roads/bridges.ts`: wet where the ground - or the road's own planned height,
   which grading sinks into the valley later - is more than 0.3 m under a river's surface, so a road wades a
   ford and is bridged over deeper water; the deck clears the water it spans), grass (`grassScatter.ts`, via
-  `chunkGeometry.ts`), trees (none in a river's water, fading in from 0.4 to 1.6 m over it), the map tiles
+  `chunkGeometry.ts`), trees (none in a river's water, fading in from 0.4 to 1.6 m over it; a trunk also keeps its whole foot - radius x flare x scale - short of the water's edge, `waterGap`, and as clear of roads and pads), the map tiles
   and the debug map. Swimming, breath, footsteps, the underwater look and creatures already go through
   `waterAt`.
 - **Waterside plants and ground** follow a river up the hill: a layer input `aboveWater` (the height less
