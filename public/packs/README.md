@@ -15,7 +15,11 @@ filmstrips (`t=0:1/12`) and a text report of mesh faults. See [SHOTS.md](../../S
 
 To look at one asset on its own, open the **workbench** (`/workbench.html` on the dev server): pick
 a material, tree, bush or grass, edit its JSON and preview it - on a patch of ground under the
-game's own sun and sky, or as its baked textures. A biome is shown as maps of one area of it, alone
+game's own sun and sky, or as its baked textures. A ground or building material opens as a **Form**
+(a toggle by the file name; **Text** is the file): dropdowns for choices, sliders for numbers, colour pickers
+for colours, and the texture graph's noises, steps and outputs as lists to add to, reorder and remove from,
+each edit re-previewing at once. The form writes the text back as plain JSON5, so a form edit drops the file's
+comments in the text; it is not saved to disk - **Copy** takes the text to paste into the file. A biome is shown as maps of one area of it, alone
 on open land (no rivers, roads or neighbours) - one of several areas' rolls, a few hundred metres to
 two kilometres across: its height and water, its materials (as drawn or a colour each, or one at a
 time) with each one's share of the ground, any one of its ground layers' raw weight, and where its
