@@ -141,6 +141,9 @@ export interface PathRequest {
   avoid?: { x: number; z: number; radius: number }[];
   /** What a step in a river's channel off the roads costs, in place of ROAD_RIVER_CROSSING_WEIGHT. */
   bridgeWeight?: number;
+  /** What the distance still to go is counted at, in place of ROAD_HEURISTIC_WEIGHT: lower looks wider
+   *  for roads to follow, and costs more search. */
+  heuristicWeight?: number;
 }
 
 export interface PathResult {
@@ -371,7 +374,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
     return roadNodes.has(a) && roadNodes.has(b) && (!clear(groundAt(a)) || !clear(groundAt(b)) || !clear(fromGround) || !clear(toGround));
   }
 
-  function findPath({ from, to, zones, roadNodes, detourFactor, avoid = [], bridgeWeight = ROAD_RIVER_CROSSING_WEIGHT }: PathRequest): PathResult {
+  function findPath({ from, to, zones, roadNodes, detourFactor, avoid = [], bridgeWeight = ROAD_RIVER_CROSSING_WEIGHT, heuristicWeight = ROAD_HEURISTIC_WEIGHT }: PathRequest): PathResult {
     const startKey = nodeKey(Math.round(from.x / ROAD_GRID), Math.round(from.z / ROAD_GRID));
     const goalKey = nodeKey(Math.round(to.x / ROAD_GRID), Math.round(to.z / ROAD_GRID));
     if (startKey === goalKey) return { nodes: [startKey], expansions: 0, capped: false };
@@ -388,7 +391,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
     const cameFrom = new Map<number, number>();
     const bestCost = new Map<number, number>([[startKey, 0]]);
     const frontier = new Frontier();
-    frontier.push(startKey, straight * ROAD_HEURISTIC_WEIGHT);
+    frontier.push(startKey, straight * heuristicWeight);
     const settled = new Set<number>();
     let expansions = 0;
 
@@ -444,7 +447,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
         if (known !== undefined && known <= candidate) continue;
         bestCost.set(nextKey, candidate);
         cameFrom.set(nextKey, current);
-        frontier.push(nextKey, candidate + toGoal * ROAD_HEURISTIC_WEIGHT);
+        frontier.push(nextKey, candidate + toGoal * heuristicWeight);
       }
     }
 

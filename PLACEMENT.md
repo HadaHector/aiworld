@@ -95,6 +95,10 @@ no longer do so.
   more than 15% longer; a kind that takes one never does. Where no settlement can be routed to, the nearest road.
 - **New bridges are very costly for tracks** (`ROAD_NEW_BRIDGE_WEIGHT` 80 against the main roads' 14), both in the
   search and in comparing routes; a bridge already there costs no extra.
+- **Roads are known where they are drawn:** the lattice nodes and steps a later route may follow are taken from the
+  laid line (`record` in `roadNetwork.ts`), not from the path it was planned on.
+- **Tracks look wider for roads to follow:** their search counts the distance still to go at half
+  (`ROAD_TRACK_HEURISTIC_WEIGHT`), so neighbouring camps tend to share a track instead of running side by side.
 - A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 

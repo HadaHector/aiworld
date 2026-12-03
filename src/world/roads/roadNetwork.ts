@@ -11,7 +11,7 @@ import { simplify, removeLoops } from "../polyline";
 import { straighten, roundCorners, snapToNetwork, createSnapIndex, wobble, steepWidths, type ChordTest } from "./roadShaping";
 import { createBaseNoise2D } from "../terrain/noise";
 import { deriveSeed } from "../rng";
-import { createRoadPathfinder, nodePoint } from "./roadPathfinder";
+import { createRoadPathfinder, nodeKey, nodePoint } from "./roadPathfinder";
 import {
   ROAD_CLASSES,
   ROAD_EXTRA_LINK_FRACTION,
@@ -48,6 +48,7 @@ import {
   ROAD_PROFILE_MAX_FILL,
   ROAD_RIVER_CORRIDOR,
   ROAD_NEW_BRIDGE_WEIGHT,
+  ROAD_TRACK_HEURISTIC_WEIGHT,
   TRACK_SECOND_WITHIN,
   TRACK_SETTLEMENTS,
 } from "./roadConfig";
@@ -567,14 +568,13 @@ export function createRoadPlanner(
 
   /** A lattice step, either way round - what roadEdges holds. */
   const edgeKey = (a: number, b: number): string => (a < b ? `${a}>${b}` : `${b}>${a}`);
-  /** Every lattice step a laid route has taken: a step on one of these is on a road already laid. */
+  /** Every lattice step a laid road runs along: a route's step on one of these is on that road. */
   const roadEdges = new Set<string>();
 
   /**
-   * Where each lattice node a road was laid through lies on that road: the nearest point of the road
-   * as laid - straightened, rounded and wandering, so up to a grid step or more off the node. Set by
-   * the first road through a node, and never moved: a later route that joins or leaves a road at a
-   * node meets it exactly there.
+   * Where each lattice node on a road lies on it, up to half a grid step off the node (see
+   * `record`). Set by the first road through a node, and never moved: a later route that joins or
+   * leaves a road at a node meets it exactly there.
    */
   const nodeAnchors = new Map<number, CellPoint>();
 
@@ -652,33 +652,44 @@ export function createRoadPlanner(
       let last = i + 1;
       while (last < n - 1 && !steps[last] && !junctions.has(last)) last++;
       i = last;
-      const laid = layRun(path, first, last, junctions, route, weight, first === 0 ? startGate : null, last === n - 1 ? endGate : null, chordIsClear);
-      // Its nodes are anchored where it was laid.
-      if (laid.length === 0) continue;
-      for (let k = first; k <= last; k++) {
-        const key = keys[k];
-        if (key === null || nodeAnchors.has(key)) continue;
-        let best: CellPoint | null = null;
-        let bestDistance = Infinity;
-        for (const points of laid) {
-          for (let m = 0; m < points.length - 1; m++) {
-            const q = closestOnSegment(path[k], points[m], points[m + 1]);
-            const distance = Math.hypot(q.x - path[k].x, q.z - path[k].z);
-            if (distance < bestDistance) {
-              bestDistance = distance;
-              best = q;
-            }
-          }
+      for (const points of layRun(path, first, last, junctions, route, weight, first === 0 ? startGate : null, last === n - 1 ? endGate : null, chordIsClear)) record(points);
+    }
+  }
+
+  /**
+   * Makes a laid line road on the lattice: the nodes it runs through - as drawn, not as the route was
+   * found, which straightening can leave far off it - and the steps between them. Each node's anchor
+   * is the nearest point of the first road through it.
+   */
+  function record(points: CellPoint[]): void {
+    const cells: number[] = [];
+    const offsets = new Map<number, number>();
+    for (let m = 0; m < points.length - 1; m++) {
+      const a = points[m];
+      const b = points[m + 1];
+      const samples = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (ROAD_GRID / 8)));
+      for (let k = 0; k <= samples; k++) {
+        const x = a.x + ((b.x - a.x) * k) / samples;
+        const z = a.z + ((b.z - a.z) * k) / samples;
+        const key = nodeKey(Math.round(x / ROAD_GRID), Math.round(z / ROAD_GRID));
+        if (key !== cells[cells.length - 1]) cells.push(key);
+        const node = nodePoint(key);
+        const offset = Math.hypot(node.x - x, node.z - z);
+        if (offset < (offsets.get(key) ?? Infinity)) {
+          offsets.set(key, offset);
+          if (!roadNodes.has(key)) nodeAnchors.set(key, { x, z });
         }
-        if (best) nodeAnchors.set(key, best);
       }
     }
-
-    // Its steps are road now.
-    for (let k = 0; k < n - 1; k++) {
-      const a = keys[k];
-      const b = keys[k + 1];
-      if (a !== null && b !== null) roadEdges.add(edgeKey(a, b));
+    for (const key of offsets.keys()) roadNodes.add(key);
+    // Steps to the next node, and past it where that is a neighbour too: a corner may be cut.
+    for (let k = 0; k < cells.length; k++) {
+      for (const other of [cells[k + 1], cells[k + 2]]) {
+        if (other === undefined || other === cells[k]) continue;
+        const a = nodePoint(cells[k]);
+        const b = nodePoint(other);
+        if (Math.abs(a.x - b.x) <= ROAD_GRID && Math.abs(a.z - b.z) <= ROAD_GRID) roadEdges.add(edgeKey(cells[k], other));
+      }
     }
   }
 
@@ -928,7 +939,6 @@ export function createRoadPlanner(
     );
     snapIndex.add(base);
     for (const key of nodes) {
-      roadNodes.add(key);
       nodeUses.set(key, (nodeUses.get(key) ?? 0) + 1);
     }
     // Only now that the road exists are its gates real.
@@ -1080,7 +1090,7 @@ export function createRoadPlanner(
       ...(place.fixedGates ? [] : [interior(place)]),
     ];
     const zones = new Set([place.areaId, home.areaId]);
-    const result = pathfinder.findPath({ from, to, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT });
+    const result = pathfinder.findPath({ from, to, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
     expansions += result.expansions;
     const nodes = result.nodes;
     if (!nodes) return null;
@@ -1132,7 +1142,6 @@ export function createRoadPlanner(
     );
     snapIndex.add(base);
     for (const key of nodes) {
-      roadNodes.add(key);
       nodeUses.set(key, (nodeUses.get(key) ?? 0) + 1);
     }
     links.push({
@@ -1207,7 +1216,7 @@ export function createRoadPlanner(
     ];
     const zones = new Set([feature.areaId, pathfinder.zoneOfNode(target)]);
     // As a rescue is: it is this place's only road, and an indirect one beats none.
-    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT });
+    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
     expansions += result.expansions;
     if (!result.nodes) {
       spursFailed++;
@@ -1242,7 +1251,6 @@ export function createRoadPlanner(
     );
     snapIndex.add(base);
     for (const key of nodes) {
-      roadNodes.add(key);
       nodeUses.set(key, (nodeUses.get(key) ?? 0) + 1);
     }
     links.push({

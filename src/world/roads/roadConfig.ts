@@ -395,3 +395,6 @@ export const ROAD_PROFILE_MAX_FILL = 5;
 // The grading fades out over the last stretch at each end, so a road meets the untouched ground
 // where it stops instead of ending in a step.
 export const ROAD_GRADE_END_TAPER = 45;
+
+/** A track's ROAD_HEURISTIC_WEIGHT: low, so it finds a road worth going round to. */
+export const ROAD_TRACK_HEURISTIC_WEIGHT = 0.5;
