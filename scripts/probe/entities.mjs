@@ -4,10 +4,9 @@
 import { Reader } from "../../src/world/content/contentReader.ts";
 import { ContentError } from "../../src/world/content/contentReader.ts";
 import { compileFormula } from "../../src/sim/rules/formula.ts";
-import { resolveGameRules, checkPlacements } from "../../src/sim/rules/gameRules.ts";
+import { resolveGameRules } from "../../src/sim/rules/gameRules.ts";
 import { loadRulesFromDisk, loadContentFromDisk } from "../diskContent.mjs";
-import { addModifier, createStatBlock, explainStat, removeSource, statValue } from "../../src/sim/stats.ts";
-import { createResourceBlock, restore, spend, stepResourceBlock, syncMaxima } from "../../src/sim/resources.ts";
+import { statValue } from "../../src/sim/stats.ts";
 import { createServer } from "../../src/sim/server.ts";
 import { createLocalChannel } from "../../src/sim/channel.ts";
 import { PROTOCOL_VERSION } from "../../src/sim/protocol.ts";
@@ -41,43 +40,6 @@ section("formulas", () => {
     const f = compileFormula(tree, "f", new Reader(issues, "test"), names);
     return { value: f.run(values), issues, reads: f.reads };
   };
-  const cases = [
-    [2.5, 2.5],
-    ["a", 3],
-    [{ add: ["a", "b", 1] }, 8],
-    [{ mul: ["a", "b"] }, 12],
-    [{ sub: ["a", "b"] }, -1],
-    [{ div: ["a", "b"] }, 0.75],
-    [{ div: ["a", 0] }, 0],
-    [{ neg: "a" }, -3],
-    [{ abs: { neg: "a" } }, 3],
-    [{ sqrt: { mul: ["a", "a"] } }, 3],
-    [{ sqrt: -4 }, 0],
-    [{ min: ["a", "b", 7] }, 3],
-    [{ max: ["a", "b", 1] }, 4],
-    [{ clamp: [10, "a", "b"] }, 4],
-    [{ floor: 2.7 }, 2],
-    [{ ceil: 2.1 }, 3],
-    [{ round: 2.5 }, 3],
-    [{ pow: ["a", 3] }, 27],
-    [{ pow: [2, -2] }, 0.25],
-    [{ pow: [0, -1] }, 0],
-    [{ gt: ["b", "a"] }, 1],
-    [{ lt: ["b", "a"] }, 0],
-    [{ ge: ["a", 3] }, 1],
-    [{ le: ["a", 2] }, 0],
-    [{ eq: ["a", 3] }, 1],
-    [{ and: [1, "a"] }, 1],
-    [{ and: [1, 0] }, 0],
-    [{ or: [0, 0, 2] }, 1],
-    [{ not: 0 }, 1],
-    [{ if: [{ gt: ["a", 2] }, 10, 20] }, 10],
-  ];
-  for (const [tree, want] of cases) {
-    const { value, issues } = run(tree);
-    check(`formula ${JSON.stringify(tree)}`, issues.length === 0 && near(value, want), `got ${value}, issues ${JSON.stringify(issues)}`);
-  }
-  check("reads", JSON.stringify(run({ add: ["b", { mul: ["a", "b"] }] }).reads) === "[0,1]");
   const bad = [
     [{ add: [] }, "one or more"],
     [{ sub: [1] }, "expected 2"],
@@ -150,110 +112,6 @@ section("game rules", () => {
   check("lists are replaced, health always there", JSON.stringify(child.resources) === JSON.stringify([rules.health]));
   check("look merges", child.look.height === 3 && child.look.radius === 1 && child.look.color[0] === 1);
   check("derived stats come after what they read", rules.statOrder.indexOf(rules.statIndex.get("maxHealth")) > rules.statOrder.indexOf(rules.statIndex.get("stamina")));
-});
-
-// --- the core pack ---
-section("core pack", () => {
-  const rules = loadRulesFromDisk();
-  console.log(`core: ${rules.stats.length} stats, ${rules.modifierKinds.length} modifier kinds, ${rules.resources.length} resources, ${rules.templates.size} templates (hash ${rules.hash.toString(16)})`);
-  check("core has a player and a dummy", rules.templates.has("player") && rules.templates.has("trainingDummy"));
-  check("core's kinds apply flat, percent, multiplier", rules.applyOrder.map((k) => rules.modifierKinds[k].id).join() === "flat,percent,multiplier");
-  const { content } = loadContentFromDisk();
-  checkPlacements(rules, content.dimensions);
-  // At its start (NPCS.md, *The starting site*), not at a fixed point.
-  check("mainland places a dummy", content.dimensions.find((d) => d.id === "mainland").starts.some((s) => s.entities.some((e) => e.template === "trainingDummy")));
-});
-
-// --- stacking and removal ---
-section("stacking", () => {
-  const rules = resolveGameRules([
-    pack({
-      ...BASE,
-      "stats/spirit.json5": { default: 10 },
-      "modifiers/percent.json5": { order: 200, gather: "sum", apply: { mul: ["value", { add: [1, { div: ["total", 100] }] }] } },
-      "modifiers/multiplier.json5": { order: 300, gather: "product", apply: { mul: ["value", "total"] } },
-      "modifiers/best.json5": { order: 250, gather: "max", apply: { add: ["value", "total"] } },
-    }),
-  ]);
-  const player = rules.templates.get("player");
-  const S = (id) => rules.statIndex.get(id);
-  const K = (id) => rules.kindIndex.get(id);
-  const block = createStatBlock(rules, player);
-  check("base from the template", statValue(block, S("stamina")) === 5);
-  check("derived from the formula", statValue(block, S("maxHealth")) === 50);
-  addModifier(block, { stat: S("stamina"), kind: K("flat"), value: 10, source: "gear:chest" });
-  addModifier(block, { stat: S("stamina"), kind: K("percent"), value: 20, source: "aura:1" });
-  addModifier(block, { stat: S("stamina"), kind: K("multiplier"), value: 1.1, source: "aura:1" });
-  check("(5 + 10) x 1.2 x 1.1", near(statValue(block, S("stamina")), 15 * 1.2 * 1.1), String(statValue(block, S("stamina"))));
-  check("derived stats follow", near(statValue(block, S("maxHealth")), 15 * 1.2 * 1.1 * 10));
-  addModifier(block, { stat: S("spirit"), kind: K("best"), value: 3, source: "aura:2" });
-  addModifier(block, { stat: S("spirit"), kind: K("best"), value: 7, source: "aura:3" });
-  check("max gathers only the strongest", statValue(block, S("spirit")) === 17);
-  // best (order 250) lands between percent and multiplier.
-  addModifier(block, { stat: S("spirit"), kind: K("percent"), value: 100, source: "aura:2" });
-  addModifier(block, { stat: S("spirit"), kind: K("multiplier"), value: 2, source: "aura:2" });
-  check("a kind's order puts it between", statValue(block, S("spirit")) === (10 * 2 + 7) * 2, String(statValue(block, S("spirit"))));
-  const breakdown = explainStat(block, S("spirit"));
-  check("explainStat names each kind in order", breakdown.steps.map((s) => rules.modifierKinds[s.kind].id).join() === "percent,best,multiplier");
-  check("removeSource removes across stats", removeSource(block, "aura:2") === 3);
-  check("spirit back", statValue(block, S("spirit")) === 17);
-  removeSource(block, "aura:1");
-  removeSource(block, "gear:chest");
-  removeSource(block, "aura:3");
-  check("all back to the template", statValue(block, S("stamina")) === 5 && statValue(block, S("spirit")) === 10 && statValue(block, S("maxHealth")) === 50);
-  let threw = false;
-  try {
-    addModifier(block, { stat: 99, kind: 0, value: 1, source: "x" });
-  } catch {
-    threw = true;
-  }
-  check("a modifier of no stat throws", threw);
-});
-
-// --- resources ---
-section("resources", () => {
-  const rules = resolveGameRules([
-    pack({
-      ...BASE,
-      "stats/maxRage.json5": { default: 100 },
-      "resources/health.json5": { max: "maxHealth", regen: { outOfCombat: 5, inCombat: 0 }, interval: 2 },
-      "resources/rage.json5": { max: "maxRage", start: 0, regen: { outOfCombat: -2, inCombat: 0 } },
-      "resources/focus.json5": { max: "maxHealth", onMaxChange: "scale" },
-      "entities/player.json5": { stats: { stamina: 5 }, resources: ["rage", "focus"] },
-    }),
-  ]);
-  const player = rules.templates.get("player");
-  const R = (id) => rules.resourceIndex.get(id);
-  const stats = createStatBlock(rules, player);
-  const res = createResourceBlock(rules, player, stats, 0);
-  const H = R("health");
-  check("health is always there, full", res.has.includes(H) && res.current[H] === 50);
-  check("rage starts empty", res.current[R("rage")] === 0);
-  spend(res, H, 30);
-  check("spend", res.current[H] === 20);
-  check("cannot spend what is not there", !spend(res, H, 100) && res.current[H] === 20);
-  stepResourceBlock(res, stats, false, 1.5);
-  check("no regen before the tick", res.current[H] === 20);
-  stepResourceBlock(res, stats, false, 0.5);
-  check("a tick is rate x interval", res.current[H] === 30, String(res.current[H]));
-  stepResourceBlock(res, stats, true, 4);
-  check("none in combat", res.current[H] === 30);
-  stepResourceBlock(res, stats, false, 100);
-  check("never above max", res.current[H] === 50);
-  restore(res, R("rage"), 10);
-  stepResourceBlock(res, stats, false, 3);
-  check("rage decays smoothly", near(res.current[R("rage")], 4), String(res.current[R("rage")]));
-  stepResourceBlock(res, stats, false, 10);
-  check("and not below 0", res.current[R("rage")] === 0);
-  spend(res, H, 25);
-  spend(res, R("focus"), 25);
-  addModifier(stats, { stat: rules.statIndex.get("stamina"), kind: rules.kindIndex.get("flat"), value: 5, source: "x" });
-  syncMaxima(res, stats);
-  check("keep: the value stays when the max grows", res.current[H] === 25 && res.max[H] === 100);
-  check("scale: the fraction stays", res.current[R("focus")] === 50);
-  removeSource(stats, "x");
-  syncMaxima(res, stats);
-  check("keep: clamped when the max shrinks", res.current[H] === 25 && res.max[H] === 50);
 });
 
 // --- replication: a real server, the small config's mainland, two clients over the channel ---

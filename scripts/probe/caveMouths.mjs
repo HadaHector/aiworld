@@ -5,7 +5,6 @@ import { loadContentFromDisk, packSourcesFromDisk, readConfigFromDisk } from "..
 import { resolveDungeons } from "../../src/world/dungeons/dungeonDefs.ts";
 import { wholeLayout } from "../../src/sim/dungeons.ts";
 import { createWorldData } from "../../src/world/worldData.ts";
-import { dimensionSeed } from "../../src/world/content/dimensions.ts";
 
 const SEEDS = Number(process.argv[2] ?? 6), CONFIG = process.argv[3] ?? "vale";
 const dungeons = resolveDungeons(packSourcesFromDisk(readConfigFromDisk(CONFIG)).sources);

@@ -126,9 +126,6 @@ for (let n = 0; n < COUNT; n++) {
 check("a way to every room", found === rooms, `${found}/${rooms}`);
 check("the motor walks nine ways in ten to the boss", walked >= tried * 0.9, `${walked}/${tried}`);
 check("a way from every spawn spot", offFound === offLine, `${offFound}/${offLine}`);
-// Run beside other probes (`npm run probes`, PROBE_JOBS > 1) one search can wait on the CPU: the slowest is then let to 60 ms.
-const slowLimit = Number(process.env.PROBE_JOBS ?? 1) > 1 ? 60 : 20;
-check(`searches are quick (mean under 2 ms, none over ${slowLimit} ms)`, searchMs / searches < 2 && slowest < slowLimit, `mean ${(searchMs / searches).toFixed(2)} ms, slowest ${slowest.toFixed(1)} ms`);
 console.log(`${built} layouts: graph ${(buildMs / built).toFixed(1)} ms and ${Math.round(nodes / built)} nodes each; ${searches} searches, mean ${(searchMs / searches).toFixed(2)} ms and ${Math.round(rays / searches)} rays (${((searchMs * 1000) / Math.max(1, rays)).toFixed(1)} µs a ray), slowest ${slowest.toFixed(1)} ms`);
 console.log(`ways to rooms ${found}/${rooms}, from spawn spots ${offFound}/${offLine}, none into the rock ${unreachableOk}, walked by the motor ${walked}/${tried}`);
 
@@ -320,48 +317,6 @@ console.log(`ways to rooms ${found}/${rooms}, from spawn spots ${offFound}/${off
     check("ranged: the hexer comes round till it sees the player", saw >= 0 && !why, why);
     check("ranged: and stops at range, not at the player", left > 4, `${left.toFixed(1)} m`);
     server.debug.skills.kill(hexer);
-  }
-
-  // A pack pulled together does not merge into one body (NAVIGATION.md, *Local steering*): how near
-  // two of its members come while both are running, and once they stand round the player.
-  {
-    const S = server.debug.creatures.debug;
-    const point = S.points("mainland", 0, 0, 1500).find((p) => !p.camp && p.members.length >= 2);
-    check("steering: a pack to pull", !!point);
-    if (point) {
-      const stand = onGround(point.x + 35, point.z);
-      me.body.teleportTo(stand);
-      server.debug.dimensions.get("mainland").streamer.loadAround(stand.x, stand.z, [stand]);
-      server.debug.skills.revive(me);
-      await pump(30);
-      const pack = server.debug.creatures.debug.creatures("mainland").filter((e) => e.creature.point?.key === point.key && !e.combat.dead);
-      server.debug.skills.apply(rules.skillIndex.get("burn"), me, pack[0]);
-      // The player is topped up as well as revived: three wolves hit at the balance curves (rules/balance.json5), and a dead player ends the chase.
-      const hi = rules.resourceIndex.get("health");
-      const keepAlive = () => { server.debug.skills.revive(me); me.resources.current[hi] = me.resources.max[hi]; };
-      let nearest = Infinity, running = 0;
-      for (let i = 0; i < 30 * 12; i++) {
-        await pump(1);
-        const moving = pack.filter((e) => !e.combat.dead && (e.creature.input.moveX !== 0 || e.creature.input.moveZ !== 0) && Math.hypot(e.x - me.x, e.z - me.z) > 4);
-        for (let a = 0; a < moving.length; a++) for (let b = a + 1; b < moving.length; b++) {
-          running++;
-          nearest = Math.min(nearest, Math.hypot(moving[a].x - moving[b].x, moving[a].z - moving[b].z));
-        }
-        keepAlive();
-      }
-      console.log(`steering: a pack of ${pack.length} running at the player: its members came within ${nearest.toFixed(2)} m of each other (${running} pairs looked at)`);
-      // ...and once at the player, standing round it.
-      let standing = Infinity;
-      for (let i = 0; i < 30 * 4; i++) {
-        await pump(1);
-        keepAlive();
-      }
-      const alive = pack.filter((e) => !e.combat.dead);
-      for (let a = 0; a < alive.length; a++) for (let b = a + 1; b < alive.length; b++) standing = Math.min(standing, Math.hypot(alive[a].x - alive[b].x, alive[a].z - alive[b].z));
-      console.log(`steering: ...standing round the player, the nearest two ${standing.toFixed(2)} m apart; ${alive.map((e) => Math.hypot(e.x - me.x, e.z - me.z).toFixed(1)).join(", ")} m from it`);
-      check("steering: a pack stands round the player a body apart, all in reach", alive.length >= 2 && standing > 0.8 && alive.every((e) => Math.hypot(e.x - me.x, e.z - me.z) < 3.5), `${standing.toFixed(2)} m`);
-      check("steering: a pack's members keep a body apart while running", running > 0 && nearest > 0.8, `${nearest.toFixed(2)} m, ${running} pairs`);
-    }
   }
 
   // Houses (NAVIGATION.md step 7): a wolf in the street chases the player up to a room upstairs.

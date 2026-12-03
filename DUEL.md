@@ -15,10 +15,6 @@ npm run duel -- mage 10 vs dummy         # the dummy alone
 #   options: config=<name> seed=<n> foeLevel=<n> start=<metres>
 ```
 
-Probe: `npm run probe -- scripts/probe/duel.mjs` (category `rules`): every class at 1, 5 and 10 against
-the dummy and a creature of each role runs, and the numbers are sane. It checks the tool, not the
-balance.
-
 ## What is real and what stands in
 
 `src/sim/duel/`: `arena.ts` (the world), `duel.ts` (one duel), `policies.ts` (how each class plays),

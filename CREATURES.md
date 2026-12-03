@@ -551,7 +551,7 @@ Each leaves the game working: dev server, `npm run probe`, `npm run server`, `np
   `zone()`, `points(r)`, `showPoints(r)` (dots on the debug map: red hostile, yellow neutral, purple
   camps, grey all dead), `spawn(kind, level)`, `delta()`, `kills()`, `server()`.
 - **The debug map's Creatures layer** (Shift+M, the *Creatures* toggle; single player, since it asks the
-  page's own server; `src/debug/spawnLayer.ts`, probe `spawnLayer`): every spawn point in the view, a
+  page's own server; `src/debug/spawnLayer.ts`): every spawn point in the view, a
   dot coloured by species (a square for a camp, larger for a group, faded when all are dead), its level
   written beside it when zoomed in and tinted against the player's (grey far below to red well above).
   Under the map: a legend with each species' count, and the density over the view's land (sea and lakes

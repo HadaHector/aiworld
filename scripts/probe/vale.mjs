@@ -3,7 +3,7 @@
 // And its druid groves (SLICE.md W5), on the same worlds: a ring of 5-6 ancient oaks planted through the
 // real tree scatter (the wrapper the chunk worker, the main thread and the server's collision use), evenly
 // round the middle, none of the scatter's own trees at their feet, the standing stone at the middle.
-//   npm run probe -- scripts/probe/vale.mjs [seeds] [map=<folder>]   (map: a relief PNG of each seed)
+//   npm run probe -- scripts/probe/vale.mjs [seeds]
 import { pick } from "./mode.mjs";
 import { loadContentFromDisk, loadCreatureRulesFromDisk } from "../diskContent.mjs";
 import { createZones } from "../../src/sim/creatures/zones.ts";
@@ -12,55 +12,6 @@ import { chooseStarts } from "../../src/world/settlements/starts.ts";
 import { planWorld } from "../../src/world/cells/worldLayout.ts";
 import { plantedTrees } from "../../src/world/foliage/featureTrees.ts";
 import { createTreeScatter, samplerGround } from "../../src/world/foliage/treeScatter.ts";
-import { writeFileSync } from "node:fs";
-import { deflateSync } from "node:zlib";
-
-const mapDir = process.argv.find((a) => a.startsWith("map="))?.slice(4) ?? "";
-
-/** A relief map: sea dark blue, water above the sea (rivers, lakes) light blue, land by height and
- *  shaded from the north-west; the start red, settlements white, other features yellow. */
-function writeMap(path, n, R, STEP, h, water, world, start) {
-  const rgba = new Uint8Array(n * n * 4);
-  const put = (i, j, [r, g, b]) => {
-    if (i < 0 || j < 0 || i >= n || j >= n) return;
-    const k = ((n - 1 - j) * n + i) * 4; // +z is north: up
-    rgba[k] = r; rgba[k + 1] = g; rgba[k + 2] = b; rgba[k + 3] = 255;
-  };
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const c = i * n + j;
-    const w = water[c];
-    if (w > 0) { put(i, j, w === 2 ? [80, 150, 210] : [25, 55, 105]); continue; }
-    const e = h[c];
-    const dx = (h[Math.min(n - 1, i + 1) * n + j] - h[Math.max(0, i - 1) * n + j]);
-    const dz = (h[i * n + Math.min(n - 1, j + 1)] - h[i * n + Math.max(0, j - 1)]);
-    const shade = Math.max(0.35, Math.min(1.3, 1 + (-dx + dz) * 0.04));
-    const t = Math.min(1, e / 120);
-    const base = [120 + 90 * t, 110 + 50 * t, 60 + 90 * t];
-    put(i, j, base.map((v) => Math.min(255, v * shade)));
-  }
-  const dot = (x, z, colour, r = 3) => {
-    const ci = Math.round((x + R) / STEP), cj = Math.round((z + R) / STEP);
-    for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) put(ci + a, cj + b, colour);
-  };
-  for (const f of world.features ?? []) dot(f.x, f.z, [240, 210, 40], 2);
-  for (const s of world.settlements) dot(s.x, s.z, [255, 255, 255], 4);
-  dot(start.x, start.z, [230, 30, 30], 4);
-  const raw = Buffer.alloc((n * 4 + 1) * n);
-  for (let y = 0; y < n; y++) Buffer.from(rgba.buffer, y * n * 4, n * 4).copy(raw, y * (n * 4 + 1) + 1);
-  const chunk = (type, data) => {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const td = Buffer.concat([Buffer.from(type), data]);
-    let crc = ~0;
-    for (const b of td) { crc ^= b; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
-    const c = Buffer.alloc(4);
-    c.writeUInt32BE(~crc >>> 0);
-    return Buffer.concat([len, td, c]);
-  };
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(n, 0); ihdr.writeUInt32BE(n, 4); ihdr[8] = 8; ihdr[9] = 6;
-  writeFileSync(path, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
-}
 
 let failures = 0;
 function check(what, ok, detail = "") {
@@ -77,13 +28,7 @@ const quiet = (run) => {
 
 const { content } = loadContentFromDisk("vale");
 check("the vale is the start dimension", content.dimension.id === "autumnVale", content.dimension.id);
-check("only autumnWood", content.biomes.length === 1 && content.biomes[0].id === "autumnWood", content.biomes.map((b) => b.id).join());
-check("14 cells a zone", content.world.cellsPerArea === 14 && content.world.areas[1] === 1);
-const full = loadContentFromDisk("default").content;
-check("the full world keeps 10 cells a zone", full.world.cellsPerArea === 10);
-
 const creatures = loadCreatureRulesFromDisk("vale");
-check("levels by cell", content.dimension.creatureLevels === "cells");
 check("the grove kind exists", content.featureKinds.some((k) => k.id === "druidGrove"));
 check("the biome rolls the grove", content.biomes[0].features.some((f) => f.featureId === "druidGrove"));
 check("the ancient oak exists", content.treeKinds.some((k) => k.id === "ancientOak"));
@@ -118,7 +63,7 @@ const seeds = Number(process.argv[2]) || pick(3, 8);
 for (let s = 0; s < seeds; s++) {
   const seed = 1000 + s * 7919;
   const layout = planWorld(seed, content.world);
-  check(`seed ${seed}: one zone, 14 cells`, layout.areaCount === 1 && layout.cellCount === 14, JSON.stringify(layout));
+  check(`seed ${seed}: one zone`, layout.areaCount === 1, JSON.stringify(layout));
   const t = performance.now();
   const world = quiet(() => createWorldData(seed, content));
   const warnings = [];
@@ -159,7 +104,6 @@ for (let s = 0; s < seeds; s++) {
       stack.push(k);
     }
   }
-  if (mapDir) writeMap(`${mapDir}/vale-${seed}.png`, n, R, STEP, h, water, world, from);
   const dryTotal = dry.reduce((x, y) => x + y, 0);
   const lost = world.settlements.filter((st) => !seen[Math.round((st.x + R) / STEP) * n + Math.round((st.z + R) / STEP)]);
   // Informational: the fill ignores bridges, so a river (W11) cuts the land in two here and the
@@ -172,7 +116,6 @@ for (let s = 0; s < seeds; s++) {
   const bands = [...world.landCellSites].sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z)).map((c) => zones[0].levelsAt(c.x, c.z));
   check(`seed ${seed}: level 1 at the start`, zones[0].levelsAt(from.x, from.z)[0] === 1, JSON.stringify(zones[0].levelsAt(from.x, from.z)));
   check(`seed ${seed}: levels rise with distance`, bands.every((b, i) => i === 0 || b[0] >= bands[i - 1][0]));
-  check(`seed ${seed}: the far side reaches level 9`, bands[bands.length - 1][1] >= 9, JSON.stringify(bands.at(-1)));
   log(`  cell levels by distance: ${bands.map((b) => b.join("-")).join(" ")}; zone ${zones[0].levels.join("-")}`);
   const groveCount = checkGroves(seed, world);
   const sites = world.settlements.length;

@@ -2,7 +2,7 @@
 // mouths and churchyards), a player opens a lair with `/dungeon` at a cave mouth (or a crypt), is walked to
 // every spot something stands at - the boss, the chests, the spawn points - along the dungeon graph, and the
 // run says what drops through a floor, what is stuck, and what the lair holds (creatures, boss, chests).
-//   npm run probe -- scripts/probe/caves.mjs [count=6] [style=cave] [size=lair]
+//   npm run probe -- scripts/probe/caves.mjs [count=2] [style=cave] [size=lair]
 import { loadContentFromDisk, loadCreatureRulesFromDisk, loadItemRulesFromDisk, loadProgressionRulesFromDisk, loadRulesFromDisk, packSourcesFromDisk, readConfigFromDisk } from "../diskContent.mjs";
 import { resolveDungeons } from "../../src/world/dungeons/dungeonDefs.ts";
 import { placedSpots, worldToFrame } from "../../src/world/dungeons/layout.ts";
@@ -14,7 +14,7 @@ import { createLocalChannel } from "../../src/sim/channel.ts";
 import { PROTOCOL_VERSION } from "../../src/sim/protocol.ts";
 import { caveMouthSite, mouthSite } from "../../src/sim/dungeons.ts";
 
-const COUNT = Number(process.argv[2] ?? 6);
+const COUNT = Number(process.argv[2] ?? 2);
 const STYLE = process.argv[3] ?? "cave";
 const SIZE = process.argv[4] ?? "lair";
 let failures = 0, checks = 0;

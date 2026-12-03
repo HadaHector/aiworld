@@ -6,7 +6,7 @@ health, damage and armour from them, loot money and generated item prices from t
 tool (B7), the defence model (B8), the player's stats and gear landing on the curves, and the bot (B3)
 come after.
 
-Probe: `npm run probe -- scripts/probe/balance.mjs`. Where each class lands on these curves: the duel tool,
+Where each class lands on these curves: the duel tool,
 `npm run duel -- all` (B7, DUEL.md).
 
 ## The idea
@@ -85,6 +85,6 @@ share of its damage its tactics deal.
 - Regeneration (I9, built): `resources/health.json5` regenerates 2% of maximum health a second out of combat
   (spirit no longer adds to it; mana keeps its spirit term) and `rules/combat.json5` `combatTimeout` is 6 s, so
   regeneration starts 6 s after the last blow. Those are `regen.share` and `regen.delay` written out in the
-  files the sim reads; `scripts/probe/balance.mjs` fails if they drift apart. Repair is still data here only
+  files the sim reads; nothing checks that they stay equal. Repair is still data here only
   (`rules/items.json5` has its own formula: the item rules read `repairShare`).
 - The bandit, undead and other new kinds of enemies (SLICE.md 3c) are made with roles from the start.

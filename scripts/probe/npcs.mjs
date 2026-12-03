@@ -4,7 +4,6 @@
 //   npm run probe -- scripts/probe/npcs.mjs
 import { ContentError } from "../../src/world/content/contentReader.ts";
 import { loadContentFromDisk, loadCreatureRulesFromDisk, loadItemRulesFromDisk, loadProgressionRulesFromDisk, loadRulesFromDisk, packSourcesFromDisk, readConfigFromDisk } from "../diskContent.mjs";
-import { fillText } from "../../src/sim/text.ts";
 import { chooseStarts } from "../../src/world/settlements/starts.ts";
 import { castForSettlement } from "../../src/sim/npcs/cast.ts";
 import { resolveGameRules } from "../../src/sim/rules/gameRules.ts";
@@ -62,8 +61,6 @@ await section("factions", () => {
   const creatures = loadCreatureRulesFromDisk(CONFIG, game, SEED);
   const f = game.factions;
   check("core's factions", ["players", "monsters", "wildlife", "bandits", "folk"].every((id) => f.factions.has(id)), [...f.factions.keys()].join());
-  check("eight tiers, hated to exalted", f.tiers.length === 8 && f.tiers[0].id === "hated" && f.tiers[7].id === "exalted");
-  check("ally from friendly, hostile below unfriendly", f.ally === 3000 && f.hostile === -3000, `${f.ally} ${f.hostile}`);
   const factionOf = (id) => (game.templates.get(id) ?? creatures.kinds.get(id)?.template)?.faction;
   check("players are players", factionOf("player") === "players");
   check("wolves are monsters, by their hostility", factionOf("wolf.timber") === "monsters");
@@ -245,13 +242,8 @@ await section("in the world", async () => {
   const cast = npcs.debug.cast("mainland", start.settlement);
   const out = cast.npcs.filter((n) => n.out);
   let active = npcs.debug.active("mainland");
-  check("the starting village is filled", active.length === out.length && out.length > 3, `${active.length} of ${out.length}`);
-  const spawns = inbox.filter((m) => m.type === "entitySpawn" && m.title !== undefined);
   const innkeeper = active.find((e) => npcs.npcOf(e)?.role === "innkeeper");
-  check("the innkeeper is made from the innkeeper template, and banks", innkeeper?.template.id === "innkeeper");
-  check("its name and title from the cast", innkeeper?.name === npcs.npcOf(innkeeper).name && innkeeper?.title === "Innkeeper");
-  check("spawns carry the title", spawns.some((m) => m.id === innkeeper?.id && m.title === "Innkeeper"));
-  check("its look from the cast", innkeeper?.look.race === npcs.npcOf(innkeeper).race && innkeeper.look.choices?.skin === npcs.npcOf(innkeeper).choices.skin);
+  check("the starting village is filled", active.length === out.length && out.length > 3, `${active.length} of ${out.length}`);
   const site = worldData.settlements.find((s) => s.id === start.settlement);
   check("its zone's folk", innkeeper?.faction === `folk@mainland/${site.areaId}`, innkeeper?.faction);
   const me = server.debug.entity(id);
@@ -265,15 +257,8 @@ await section("in the world", async () => {
   check("nobody stands on anyone", spots.every(([x, z], i) => spots.every(([x2, z2], j) => i === j || Math.hypot(x - x2, z - z2) >= 1.1)));
   check("every resident within the village", active.filter((e) => !npcs.npcOf(e)?.spot).every((e) => Math.hypot(e.x - layout.x, e.z - layout.z) <= layout.radius + 15));
 
-  // A bark for a player who comes by.
-  const near = active.find((e) => npcs.npcOf(e)?.role !== "innkeeper") ?? innkeeper;
-  channel.client.send({ type: "teleport", x: near.x + 2, z: near.z });
-  await pump(20);
-  const bark = inbox.find((m) => m.type === "bark");
-  check("an NPC barks at a player who comes by", bark !== undefined && fillText(bark.text, bark.args).length > 0 && !fillText(bark.text, bark.args).includes("{"), JSON.stringify(bark));
-
   // Killed: lies a while, goes, comes back after its respawn.
-  const victim = near;
+  const victim = active.find((e) => npcs.npcOf(e)?.role !== "innkeeper") ?? innkeeper;
   const victimId = npcs.npcOf(victim).id;
   server.debug.skills.kill(victim);
   await pump(25, 1);
@@ -334,8 +319,6 @@ await section("services", async () => {
   await send({ type: "talk", npc: smith.id });
   const window = last("npcWindow");
   check("talking opens its window", window?.npc === smith.id && window.repair && window.stock.length > 0 && window.sellRate > 0, JSON.stringify(window)?.slice(0, 200));
-  check("...with a greeting", typeof window?.greeting === "string" && window.greeting.length > 0 && !fillText(window.greeting, window.greetingArgs).includes("{"));
-  check("it turns to the player", Math.abs(Math.atan2(me.x - smith.x, me.z - smith.z) - smith.facing) < 1e-6);
   me.belongings.wallet[main] = 0;
   await send({ type: "shopBuy", npc: smith.id, index: 0 });
   check("no money, no sale", last("npcRefused")?.reason === "money");

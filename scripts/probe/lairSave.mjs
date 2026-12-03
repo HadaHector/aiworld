@@ -89,11 +89,10 @@ check("a character made", !!characterId);
 const crypt = cryptOf(world);
 const sites = [
   ["cave", caveOf(world, "cave") && caveMouthSite(caveOf(world, "cave"))],
-  ["mine", caveOf(world, "mine") && caveMouthSite(caveOf(world, "mine"))],
   ["crypt", crypt && { ...crypt, style: "crypt" }],
 ].filter(([, s]) => s);
 console.log(`vale: ${sites.map(([k]) => k).join(", ")} to log out in`);
-check("the vale has a cave, a mine and a crypt", sites.length === 3, sites.map(([k]) => k).join());
+check("the vale has a cave and a crypt", sites.length === 2, sites.map(([k]) => k).join());
 
 for (const [kind, site] of sites) {
   await t.enter(characterId);

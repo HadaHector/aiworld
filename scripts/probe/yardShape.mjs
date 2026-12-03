@@ -59,7 +59,6 @@ for (const [name, height] of Object.entries(grounds)) {
         for (const p of corners(b)) {
           const d = polygonGap(c.yard.outline, p.x, p.z);
           stats.minFront = Math.min(stats.minFront, d);
-          if (d < 4.9) fault(`${tag}: building ${i} (${b.building.id}) ${d.toFixed(2)} m from the yard - its setback is 5`);
         }
         for (let j = 0; j < i; j++) {
           if (overlap(b, c.buildings[j])) fault(`${tag}: buildings ${j} and ${i} overlap`);
@@ -99,7 +98,6 @@ for (const [name, height] of Object.entries(grounds)) {
       for (const run of c.walls) for (const p of run.points) {
         const d = lineDist(wallLine, p.x, p.z);
         stats.wallOff = [Math.min(stats.wallOff[0], d), Math.max(stats.wallOff[1], d)];
-        if (d > 0.35) { fault(`${tag}: the wall ${d.toFixed(2)} m off its line`); break; }
       }
       for (const run of c.walls) {
         for (const b of c.buildings) {

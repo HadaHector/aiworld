@@ -45,11 +45,11 @@ runs the merged branches' fields after a merge, or all of them.
 ```bash
 npm run probes -- --list               # the categories and their probes
 npm run probes -- dungeons rules       # those categories (a probe in both runs once)
-npm run probes -- all                  # every probe, 3 at a time: about 3.5 minutes
+npm run probes -- all                  # every probe in a category, 3 at a time
 npm run probes -- water quests         # single probes by name work too
 npm run probes -- all --full           # full mode: the whole sweeps (many minutes)
 npm run probes -- dungeons --worklists # also the worklists (probes that fail until their work is built)
-npm run probes -- all --jobs=1         # one at a time (about 7 minutes; times are each probe alone)
+npm run probes -- all --jobs=1         # one at a time (about 7.5 minutes; times are each probe alone)
 ```
 
 The table of categories is at the top of `run.mjs`. A probe file in no category stops the run, so a new
@@ -62,56 +62,54 @@ times) can allow for the shared CPU.
 | features | abandonedCamp, yardShape, featureReach, vale |
 | placement | vale, starts, abandonedCamp |
 | dungeons | dungeons, navigation, occupants; worklists caves, caveMouths |
-| terrain-water | water, riverLevels, mapTiles, swim, vale |
-| gameplay | abilities, entities, collision, creatures, spawnLayer, occupants, beast, chat, feedback, ambience |
-| rules | balance, skillBank, items, progression, quests, npcs, saves, starts, duel |
+| terrain-water | water, riverLevels, mapTiles, vale |
+| gameplay | lairSave, abilities, entities, collision, creatures, occupants, beast, chat, feedback, ambience |
+| rules | skillBank, itemLadder, items, progression, quests, npcs, saves, starts |
 | art | body, beast, icons, feedback |
 
 Probes that sweep seeds or layouts have a quick default; `--full` (or `PROBE_FULL=1`) gives the whole sweep, e.g.
 `npm run probe -- scripts/probe/dungeons.mjs --full`. `mode.mjs` holds the switch (`pick(quick, full)`).
 
-## The probes, timed (2026-11-25)
+## The probes, timed (2026-12-03)
 
-Seconds: alone, then in `npm run probes -- all` (3 at a time, on a machine shared with other sessions).
-All 26 pass; `all` takes 213 s, about as long as quests does beside the others.
+Seconds, each alone (`--jobs=1`). All 29 in `all` take about 7.5 minutes one at a time.
 
-| probe | alone s | in all s | checks | proves |
-|---|---|---|---|---|
-| quests | 108 | 185 | 429 | quest runtime, the generator over worlds (3 tiny, 2 small), weighting, the intro chain |
-| dungeons | 45 | 66 | 12959 (full ~113000) | 20 crypt layouts quick (1000 full) on the real terrain, every rule, walked on the motor |
-| creatures | 24 | 45 | 99 | creature rules, spawner, brain, the hunting bot |
-| spawnLayer | 40 | - | 26 | the debug map's creature layer: marks, regions, density by zone and species |
-| npcs | 25 | 42 | 433 | factions, standing, casts, NPCs in the world, services |
-| navigation | 24 | 38 | 465 | crypt walk-line graph, motor walks, a wolf through rooms and up an inn's stairs |
-| starts | 14 | 21 | 68 (full more) | start sites from the dimension rule, 2 seeds a config quick (8 full), saved characters |
-| vale | 14 | 22 | "ok" | vale config, one zone, start village, levels by cell; the druid groves (3 seeds quick, 8 full) |
-| water | 14 | 20 | 75902 | waterAt agrees with the ground; no road under water (2 seeds a config quick, 6 full) |
-| progression | 10 | 21 | 155 | XP, talents, unlocks, saves |
-| abandonedCamp | 10 | 14 | 175 | the rotted camp: 12 layouts quick (30 full), roofs, 3 vale worlds quick (8 full) |
-| mapTiles | 10 | 16 | 26 | map tiles: size, determinism, water (writes a PNG when given a folder) |
-| items | 8 | 17 | 129 | item rules, rolls, loot, equipment |
-| abilities | 8 | 14 | 145 | skills, magic, casting, a fight |
-| entities | 8 | 13 | 98 | formulas, stats, entities on the server |
-| feedback | 9 | 13 | 1864 | sounds, particles, textures render |
-| collision | 8 | 13 | "all good" | collision maths against slow answers |
-| riverLevels | 8 | 11 | 1016 | river levels fall to the sea, fords, bridges |
-| swim | 7 | 13 | 13 | swimming, diving, drowning on a server |
-| beast | 7 | 9 | "all good" | beast plans: bodies, gaits bake, animator, atlas; feet do not slide or sink |
-| chat | 5 | 10 | all pass | chat parser, commands, range, rate limit |
-| saves | 5 | 9 | 55 | saves, stores, restart finds the character |
-| yardShape | 5 | 8 | "no faults" | polygon-yard layouts |
-| featureReach | 10 | - | 40 | every compound walked to from 2 of 4 directions (4 river worlds, 3 vale quick; 8 vale full) |
-| body | 4 | 6 | - | race bodies: manifold, winding, weights |
-| icons | 3 | 5 | - | icon names core uses exist in the pack (seven listed as waiting for generation) |
-| balance | 3 | 5 | 431 | balance curves, role stats, prices |
-| duel | 4 | 4 | 181 | the duel tool (DUEL.md): every class at 1, 5, 10 against the dummy and a creature of each role runs, sane numbers |
-| ambience | 0.3 | 0.5 | - | ambience levels, lair songs compose |
-| *caves* (worklist) | 169 | - | 119 (fails) | lairs on a headless server, walked to every spot; fails until cave navigation (NAVIGATION.md step 6) |
-| *caveMouths* (worklist) | 22 | - | fails 2 of 20 | the vale's cave mouths' lairs lay out whole (seed 6: two minimal lairs) |
+| probe | s | proves |
+|---|---|---|
+| quests | 124 | quest save and restore, quest items, every generated quest well formed, the intro played (1 seed; `INTRO_SEEDS=2,7,8,15` for all four stories) |
+| lairSave | 78 | a character saved in a cave or crypt comes back in it; a lair that is gone |
+| dungeons | 41 | 20 crypt layouts quick (1000 full): every rule, walked on the motor |
+| occupants | 27 | feature occupants: dry, reachable, unique, the same every time |
+| npcs | 23 | factions load, casts across settlements, standing saved, services refused rightly |
+| navigation | 20 | ways in crypts and houses and round things exist and can be walked |
+| creatures | 12 | creature rules load, spawn points across the world, the spawner's server state |
+| vale | 11 | the start is stable, the land walkable, the groves |
+| saves | 10 | saves, stores, a restart finds the character |
+| featureReach | 10 | every compound can be walked to |
+| water | 10 | waterAt agrees with the ground; no road under water |
+| starts | 8 | start sites across seeds, saved characters |
+| mapTiles | 8 | map tiles the same twice, marker kinds load |
+| collision | 8 | collision maths against slow answers |
+| riverLevels | 7 | rivers fall to the sea, fords, bridges |
+| abandonedCamp | 7 | its required buildings over seeds, placed in the vale |
+| progression | 7 | rules load, saves, what the server refuses and tells |
+| entities | 6 | rule refusals, what clients are told |
+| chat | 5 | developer commands refused when off, range, rate limit |
+| beast | 4 | every beast plan builds and its gaits bake |
+| yardShape | 4 | polygon yards: no overlaps, nothing dropped, level |
+| items | 4 | wear refusals, belongings, what clients are told |
+| feedback | 3 | packs load, ground materials map, broken content refused |
+| body | 2 | every race and outfit builds |
+| abilities | 2 | skills load, broken ones refused, cast refusals |
+| icons | 1 | icon names core uses exist in the pack |
+| itemLadder | 1 | every rung of every laddered type, with an icon |
+| ambience | 1 | recording files exist, bad data refused |
+| skillBank | 1 | every skill is in the bank, class templates load and fit |
+| *lairLogin* (on demand) | 358 | the same log-out and log-in in a headless browser: run it when saving or entering a world changes |
+| *caves* (worklist) | - | lairs walked to every spot (2 quick); fails until cave navigation (NAVIGATION.md step 6) |
+| *caveMouths* (worklist) | 66 | the vale's cave mouths' lairs lay out whole |
 
-Quests' time is servers, not worlds (a small world takes 2-3.5 s to make; the generator section starts 7
-servers). The quick mode checks "the same quests twice" on one world per config (all in full). Taking just 1
-small world fails the statistical "weapons and armour are both offered" check, so 2 is the floor.
+`lairLogin` is run by name (`npm run probes -- lairLogin`), never by category or `all`.
 
 Not probes: `hook.mjs`, `tsResolve.mjs`, `loadContent.mjs` (the loaders), `mode.mjs`, `run.mjs` (the runner).
 

@@ -138,7 +138,7 @@ a mountain lake above the sea does not yet.
   closes in (applied just before each camera renders, so the sky's own fog does not undo it), a
   tinted wash lies over the screen, and the page's audio goes through a low-pass (`GameAudio.muffle`,
   600 Hz) that opens again on surfacing.
-- **Checked.** `scripts/probe/swim.mjs` (a real server: floats, pace under 0.6 of walking, dives and
+- **Checked** once on a real server (no committed probe: floats, pace under 0.6 of walking, dives and
   rises, climbs out, breath drains, drowning hurts, breath returns), in the page by diving in a
   small world: the swim animation, the breath bar, the fog and the cues.
 - **Not done.** The music is not muffled underwater (only the effects and the page's output are, by

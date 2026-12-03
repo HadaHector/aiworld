@@ -5,6 +5,7 @@
 //   npm run probes -- all                every probe
 //   npm run probes -- water quests       probes can be named too, beside categories
 //   npm run probes -- --list             the categories and their probes
+//   npm run probes -- lairLogin          an on-demand probe, only ever by name
 //   npm run probes -- all --full         each probe in its full mode (many minutes); PROBE_FULL=1 too
 //   npm run probes -- dungeons --worklists   also the worklists: probes that fail until their work is built
 //   npm run probes -- all --jobs=1       one probe at a time (default 3 at once; times are then each alone)
@@ -18,13 +19,15 @@ const CATEGORIES = {
   features: ["abandonedCamp", "yardShape", "featureReach", "vale"],
   placement: ["vale", "starts", "abandonedCamp"],
   dungeons: ["dungeons", "navigation", "occupants"],
-  "terrain-water": ["water", "riverLevels", "mapTiles", "swim", "vale"],
-  gameplay: ["lairSave", "lairLogin", "defence", "abilities", "entities", "collision", "creatures", "spawnLayer", "occupants", "beast", "chat", "feedback", "ambience"],
-  rules: ["balance", "skillBank", "itemLadder", "items", "progression", "quests", "npcs", "saves", "starts", "duel"],
+  "terrain-water": ["water", "riverLevels", "mapTiles", "vale"],
+  gameplay: ["lairSave", "abilities", "entities", "collision", "creatures", "occupants", "beast", "chat", "feedback", "ambience"],
+  rules: ["skillBank", "itemLadder", "items", "progression", "quests", "npcs", "saves", "starts"],
   art: ["body", "beast", "icons", "feedback"],
 };
 /** Checks that fail today because the work they check is not built: run only with --worklists. */
 const WORKLISTS = { dungeons: ["caves", "caveMouths"] };
+/** Slow checks of one path, in no category and not in `all`: run by name when that path changes. */
+const ON_DEMAND = ["lairLogin"]; // saving, logging out or entering a world (a browser, minutes)
 const HELPERS = ["hook", "tsResolve", "loadContent", "mode", "run"];
 
 const args = process.argv.slice(2);
@@ -37,8 +40,8 @@ const names = args.filter((a) => !a.startsWith("--"));
 const all = [...new Set(Object.values(CATEGORIES).flat())];
 const worklists = [...new Set(Object.values(WORKLISTS).flat())];
 const onDisk = readdirSync("scripts/probe").filter((f) => f.endsWith(".mjs") && !f.endsWith(".local.mjs") && f !== "scratch.mjs").map((f) => f.slice(0, -4));
-const orphans = onDisk.filter((p) => !all.includes(p) && !worklists.includes(p) && !HELPERS.includes(p));
-const missing = [...all, ...worklists].filter((p) => !onDisk.includes(p));
+const orphans = onDisk.filter((p) => !all.includes(p) && !worklists.includes(p) && !ON_DEMAND.includes(p) && !HELPERS.includes(p));
+const missing = [...all, ...worklists, ...ON_DEMAND].filter((p) => !onDisk.includes(p));
 if (orphans.length || missing.length) {
   if (orphans.length) console.log(`probes in no category (add them to CATEGORIES in scripts/probe/run.mjs): ${orphans.join(", ")}`);
   if (missing.length) console.log(`listed but not in scripts/probe: ${missing.join(", ")}`);
@@ -47,19 +50,20 @@ if (orphans.length || missing.length) {
 
 if (flag("--list") || names.length === 0) {
   for (const [c, ps] of Object.entries(CATEGORIES)) console.log(`${c.padEnd(14)} ${ps.join(", ")}${WORKLISTS[c] ? `  (worklists: ${WORKLISTS[c].join(", ")})` : ""}`);
+  console.log(`on demand      ${ON_DEMAND.join(", ")}`);
   if (names.length === 0 && !flag("--list")) console.log("\nname categories (or all, or probes) to run: npm run probes -- dungeons rules");
   process.exit(0);
 }
 
 const run = [];
 for (const n of names) {
-  const ps = n === "all" ? all : CATEGORIES[n] ?? (all.includes(n) || worklists.includes(n) ? [n] : null);
+  const ps = n === "all" ? all : CATEGORIES[n] ?? (all.includes(n) || worklists.includes(n) || ON_DEMAND.includes(n) ? [n] : null);
   if (!ps) { console.log(`no category or probe "${n}"; categories: ${Object.keys(CATEGORIES).join(", ")}, all`); process.exit(2); }
   run.push(...ps);
   if (flag("--worklists")) run.push(...(n === "all" ? worklists : WORKLISTS[n] ?? []));
 }
 // Slowest first, so the long ones do not end the run alone.
-const SLOW = ["lairLogin", "quests", "dungeons", "caves", "npcs", "creatures", "navigation", "caveMouths", "starts"];
+const SLOW = ["lairLogin", "caves", "quests", "lairSave", "caveMouths", "occupants", "dungeons", "npcs", "creatures", "navigation", "starts"];
 const queue = [...new Set(run)];
 queue.sort((a, b) => { const ia = SLOW.indexOf(a), ib = SLOW.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
 

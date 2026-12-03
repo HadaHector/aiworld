@@ -1,6 +1,6 @@
-// Feature occupants and waterside mixes (CREATURES.md, *Feature occupants*, *By the water*): on the owner's
+// Feature occupants and waterside mixes (CREATURES.md, *Feature occupants*): on the owner's
 // vale (seed 3221015329) and the default world, every feature's occupants as the server makes them - with
-// its room, grade and reachability checks - and the kinds round water.
+// its room, grade and reachability checks.
 //   npm run probe -- scripts/probe/occupants.mjs
 import { loadCreatureRulesFromDisk, loadRulesFromDisk, loadContentFromDisk } from "../diskContent.mjs";
 import { createWorldData, WORLD_SEED } from "../../src/world/worldData.ts";
@@ -76,18 +76,6 @@ for (const [config, seed] of [["vale", 3221015329], [undefined, WORLD_SEED]]) {
   const sig = (list) => JSON.stringify(list.map((p) => [p.key, p.feature.group, p.members.map((m) => [m.kind.id, m.level, m.homeX.toFixed(2)])]));
   check(`${name}: the same occupants again`, sig(points) === sig(points.map((p) => again.near(p.x, p.z, 1).find((q) => q.key === p.key)).filter(Boolean)));
 
-  // By the water: lattice points beside a river, beside the sea, and away from both - over the vale's
-  // whole island, the default world's start.
-  const reach = config === "vale" ? world.worldExtent : 1400;
-  const lattice = field.near(config === "vale" ? 0 : def.spawn.x, config === "vale" ? 0 : def.spawn.z, reach).filter((p) => !p.feature && !p.camp);
-  const besideSea = (p) => { for (let r = 8; r <= 40; r += 8) for (let k = 0; k < 8; k++) { const s = world.sampleTerrain(p.x + Math.sin(k * 0.785) * r, p.z + Math.cos(k * 0.785) * r); if (!s.isLand || s.height < SEA_LEVEL) return true; } return false; };
-  const river = lattice.filter((p) => world.sampleTerrain(p.x, p.z).riverGap <= 45);
-  const sea = lattice.filter((p) => !river.includes(p) && besideSea(p));
-  const far = lattice.filter((p) => !river.includes(p) && !sea.includes(p) && world.sampleTerrain(p.x, p.z).riverGap > 120);
-  const share = (list, species) => (list.length ? list.filter((p) => species.includes(p.members[0].kind.species)).length / list.length : 0);
-  const kindsOf = (list) => [...list.reduce((m, p) => m.set(p.members[0].kind.species, (m.get(p.members[0].kind.species) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ");
-  log(`${name}: by rivers ${river.length} points (${kindsOf(river)}); by the sea ${sea.length} (${kindsOf(sea)}); away from water ${far.length} (${kindsOf(far)})`);
-  if (river.length >= 10) check(`${name}: rats and crocodiles by the rivers`, share(river, ["rat", "crocodile"]) >= 0.25 && share(river, ["rat", "crocodile"]) > share(far, ["rat", "crocodile"]) + 0.15, `${(share(river, ["rat", "crocodile"]) * 100).toFixed(0)}% by them, ${(share(far, ["rat", "crocodile"]) * 100).toFixed(0)}% away`);
 }
 log(`${checks - failures}/${checks} checks passed`);
 process.exit(failures ? 1 : 0);

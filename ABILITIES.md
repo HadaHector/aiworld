@@ -500,7 +500,7 @@ their dodge and parry come from agility and the Defence discipline (landing them
 **What it looks like.** Floating text says *Dodge*, *Parry*, *(N blocked)*, *(N resisted)*, *Resist*
 for a stun shaken off; the combat log "Wolf dodges Heroic Strike", "hits ... for 39 (20 blocked)".
 Cues (`rules/feedback.json5`): `dodge` (a whiff), `parry` (steel on steel, sparks), `blockHit` (a knock
-on the shield, a small flinch), `resistHit` (the impact and a fizzle). Check: `scripts/probe/defence.mjs`.
+on the shield, a small flinch), `resistHit` (the impact and a fizzle).
 
 ## Death
 

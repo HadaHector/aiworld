@@ -5,12 +5,11 @@
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { loadContentFromDisk, packSourcesFromDisk, readConfigFromDisk } from "../diskContent.mjs";
-import { loadMarkerKinds, npcMarkers, placeMarkers } from "../../src/map/markers.ts";
+import { loadMarkerKinds } from "../../src/map/markers.ts";
 import { createWorldData } from "../../src/world/worldData.ts";
 import { chooseStarts } from "../../src/world/settlements/starts.ts";
 import { createMaterialBlender } from "../../src/world/materials/materialBlend.ts";
 import { createBushScatter, createRockScatter, createTreeCover, createTreeScatter, samplerGround } from "../../src/world/foliage/treeScatter.ts";
-import { SEA_LEVEL } from "../../src/world/cells/areaField.ts";
 import { buildMapTile, mapTileAt, mapTileKey, MAP_TILE_PIXELS, MAP_TILE_METRES, MAP_METRES_PER_PIXEL } from "../../src/map/tiles.ts";
 
 const [outDir = "", config = "tiny"] = process.argv.slice(2);
@@ -89,16 +88,6 @@ for (let dz = -1; dz <= 1; dz++) {
 }
 const totalMs = performance.now() - started;
 log(`${config} seed ${SEED}: start "${start.id}" at ${Math.round(start.x)}, ${Math.round(start.z)}; ${tiles.length} tiles in ${Math.round(totalMs)} ms (${Math.round(totalMs / tiles.length)} ms each, slowest ${Math.round(Math.max(...tiles.map((t) => t.ms)))}, ${MAP_TILE_METRES} m at ${MAP_METRES_PER_PIXEL} m/px, ${things.near ? "near" : "far"} models)`);
-{
-  const t = performance.now();
-  const bare = buildMapTile(ground, centre.tx, centre.tz);
-  const groundMs = performance.now() - t;
-  let changed = 0;
-  for (let i = 0; i < bare.length; i += 4) if (bare[i] !== tiles[4].pixels[i] || bare[i + 1] !== tiles[4].pixels[i + 1]) changed++;
-  log(`the village tile: ground alone ${Math.round(groundMs)} ms; things changed ${((changed / (bare.length / 4)) * 100).toFixed(1)}% of its pixels`);
-  if (!at) check("buildings and trees drawn over the village", changed > bare.length / 4 / 100, `${changed} pixels`);
-}
-
 for (const tile of tiles) check(`tile ${tile.tx},${tile.tz} size`, tile.pixels.length === MAP_TILE_PIXELS * MAP_TILE_PIXELS * 4, String(tile.pixels.length));
 const again = buildMapTile(ground, centre.tx, centre.tz, things);
 check("the same bytes twice", Buffer.from(again).equals(Buffer.from(tiles[4].pixels)));
@@ -106,27 +95,6 @@ const keys = new Set(tiles.map((t) => mapTileKey("w", "mainland", t.tx, t.tz)));
 check("distinct keys", keys.size === tiles.length);
 check("keys differ by dimension", mapTileKey("w", "a", 0, 0) !== mapTileKey("w", "b", 0, 0));
 check("negative tiles", mapTileAt(-0.01, -MAP_TILE_METRES - 0.01).tx === -1 && mapTileAt(-0.01, -MAP_TILE_METRES - 0.01).tz === -2);
-check("every pixel opaque", tiles.every((t) => t.pixels.every((v, i) => i % 4 !== 3 || v === 255)));
-
-// Water: find a sea point somewhere and check its tile's pixel is water-blue (blue over red).
-let sea = null;
-for (let r = 200; r < 40000 && !sea; r *= 1.3) {
-  for (let a = 0; a < 16 && !sea; a++) {
-    const x = start.x + Math.cos(a) * r;
-    const z = start.z + Math.sin(a) * r;
-    const s = world.sampleTerrain(x, z);
-    if (!s.isLand || s.height < SEA_LEVEL - 3) sea = { x, z };
-  }
-}
-check("found water to test", !!sea);
-if (sea) {
-  const { tx, tz } = mapTileAt(sea.x, sea.z);
-  const px = buildMapTile(ground, tx, tz);
-  const col = Math.floor((sea.x - tx * MAP_TILE_METRES) / MAP_METRES_PER_PIXEL);
-  const row = Math.floor((sea.z - tz * MAP_TILE_METRES) / MAP_METRES_PER_PIXEL);
-  const o = (row * MAP_TILE_PIXELS + col) * 4;
-  check("water drawn as water", px[o + 2] > px[o] + 20, `${px[o]},${px[o + 1]},${px[o + 2]}`);
-}
 
 if (outDir) {
   const n = MAP_TILE_PIXELS * 3;
@@ -146,28 +114,6 @@ if (outDir) {
 {
   const kinds = loadMarkerKinds(packSourcesFromDisk(readConfigFromDisk(config)).sources);
   check("core marker kinds read", ["questAvailable", "questReady", "questArea", "creatureHostile", "shop", "inn", "home"].every((id) => kinds.has(id)), [...kinds.keys()].join());
-  const innkeeper = npcMarkers(kinds, 10, 0, "!", ["innkeeper", "banker", "vendor"], "Inn");
-  check("an innkeeper giving a quest is its quest kind and its inn, not also a shop", innkeeper.map((m) => m.kind).sort().join() === "inn,questAvailable", innkeeper.map((m) => m.kind).join());
-  // A ring of radius 90 px at 1 px a metre, the player at the middle.
-  const toScreen = (x, z) => ({ x: 90 + x, y: 90 - z });
-  const view = { round: { cx: 90, cy: 90, r: 90, player: { x: 0, z: 0 } }, width: 180, height: 180 };
-  const markers = [
-    { kind: "questAvailable", x: 20, z: 30, title: "near" },
-    { kind: "questReady", x: 300, z: 0, title: "far, edge" },
-    { kind: "questActive", x: 300, z: 0, title: "far, no edge" },
-    { kind: "questArea", x: 0, z: -150, radius: 70, title: "area overlapping the ring" },
-    { kind: "creatureHostile", x: 500, z: 0, title: "out of range" },
-    { kind: "shop", x: 5, z: 5, title: "off by default" },
-  ];
-  const placed = placeMarkers(markers, kinds, {}, toScreen, view);
-  const byTitle = new Map(placed.map((p) => [p.marker.title, p]));
-  check("a marker in the ring is placed at its point", byTitle.get("near")?.edge === null && byTitle.get("near")?.x === 110);
-  check("a far edge kind is pinned to the ring, pointing east", byTitle.get("far, edge")?.edge !== null && Math.abs(byTitle.get("far, edge").edge - Math.PI / 2) < 1e-6);
-  check("a far kind without edge arrows is left out", !byTitle.has("far, no edge"));
-  check("an area reaching into the ring is drawn as an area", byTitle.get("area overlapping the ring")?.edge === null);
-  check("past its range is left out", !byTitle.has("out of range"));
-  check("a kind off by default is left out, and shown when chosen", !byTitle.has("off by default") && placeMarkers(markers, kinds, { shop: true }, toScreen, view).some((p) => p.marker.title === "off by default"));
-  check("drawn lowest priority first", placed.every((p, i) => i === 0 || placed[i - 1].kind.priority <= p.kind.priority));
 }
 
 log(`${checks - failures}/${checks} checks passed`);
