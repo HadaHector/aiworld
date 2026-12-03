@@ -7,6 +7,8 @@
     riverLength: [4, 6],
     riverTributaries: [1, 1],
     riverLevels: true,
+    // A calm coast: the continent's wobble cuts bays deeper than an island this small is wide.
+    coastWobble: 1,
   },
   content: {
     only: { biomes: ["autumnWood"] },
