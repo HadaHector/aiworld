@@ -93,7 +93,7 @@ no longer do so.
 - **Tracks** (the owner's suggestion): a feature plans a route to each of its 4 nearest settlements in reach, along
   existing roads where it can, and takes the shortest. At the settlement it may use a gate already there or open one on its own side. A kind that takes two roads gets the second too if it is no
   more than 15% longer; a kind that takes one never does. Where no settlement can be routed to, the nearest road.
-- **New bridges are very costly for tracks** (`ROAD_NEW_BRIDGE_WEIGHT` 80 against the main roads' 14), both in the
+- **New bridges are costlier for tracks** (`ROAD_NEW_BRIDGE_WEIGHT` 30 against the main roads' 14), both in the
   search and in comparing routes; a bridge already there costs no extra.
 - **Roads are known where they are drawn:** the lattice nodes and steps a later route may follow are taken from the
   laid line (`record` in `roadNetwork.ts`), not from the path it was planned on.

@@ -43,7 +43,7 @@ export const ROAD_RIVER_CORRIDOR = 75;
 export const ROAD_RIVER_CROSSING_WEIGHT = 14;
 // What a feature's track pays instead where there is no road yet: a new bridge. Crossing on a bridge
 // already there costs no more than the road does, so a track goes far round to use one.
-export const ROAD_NEW_BRIDGE_WEIGHT = 80;
+export const ROAD_NEW_BRIDGE_WEIGHT = 30;
 // A feature's track goes to the settlement it is shortest to, of the nearest this many in its reach;
 // a kind that takes two roads gets the next too where that is no more than this much longer.
 export const TRACK_SETTLEMENTS = 4;
