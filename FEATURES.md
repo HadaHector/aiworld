@@ -1014,7 +1014,7 @@ of settlements was fine as it was. The order the world is filled in:
 - **Inns are not rolled.** A roll that lands on a roadside kind leaves the cell empty (so other cells' rolls are as
   they were). After the roads the kind takes `site.share` of the land cells (inn: 0.05), among empty cells whose biome
   lists it and that have a suitable road. A biome's odds for it now only say it is allowed there.
-- **Mounds** (`dungeons/mouthMound.ts`): 32 m high, about 270 m long and wide - what a lair needs to lay out under it.
+- **Mounds** (`dungeons/mouthMound.ts`): 32 m high, about 270 m long and wide - what a lair needs to lay out under it. In front of the face and over the way in it replaces the land; beside and behind it only raises it, so a taller hill stays.
   The site is the one that moves least earth; each is raised and checked on the real ground (back wall, rock over the
   way in, walkable approach), and taken down if it fails (a river's valley cuts a hill beside it).
 - The placement records (`cellPlacements`) count a stand-in as the cell placed; the note says what happened.

@@ -34,6 +34,11 @@ const ROUND = 0.012;
 const ROUND_FROM = 16;
 /** Past the core (the apron, the hill and its flanks) the mound blends into the land over this. */
 const BLEND = 45;
+/** Higher land is cut down only in front of the foot and over the way in (to this far to each side of
+ *  it and this far in), giving way to the land as it lay over the third. Elsewhere a mound only raises. */
+const CUT_SIDE = 30;
+const CUT_IN = 24;
+const CUT_FADE = 40;
 /** Rough rock, metres either way, and its grain. */
 const ROUGH = 2.5;
 const GRAIN = 1 / 17;
@@ -70,5 +75,7 @@ export function moundHeight(m: Mound, x: number, z: number, natural: number): nu
   // Rough only off the mouth: its slip and the way to it stay as shaped.
   const bumps = rough(x * GRAIN, z * GRAIN) * ROUGH * smoothstep(14, 30, Math.hypot(Math.max(0, d - 22), a)) * smoothstep(2, 10, hill);
   const made = m.y + hill + bumps;
-  return natural + (made - natural) * (1 - smoothstep(0, BLEND, out));
+  const shaped = natural + (made - natural) * (1 - smoothstep(0, BLEND, out));
+  const fromCut = Math.min(Math.max(0, d), Math.hypot(Math.max(0, a - CUT_SIDE), Math.max(0, d - CUT_IN)));
+  return shaped + Math.max(0, natural - shaped) * smoothstep(0, CUT_FADE, fromCut);
 }
