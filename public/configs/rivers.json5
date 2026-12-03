@@ -3,6 +3,8 @@
 {
   world: {
     areas: [1, 1],
+    // A zone of about 3.5 times the usual cells, so its rivers have land to run through.
+    cellsPerArea: 35,
     rivers: [2, 2],
     riverLength: [4, 6],
     riverTributaries: [1, 1],
