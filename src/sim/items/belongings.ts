@@ -277,7 +277,8 @@ export function giveItem(ctx: ItemContext, entity: Entity, type: number, count: 
   return 0;
 }
 
-/** Uses an item from the bag: its skill goes off through the hooks, and it is used up if it says so. */
+/** Uses an item from the bag: its skill goes off through the hooks, and it is used up, as the cast
+ *  commits, if it says so. */
 export function useItem(ctx: ItemContext, entity: Entity, from: SlotRef): Refusal {
   const b = entity.belongings;
   if (!b || from.container !== BAG) return "cannot";
@@ -286,14 +287,18 @@ export function useItem(ctx: ItemContext, entity: Entity, from: SlotRef): Refusa
   const type = ctx.items.types[item.type];
   if (!type.use) return "cannot";
   if (entity.combat?.dead) return "dead";
-  if (!ctx.hooks.use(entity, item, type.use.skill)) return "cannot";
-  if (type.use.consume) {
+  // Looked up again by id: a cast takes a while, and the item may have been moved or let go since.
+  const spend = (): boolean => {
+    const slot = b.bag.indexOf(item.id);
+    if (slot < 0) return false;
     item.count--;
     if (item.count <= 0) {
-      b.bag[from.slot] = null;
+      b.bag[slot] = null;
       ctx.store.remove(item.id);
     }
-  }
+    return true;
+  };
+  if (!ctx.hooks.use(entity, item, type.use.skill, type.use.consume ? spend : undefined)) return "cannot";
   return "";
 }
 

@@ -5,6 +5,7 @@
     { weight: 20, item: "wolfPelt", count: [1, 4] },
     { weight: 15, item: "brokenTooth", count: [2, 6] },
     { weight: 15, item: "healthPotion", count: [1, 2] },
+    { weight: 8, item: "escapeScroll" },
     { weight: 25, gear: "loot", rarity: ["common", "uncommon"] },
     { weight: 15, gear: "trash" },
     { weight: 5, gear: "loot", rarity: "rare" },

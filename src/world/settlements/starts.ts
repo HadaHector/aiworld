@@ -63,7 +63,7 @@ function standable(world: StartWorld, x: number, z: number): boolean {
 
 /** The point if it is standable, else the nearest standable one in rings around it (the ring
  *  search is deterministic, so server and page agree); the point itself if nothing is. */
-function standingPoint(world: StartWorld, at: { x: number; z: number }): { x: number; z: number } {
+export function standingPoint(world: StartWorld, at: { x: number; z: number }): { x: number; z: number } {
   if (standable(world, at.x, at.z)) return at;
   for (let r = SEARCH_STEP; r <= SEARCH_RADIUS; r += SEARCH_STEP) {
     const n = Math.max(8, Math.round((2 * Math.PI * r) / SEARCH_STEP));

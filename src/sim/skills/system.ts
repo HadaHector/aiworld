@@ -49,7 +49,7 @@ export interface SkillSystem {
    * slot's source (a passive starts at once); unequipping takes away every spell from that source.
    */
   readonly items: {
-    use(user: Entity, item: unknown, skill: string): boolean;
+    use(user: Entity, item: unknown, skill: string, spend?: () => boolean): boolean;
     equip(wearer: Entity, item: unknown, skill: string, source: string): void;
     unequip(wearer: Entity, source: string): void;
   };
@@ -196,10 +196,10 @@ export function createSkillSystem(rules: GameRules, world: SkillWorld): SkillSys
       return sys.events.splice(0, sys.events.length);
     },
     items: {
-      use(user, _item, id) {
+      use(user, _item, id, spend) {
         const skill = rules.skillIndex.get(id);
         if (skill === undefined) return false;
-        return requestCast(sys, user, skill, user.combat?.target ?? 0, { transient: { level: 1 } }).ok;
+        return requestCast(sys, user, skill, user.combat?.target ?? 0, { transient: { level: 1, spend } }).ok;
       },
       equip(wearer, _item, id, source) {
         const skill = rules.skillIndex.get(id);

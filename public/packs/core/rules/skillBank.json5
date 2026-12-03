@@ -111,6 +111,7 @@
     drinkManaPotion: { pool: "item" },
     drinkWater: { pool: "item" },
     eatBread: { pool: "item" },
+    escapeScroll: { pool: "item" },
     eatRoastMeat: { pool: "item" },
     readFrostNova: { pool: "item" },
     useBandage: { pool: "item" },

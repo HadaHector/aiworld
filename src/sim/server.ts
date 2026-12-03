@@ -28,7 +28,7 @@ import { progressMessages } from "./progression/replication";
 import { EVENT_KIND } from "./skills/events";
 import { exportBelongings, importBelongings } from "./items/save";
 import { startingPlace, startPoint } from "./spawn";
-import { chooseStarts, type ChosenStart } from "../world/settlements/starts";
+import { chooseStarts, standingPoint, type ChosenStart } from "../world/settlements/starts";
 import { clampStanding, factionDef, standingWith, tierOf } from "./factions";
 import { buy, buyBack, buyPrice, sell } from "./items/shop";
 import { itemState } from "./items/itemReplication";
@@ -266,6 +266,7 @@ export function createServer(options: ServerOptions): Server {
     return entity;
   }
 
+  const escaping: Entity[] = [];
   const skills = createSkillSystem(rules, {
     seed: options.seed,
     time: () => time,
@@ -292,6 +293,8 @@ export function createServer(options: ServerOptions): Server {
       skills.leave(entity, true);
       loaded.get(entity.dimension)?.entities.delete(entity.id);
     },
+    // Done after the skills' step: leaving a lair despawns what is in it.
+    escape: (entity) => void escaping.push(entity),
     push(entity, motion) {
       if (motion.to) {
         if (entity.body) {
@@ -369,8 +372,8 @@ export function createServer(options: ServerOptions): Server {
   function questAwareHooks(base: ItemHooks): ItemHooks {
     return {
       ...base,
-      use(user, item, skill) {
-        const went = base.use(user, item, skill);
+      use(user, item, skill, spend) {
+        const went = base.use(user, item, skill, spend);
         if (went && options.items) questSystem.itemUsed(user, options.items.types[item.type].id, item.roll);
         return went;
       },
@@ -1160,6 +1163,27 @@ export function createServer(options: ServerOptions): Server {
     },
   };
 
+  /** Puts a player on the square of the nearest village or town - from underground, the one nearest
+   *  the lair's entrance; where there is neither, the nearest settlement at all (ITEMS.md). */
+  function escapeToTown(entity: Entity): void {
+    const dimension = loaded.get(entity.dimension);
+    if (!dimension || !entity.body || entity.combat?.dead) return;
+    const lair = inDungeon.get(entity.id);
+    const from = (lair ? dimension.dungeons?.placed.get(lair)?.site : undefined) ?? entity;
+    const layouts = new Map(dimension.world.settlementLayouts.map((l) => [l.siteId, l]));
+    const sites = dimension.world.settlements.filter((s) => layouts.has(s.id));
+    const towns = sites.filter((s) => s.tier !== "hamlet");
+    const away = (s: SettlementSite): number => Math.hypot(s.x - from.x, s.z - from.z);
+    const nearest = (towns.length > 0 ? towns : sites).sort((a, b) => away(a) - away(b))[0];
+    if (!nearest) return;
+    const { square } = layouts.get(nearest.id)!;
+    const at = standingPoint(dimension.world, { x: square.x, z: square.z });
+    if (lair) commandHost.leaveDungeon(entity);
+    entity.body.teleport(at.x, at.z);
+    follow(entity);
+    dimension.streamer.loadAround(at.x, at.z, pointsIn(entity.dimension));
+  }
+
   /** A dungeon just opened: its spawn points to the creature system (DUNGEONS.md, *What fills it*). */
   function peopleDungeon(dimension: string, dungeon: PlacedDungeon): void {
     const style = options.dungeons?.styles.get(dungeon.style);
@@ -1745,6 +1769,7 @@ export function createServer(options: ServerOptions): Server {
     npcSystem.step(deltaSeconds);
     questSystem.step();
     skills.step(loaded.values());
+    for (const entity of escaping.splice(0)) escapeToTown(entity);
     const events = skills.drainEvents();
     itemSystem?.combatEvents(events);
     npcSystem.combatEvents(events.map((e) => e.event));

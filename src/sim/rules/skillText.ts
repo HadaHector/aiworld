@@ -117,6 +117,8 @@ export function describeSkill(game: GameRules, skill: SkillDef, view?: SkillView
           return [`interrupts ${to}'s cast, locking its school out for ${secs(d.lockout as CompiledFormula)}`];
         case "move":
           return [{ dash: "dashes to the target", leap: "leaps", knockback: `knocks ${to} back`, pull: `pulls ${to} in`, teleport: "teleports" }[d.kind as string] ?? "moves"];
+        case "escape":
+          return ["takes you to the nearest village or town"];
         case "summon":
           return [`summons ${game.templates.get(d.template as string)?.name ?? d.template} for ${secs(d.duration as CompiledFormula)}`];
         case "threat":

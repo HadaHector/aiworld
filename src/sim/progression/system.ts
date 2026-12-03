@@ -313,7 +313,7 @@ export function createProgressionSystem(game: GameRules, rules: ProgressionRules
     itemHooks(base) {
       return {
         ...base,
-        use(user, item, skillId) {
+        use(user, item, skillId, spend) {
           const skill = game.skillIndex.get(skillId);
           const teaches = skill === undefined ? -1 : learnedBy(game, skill);
           if (teaches >= 0 && user.progress) {
@@ -323,7 +323,7 @@ export function createProgressionSystem(game: GameRules, rules: ProgressionRules
               return false;
             }
           }
-          return base.use(user, item, skillId);
+          return base.use(user, item, skillId, spend);
         },
       };
     },

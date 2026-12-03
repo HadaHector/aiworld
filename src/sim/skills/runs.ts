@@ -142,6 +142,12 @@ attachRun<InterruptData>("interrupt", {
   },
 });
 
+attachRun("escape", {
+  run(sys, _magic, _data, targets) {
+    for (const t of targets) sys.world.escape?.(t);
+  },
+});
+
 attachRun<MoveData>("move", {
   run(sys, magic, data, targets) {
     const from = caster(sys, magic);

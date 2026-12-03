@@ -1,0 +1,12 @@
+// The Scroll of Escape (see ITEMS.md): ten seconds of reading, broken by moving or by any damage,
+// then the reader stands in the nearest village or town. The scroll is used up as the cast ends.
+{
+  name: "Scroll of Escape",
+  icon: "item-spell-scroll",
+  target: "self",
+  start: "cast",
+  states: {
+    cast: { length: 10, bar: "cast", breakOnMove: true, breakOnDamage: true, interruptible: true, next: "done" },
+    done: { commit: true, enter: [{ do: "escape" }] },
+  },
+}
