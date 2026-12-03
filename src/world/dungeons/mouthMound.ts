@@ -26,6 +26,9 @@ export type RaiseMound = (mound: Mound) => () => void;
 const PROFILE: [number, number][] = [[0, 0], [20, 18], [44, 28], [70, 32], [180, 32], [270, 0]];
 /** Across: full to here, down to the floor's level by the second. */
 const FLANK: [number, number] = [70, 135];
+/** The core is the first of those wide in front of the foot, and widens to the second this far in: all
+ *  at once, the ground stepped along the line through the foot. */
+const WIDEN = 90;
 /** The face's foot falls back this much (per metre squared) past the slip's sides, rounding it. */
 const ROUND = 0.012;
 const ROUND_FROM = 16;
@@ -58,7 +61,8 @@ export function moundHeight(m: Mound, x: number, z: number, natural: number): nu
   const d = dx * m.ux + dz * m.uz;
   const a = Math.abs(-dx * m.uz + dz * m.ux);
   const outD = Math.max(0, -m.apron - d, d - MOUND_LENGTH);
-  const outA = Math.max(0, a - (d < 0 ? FLANK[0] : FLANK[1]));
+  const core = FLANK[0] + (FLANK[1] - FLANK[0]) * smoothstep(0, WIDEN, d);
+  const outA = Math.max(0, a - core);
   const out = Math.hypot(outD, outA);
   if (out >= BLEND) return natural;
   const back = d - ROUND * Math.max(0, a - ROUND_FROM) ** 2;
