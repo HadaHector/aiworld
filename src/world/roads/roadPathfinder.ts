@@ -139,6 +139,8 @@ export interface PathRequest {
   /** Ground the route may not enter (other than at its own two ends) - settlement interiors, so a
    *  road ends at a gate instead of cutting across the houses. */
   avoid?: { x: number; z: number; radius: number }[];
+  /** What a step in a river's channel off the roads costs, in place of ROAD_RIVER_CROSSING_WEIGHT. */
+  bridgeWeight?: number;
 }
 
 export interface PathResult {
@@ -171,6 +173,8 @@ export interface RoadPathfinder {
   zoneOfNode(key: number): number;
   /** Whether a road may meet another at this node: it is ROAD_JUNCTION_RIVER_CLEARANCE from any river. */
   clearOfRivers(key: number): boolean;
+  /** Whether a node stands in a river's channel. */
+  inRiver(key: number): boolean;
   /** How many distinct grid nodes have been sampled so far - the real cost of the whole pass. */
   sampleCount(): number;
 }
@@ -216,7 +220,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
    * Inside a river channel the grade limit is suspended entirely: banks are cut at exactly
    * ROAD_MAX_GRADE, so enforcing it would make every river in the world impassable.
    */
-  function stepCost(from: GroundNode, to: GroundNode, distance: number, zones: Set<number>, roadFactor: number, middle: GroundNode, middleLimit: number): number {
+  function stepCost(from: GroundNode, to: GroundNode, distance: number, zones: Set<number>, roadFactor: number, middle: GroundNode, middleLimit: number, bridgeWeight: number): number {
     // The ground half way along the step too: nodes are ROAD_GRID apart, and a ridge narrower than
     // that (a boundary hill's, say) can stand between two nodes at the same height and never be
     // seen from either - the road then climbs it and drops down the other side as steeply as it
@@ -228,7 +232,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
 
     const excess = Math.max(0, grade - ROAD_EASY_GRADE);
     let multiplier = 1 + ROAD_GRADE_WEIGHT * (excess / ROAD_EASY_GRADE) ** 2;
-    if (to.inRiver) multiplier += ROAD_RIVER_CROSSING_WEIGHT;
+    if (to.inRiver) multiplier += bridgeWeight;
     if (!zones.has(to.areaId)) multiplier *= ROAD_OFF_ZONE_PENALTY;
     return distance * multiplier * roadFactor;
   }
@@ -367,7 +371,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
     return roadNodes.has(a) && roadNodes.has(b) && (!clear(groundAt(a)) || !clear(groundAt(b)) || !clear(fromGround) || !clear(toGround));
   }
 
-  function findPath({ from, to, zones, roadNodes, detourFactor, avoid = [] }: PathRequest): PathResult {
+  function findPath({ from, to, zones, roadNodes, detourFactor, avoid = [], bridgeWeight = ROAD_RIVER_CROSSING_WEIGHT }: PathRequest): PathResult {
     const startKey = nodeKey(Math.round(from.x / ROAD_GRID), Math.round(from.z / ROAD_GRID));
     const goalKey = nodeKey(Math.round(to.x / ROAD_GRID), Math.round(to.z / ROAD_GRID));
     if (startKey === goalKey) return { nodes: [startKey], expansions: 0, capped: false };
@@ -432,7 +436,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
         const alongside = !onRoad && besideRoad(current, roadNodes) && besideRoad(nextKey, roadNodes);
         const from = nodePoint(current);
         const middle = fineGroundAt((from.x + next.x) / 2, (from.z + next.z) / 2);
-        const step = stepCost(fromGround, toGround, distance, zones, onRoad ? ROAD_REUSE_DISCOUNT : alongside ? ROAD_ALONGSIDE_PENALTY : 1, middle, middleLimit);
+        const step = stepCost(fromGround, toGround, distance, zones, onRoad ? ROAD_REUSE_DISCOUNT : alongside ? ROAD_ALONGSIDE_PENALTY : 1, middle, middleLimit, onRoad ? ROAD_RIVER_CROSSING_WEIGHT : bridgeWeight);
         if (!Number.isFinite(step)) continue;
 
         const candidate = costSoFar + step;
@@ -453,6 +457,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
     riverLengthAlong,
     zoneOfNode: (key) => groundAt(key).areaId,
     clearOfRivers: (key) => groundAt(key).riverGap >= ROAD_JUNCTION_RIVER_CLEARANCE,
+    inRiver: (key) => groundAt(key).inRiver,
     sampleCount: () => ground.size + fine.size,
   };
 }

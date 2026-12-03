@@ -90,9 +90,12 @@ no longer do so.
 - Features, cave mouths and mounds read `roads/roadDistance.ts` (settlements count as road, for a world of one):
   a feature keeps its circle and 25 m off a main road, and within 0.8 of its kind's `road.maxLength`; a natural cave
   mouth stays 130 m off.
-- A track goes to the nearest road node clear of rivers; a rim gate by a river is turned away from it. Where that
-  fails, a road is tried from one of the nearest settlements.
-- One track a feature: the optional second road of a lodge or a logging camp is not built.
+- **Tracks** (the owner's suggestion): a feature plans a route to each of its 4 nearest settlements in reach, along
+  existing roads where it can, and takes the shortest. A kind that takes two roads gets the second too if it is no
+  more than 15% longer; a kind that takes one never does. Where no settlement can be routed to, the nearest road.
+- **New bridges are very costly for tracks** (`ROAD_NEW_BRIDGE_WEIGHT` 80 against the main roads' 14), both in the
+  search and in comparing routes; a bridge already there costs no extra.
+- A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 
 ## What is kept, what goes

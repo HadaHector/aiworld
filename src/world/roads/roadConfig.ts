@@ -41,6 +41,13 @@ export const ROAD_MAX_LAKE_FACTOR = 0.15;
 // corridor - 546 points below the waterline, half of them within 200 of a river.
 export const ROAD_RIVER_CORRIDOR = 75;
 export const ROAD_RIVER_CROSSING_WEIGHT = 14;
+// What a feature's track pays instead where there is no road yet: a new bridge. Crossing on a bridge
+// already there costs no more than the road does, so a track goes far round to use one.
+export const ROAD_NEW_BRIDGE_WEIGHT = 80;
+// A feature's track goes to the settlement it is shortest to, of the nearest this many in its reach;
+// a kind that takes two roads gets the next too where that is no more than this much longer.
+export const TRACK_SETTLEMENTS = 4;
+export const TRACK_SECOND_WITHIN = 1.15;
 
 // No road joins, leaves or crosses another this near a river's centreline. A crossing is then one
 // stretch - one bridge, landing on firm bank - never a junction over the water, where each stretch

@@ -47,6 +47,9 @@ import {
   ROAD_PROFILE_MAX_CUT,
   ROAD_PROFILE_MAX_FILL,
   ROAD_RIVER_CORRIDOR,
+  ROAD_NEW_BRIDGE_WEIGHT,
+  TRACK_SECOND_WITHIN,
+  TRACK_SETTLEMENTS,
 } from "./roadConfig";
 
 /** Why a road exists. Every link is routed the same way; this is which pass asked for it. A "spur"
@@ -1046,45 +1049,138 @@ export function createRoadPlanner(
     }
     return { key, distance };
   };
+  /** A feature's own way in toward a point - or, for one whose gates are found on its rim (a
+   *  compound), the gate facing it; one by a river, the nearest way round from there that is not. */
+  const gateToward = (place: Place, toward: CellPoint): SettlementGate | null => {
+    let entrance: SettlementGate | null = null;
+    if (place.fixedGates) {
+      for (const gate of place.fixedGates) if (!entrance || Math.hypot(gate.x - toward.x, gate.z - toward.z) < Math.hypot(entrance.x - toward.x, entrance.z - toward.z)) entrance = gate;
+      return entrance;
+    }
+    const facing = Math.atan2(toward.z - place.z, toward.x - place.x);
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const angle = facing + (turn * Math.PI) / 4;
+      const gate = gateFor(place, place.x + Math.cos(angle) * 1000, place.z + Math.sin(angle) * 1000);
+      if (gate && !byRiver(gate)) return gate;
+    }
+    return null;
+  };
+
+  /** A track from a feature to a settlement, planned and not yet laid: along the roads already there
+   *  where it can. Its `score` is its length, a new bridge's reach counted ROAD_NEW_BRIDGE_WEIGHT
+   *  times over. */
+  const planTrack = (place: Place, home: Place) => {
+    // At one of the settlement's gates, where it has any - else a new one facing the feature.
+    let homeGate: SettlementGate | null = null;
+    for (const gate of gates[home.id]) if (!homeGate || Math.hypot(gate.x - place.x, gate.z - place.z) < Math.hypot(homeGate.x - place.x, homeGate.z - place.z)) homeGate = gate;
+    homeGate ??= gateFor(home, place.x, place.z);
+    if (!homeGate) return null;
+    const entrance = gateToward(place, homeGate);
+    if (!entrance) return null;
+    const from = { x: entrance.approachX, z: entrance.approachZ };
+    const to = { x: homeGate.approachX, z: homeGate.approachZ };
+    const avoid = [
+      ...allInteriors.filter((c) => Math.hypot(c.x - from.x, c.z - from.z) < Math.hypot(to.x - from.x, to.z - from.z) * ROAD_MAX_DETOUR_FACTOR + c.radius),
+      ...footprintsNear(from, to, ROAD_MAX_DETOUR_FACTOR, [place.feature!.id]),
+      ...(place.fixedGates ? [] : [interior(place)]),
+    ];
+    const zones = new Set([place.areaId, home.areaId]);
+    const result = pathfinder.findPath({ from, to, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT });
+    expansions += result.expansions;
+    const nodes = result.nodes;
+    if (!nodes) return null;
+    let score = 0;
+    for (let i = 1; i < nodes.length; i++) {
+      const a = nodePoint(nodes[i - 1]);
+      const b = nodePoint(nodes[i]);
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const newBridge = pathfinder.inRiver(nodes[i]) && !(roadNodes.has(nodes[i - 1]) && roadNodes.has(nodes[i]));
+      score += newBridge ? length * ROAD_NEW_BRIDGE_WEIGHT : length;
+    }
+    return { home, homeGate, entrance, from, to, nodes, avoid, zones, score };
+  };
+
+  const layTrack = (place: Place, track: NonNullable<ReturnType<typeof planTrack>>): boolean => {
+    const { home, homeGate, entrance, from, to, nodes, avoid, zones } = track;
+    const raw = nodes.map(nodePoint);
+    raw[0] = from;
+    raw[raw.length - 1] = to;
+    for (const key of nodes) zones.add(pathfinder.zoneOfNode(key));
+    const chordIsClear: ChordTest = (a, b, graded) => clearOfInteriors(a, b, avoid) && pathfinder.chordIsClear(a, b, zones, graded);
+    const start = { x: entrance.x, z: entrance.z };
+    const end = { x: homeGate.x, z: homeGate.z };
+    const shaped = snapToNetwork(roundCorners([start, ...straighten(raw, chordIsClear, pathfinder.riverLengthAlong), end], chordIsClear, groundHeight), snapIndex, ROAD_SNAP_SAMPLE);
+    const base = removeLoops(simplify(shaped, ROAD_SIMPLIFY_TOLERANCE));
+    if (base.length < 2) return false;
+    lay(
+      [start, ...raw, end],
+      [null, ...nodes, null],
+      links.length,
+      place.importance,
+      entrance,
+      homeGate,
+      gates[place.id].includes(entrance) && roadNodes.has(nodes[0]),
+      gates[home.id].includes(homeGate) && roadNodes.has(nodes[nodes.length - 1]),
+      chordIsClear,
+    );
+    snapIndex.add(base);
+    for (const key of nodes) {
+      roadNodes.add(key);
+      nodeUses.set(key, (nodeUses.get(key) ?? 0) + 1);
+    }
+    links.push({
+      id: links.length,
+      kind: "spur",
+      roadClass: roadClassFor(place.importance).id,
+      from: place.id,
+      to: home.id,
+      featureId: place.feature!.id,
+      weight: place.importance,
+      points: base,
+      length: polylineLength(base),
+    });
+    if (!gates[place.id].includes(entrance)) gates[place.id].push(entrance);
+    if (!gates[home.id].includes(homeGate)) gates[home.id].push(homeGate);
+    return true;
+  };
+
+  /** A feature's track to whichever settlement it is shortest to, and for a kind that takes two roads
+   *  to the next as well where that is about as short. False where none could be planned. */
+  const trackHome = (place: Place): boolean => {
+    const planned = places
+      .filter((other) => other.settlement && Math.hypot(other.x - place.x, other.z - place.z) <= place.maxLength)
+      .sort((a, b) => Math.hypot(a.x - place.x, a.z - place.z) - Math.hypot(b.x - place.x, b.z - place.z) || a.id - b.id)
+      .slice(0, TRACK_SETTLEMENTS)
+      .flatMap((home) => planTrack(place, home) ?? [])
+      .sort((a, b) => a.score - b.score || a.home.id - b.home.id);
+    const best = planned[0];
+    if (!best || !layTrack(place, best)) return false;
+    const next = planned[1];
+    if (next && place.links[1] >= 2 && next.score <= best.score * TRACK_SECOND_WITHIN) {
+      // Planned again, over the first as it now lies.
+      const second = planTrack(place, next.home);
+      if (second) layTrack(place, second);
+    }
+    return true;
+  };
+
   const waiting = places.filter((place) => place.feature).map((place) => ({ place, order: nearestNode(place.x, place.z).distance }));
   waiting.sort((p, q) => p.order - q.order || p.place.id - q.place.id);
   const byRiver = (gate: SettlementGate): boolean => sampleTerrain(gate.x, gate.z).riverGap < ROAD_RIVER_CORRIDOR + GATE_RIVER_MARGIN;
   for (const { place } of waiting) {
     const feature = place.feature!;
+    if (trackHome(place)) {
+      spurs++;
+      continue;
+    }
+    // No settlement it can be routed to: to the nearest road instead.
     const near = nearestNode(place.x, place.z);
-    // No road in its reach (a world of one settlement has none yet), or none it could be tracked to:
-    // a road from one of the nearest settlements, as planned places are joined.
-    const fromHome = (): void => {
-      const homes = places
-        .filter((other) => other.settlement)
-        .map((other) => ({ other, length: Math.hypot(other.x - place.x, other.z - place.z) }))
-        .filter((home) => home.length <= place.maxLength)
-        .sort((p, q) => p.length - q.length)
-        .slice(0, ROAD_ACCESS_ATTEMPTS);
-      if (homes.some((home) => build({ from: home.other.id, to: place.id, length: home.length, cost: 0 }, "rescue"))) spurs++;
-      else spursFailed++;
-    };
     if (near.key < 0 || near.distance > place.maxLength) {
-      fromHome();
+      spursFailed++;
       continue;
     }
     const toward = nodePoint(near.key);
-    // Its own way in - or, for one whose gates are found on its rim (a compound), the gate facing
-    // the road; one by a river, the nearest way round from there that is not.
-    let entrance: SettlementGate | null = null;
-    if (place.fixedGates) {
-      for (const gate of place.fixedGates) if (!entrance || Math.hypot(gate.x - toward.x, gate.z - toward.z) < Math.hypot(entrance.x - toward.x, entrance.z - toward.z)) entrance = gate;
-    } else {
-      const facing = Math.atan2(toward.z - place.z, toward.x - place.x);
-      for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
-        const angle = facing + (turn * Math.PI) / 4;
-        const gate = gateFor(place, place.x + Math.cos(angle) * 1000, place.z + Math.sin(angle) * 1000);
-        if (gate && !byRiver(gate)) {
-          entrance = gate;
-          break;
-        }
-      }
-    }
+    const entrance = gateToward(place, toward);
     if (!entrance) {
       spursFailed++;
       continue;
@@ -1104,10 +1200,10 @@ export function createRoadPlanner(
     ];
     const zones = new Set([feature.areaId, pathfinder.zoneOfNode(target)]);
     // As a rescue is: it is this place's only road, and an indirect one beats none.
-    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR });
+    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT });
     expansions += result.expansions;
     if (!result.nodes) {
-      fromHome();
+      spursFailed++;
       continue;
     }
     const nodes = result.nodes;
