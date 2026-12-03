@@ -440,6 +440,8 @@ export function generateRoadNetwork(
   settlements: SettlementSite[],
   sampleTerrain: TerrainSampler,
   features: FeatureSite[] = [],
+  /** Other ground no road crosses: the caves' mouths. */
+  keepOuts: { x: number; z: number; radius: number }[] = [],
 ): RoadNetwork {
   const places = collectPlaces(settlements, features);
   if (places.length < 2) {
@@ -506,7 +508,11 @@ export function generateRoadNetwork(
 
   /** The ground features stand on, which no road crosses (but for a feature's own roads) - only
    *  those a route between `a` and `b` could reach at all, since every search step tests each one. */
-  const footprints = features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id }));
+  const footprints = [
+    ...features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id })),
+    // (An id no road is excused from.)
+    ...keepOuts.map((k) => ({ ...k, id: -1 })),
+  ];
   function footprintsNear(a: CellPoint, b: CellPoint, detourFactor: number, except: (number | undefined)[] = []): { x: number; z: number; radius: number }[] {
     const midX = (a.x + b.x) / 2;
     const midZ = (a.z + b.z) / 2;

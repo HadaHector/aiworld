@@ -997,3 +997,24 @@ front of it (deep fills, few sites, the 0.3 bank rule all but ruling mines out):
 - **Not a fallback:** a cell whose roll did not suit never takes a mine instead (it would fit nearly
   anywhere now and stand in for everything).
 - Mines in the 8 vale test worlds: 5 (4 before the 0.3 rule, 2 with it); lairSave's seed 6 has 5.
+
+## Stand-ins and made ground (2026-12-03, task #6)
+
+The owner: cave and mine entrances can be made by altering the terrain, the world changing is the point, and the number
+of settlements was fine as it was. The order the world is filled in:
+
+1. Every land cell rolls one kind from its biome's `features`.
+2. Settlements, all at once (best ground first, 900 m apart).
+3. Cave mouths: on a natural hillside, else in a raised mound.
+4. Off-road compounds and quarries, cell by cell in cell order. A mine with no slope gets a mound. A cell whose kind
+   found no ground, a settlement's included, tries its biome's other camps and quarries.
+5. Roads, keeping off the mouths' ground. A compound no road reaches is dropped.
+6. Roadside compounds (the coaching inn), in cells still empty.
+
+- **Inns are not rolled.** A roll that lands on a roadside kind leaves the cell empty (so other cells' rolls are as
+  they were). After the roads the kind takes `site.share` of the land cells (inn: 0.05), among empty cells whose biome
+  lists it and that have a suitable road. A biome's odds for it now only say it is allowed there.
+- **Mounds** (`dungeons/mouthMound.ts`): 32 m high, about 270 m long and wide - what a lair needs to lay out under it.
+  The site is the one that moves least earth; each is raised and checked on the real ground (back wall, rock over the
+  way in, walkable approach), and taken down if it fails (a river's valley cuts a hill beside it).
+- The placement records (`cellPlacements`) count a stand-in as the cell placed; the note says what happened.

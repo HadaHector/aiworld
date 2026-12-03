@@ -3,8 +3,8 @@
 // taken out over the slip (a hole, as a mausoleum's - buildings/buildingCollision.ts), a flat rock
 // floor at its foot and big round boulders round its sides and in a ring at its back framing the
 // way in (the cave's entrance part draws those - dungeonParts/caveMouth.json5, whose `mouth` must
-// be this size). Sited from the finished ground, after everything else, keeping clear of it; the
-// ground's height is not changed, only its trees and grass kept off the slip and its boulders.
+// be this size). Sited after the settlements and before everything else, which keeps clear of it; where
+// no natural hillside suits, a rocky mound is raised for it (mouthMound.ts).
 import type { BuildingModel } from "../buildings/buildingTypes";
 import type { BuildingGroup, Placed } from "../buildings/buildingCollision";
 import { ModelBuilder } from "../buildings/buildingGeometry";
@@ -12,6 +12,7 @@ import type { TerrainSample } from "../terrain/terrainSampler";
 import { deriveSeed, mulberry32 } from "../rng";
 import { SEA_LEVEL } from "../cells/areaField";
 import { NO_TRACE, type CellTrace, type Trace } from "../features/placementWhy";
+import { MOUND_HALF_WIDTH, MOUND_LENGTH, moundHeight, type Mound, type RaiseMound } from "./mouthMound";
 
 /** The slip and how a site is chosen. */
 export const CAVE_MOUTH = {
@@ -165,15 +166,95 @@ export function mouthApproachable(sample: Sampler, m: CaveMouthSite): boolean {
   return approachable(sample, m.x, m.z, m.ux, m.uz);
 }
 
+/** Ground that roads and other features keep off. */
+export interface KeepOut {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** What a natural mouth keeps to itself, round the middle of its slip. */
+const MOUTH_KEEP = 75;
+/** A mound's circle: its middle this far in from its foot, and how far round it. */
+const MOUND_MIDDLE = 100;
+export const MOUND_KEEP = 175;
+/** Points tried for a mound in a cell. */
+const MOUND_TRIES = 120;
+/** Water and rivers kept this far off a mound's ground. */
+const MOUND_WATER = 60;
+
+export function mouthKeepOut(m: { x: number; z: number; ux: number; uz: number }, mound: boolean): KeepOut {
+  const along = mound ? MOUND_MIDDLE : CAVE_MOUTH.length / 2;
+  return { x: m.x + m.ux * along, z: m.z + m.uz * along, radius: mound ? MOUND_KEEP : MOUTH_KEEP };
+}
+
+/**
+ * Where in a cell to raise a mound with a mouth in it: of the points tried, the dry one whose ground
+ * needs the least earth moved - the apron in front level with the floor, the hill free to stand lower
+ * than the land already does. `apron` is the level ground wanted in front of the foot. Null where the
+ * whole cell is water or taken. The mound it returns is raised: each is tried on the ground as it then
+ * stands (a river's valley, say, cuts a hill raised beside it).
+ */
+export function siteMound(random: () => number, cell: { x: number; z: number }, reach: number, apron: number, sample: Sampler, clear: (x: number, z: number) => boolean, worldExtent: number, raise: RaiseMound): Mound | null {
+  const c = CAVE_MOUTH;
+  const found: (Mound & { cost: number })[] = [];
+  for (let t = 0; t < MOUND_TRIES; t++) {
+    const a = random() * Math.PI * 2, r = Math.sqrt(random()) * reach;
+    const x = cell.x + Math.cos(a) * r, z = cell.z + Math.sin(a) * r;
+    const turn = random() * Math.PI * 2;
+    if (Math.max(Math.abs(x), Math.abs(z)) > worldExtent * 0.9) continue;
+    const here = sample(x, z);
+    if (here.height < SEA_LEVEL + c.aboveSea) continue;
+    // Facing out of whatever slope there is; any way on the flat.
+    const gx = sample(x + 20, z).height - sample(x - 20, z).height, gz = sample(x, z + 20).height - sample(x, z - 20).height;
+    const g = Math.hypot(gx, gz);
+    const ux = g > 1 ? gx / g : Math.cos(turn), uz = g > 1 ? gz / g : Math.sin(turn);
+    const mound: Mound = { x, y: here.height, z, ux, uz, apron };
+    const keep = mouthKeepOut(mound, true);
+    if (!clear(keep.x, keep.z)) continue;
+    let cost = 0, wet = false, count = 0;
+    for (let d = -apron - 20; d <= MOUND_LENGTH && !wet; d += 25) {
+      for (const across of [-MOUND_HALF_WIDTH / 2, 0, MOUND_HALF_WIDTH / 2]) {
+        const q = sample(x + ux * d - uz * across, z + uz * d + ux * across);
+        if (!q.isLand || q.landmass < 1 || q.lakeFactor > 0.01 || q.riverGap < MOUND_WATER) { wet = true; break; }
+        cost += Math.abs(moundHeight(mound, x + ux * d - uz * across, z + uz * d + ux * across, q.height) - q.height) * (d <= 0 ? 3 : q.height > mound.y ? 1 : 0.3);
+        count++;
+      }
+    }
+    if (!wet) found.push({ ...mound, cost: cost / count });
+  }
+  // The cheapest whose rock stands as a mouth needs and that a walker can reach, once raised.
+  for (const { cost: _cost, ...mound } of found.sort((p, q) => p.cost - q.cost)) {
+    const lower = raise(mound);
+    if (holds(sample, mound) && approachable(sample, mound.x, mound.z, mound.ux, mound.uz)) return mound;
+    lower();
+  }
+  return null;
+}
+
+/** Whether a raised mound's ground has the back wall and the rock over the way in that CAVE_MOUTH asks. */
+function holds(sample: Sampler, m: Mound): boolean {
+  const c = CAVE_MOUTH;
+  const h = (d: number, across: number): number => sample(m.x + m.ux * d - m.uz * across, m.z + m.uz * d + m.ux * across).height - m.y;
+  const back = h(c.length, 0);
+  if (back < c.rise[0] || back > c.rise[1]) return false;
+  const far = c.length + c.deepAt[c.deepAt.length - 1];
+  return c.deepAt.every((d) => h(c.length + d, 0) >= c.deepRise) && [-1, 1].every((k) => h(far, k * c.deepSide) >= c.deepRise);
+}
+
+export const mouthFacing = (ux: number, uz: number): number => (Math.atan2(-ux, -uz) * 180) / Math.PI;
+
 /**
  * The cave mouths of the cells that rolled a `cave` feature (features/caveMouth.json5): one in each, on the
- * best ground in the cell that suits (`judge`) and that a walker can reach (`approachable`) - a cell with
- * no such ground gets none, as any feature. A mouth is valid by construction: level foot, a high back wall,
- * rock behind, dry, off the roads, a way in from open ground.
+ * best natural ground in the cell that suits (`judge`) and that a walker can reach (`approachable`); where
+ * there is none, in a mound raised for it (`raise`). A natural mouth is valid by construction: level foot,
+ * a high back wall, rock behind, dry, a way in from open ground.
  */
-export function siteCaveMouths(seed: number, worldExtent: number, sample: Sampler, settlements: readonly { x: number; z: number }[], cells: readonly { x: number; z: number }[], traces?: readonly CellTrace[]): CaveMouthSite[] {
+export function siteCaveMouths(seed: number, worldExtent: number, sample: Sampler, settlements: readonly { x: number; z: number }[], cells: readonly { x: number; z: number }[], raise: RaiseMound, traces?: readonly CellTrace[]): { mouths: CaveMouthSite[]; keepOuts: KeepOut[] } {
   const c = CAVE_MOUTH;
-  const out: CaveMouthSite[] = [];
+  const mouths: CaveMouthSite[] = [];
+  const keepOuts: KeepOut[] = [];
+  const settlementGap = (x: number, z: number): number => Math.min(Infinity, ...settlements.map((s) => Math.hypot(s.x - x, s.z - z)));
   cells.forEach((cell, n) => {
     const random = mulberry32(deriveSeed(seed, 0x6ca7e + n * 8191));
     const found: (CaveMouthSite & { score: number })[] = [];
@@ -184,22 +265,36 @@ export function siteCaveMouths(seed: number, worldExtent: number, sample: Sample
       const x = cell.x + Math.cos(a) * r, z = cell.z + Math.sin(a) * r;
       traces?.[n].begin();
       if (!trace.test("worldEdge", Math.max(Math.abs(x), Math.abs(z)), -Infinity, worldExtent * 0.95)) continue;
-      let settlementGap = Infinity;
-      for (const s of settlements) settlementGap = Math.min(settlementGap, Math.hypot(s.x - x, s.z - z));
-      if (!trace.test("settlementGap", settlementGap, c.settlementClear, Infinity)) continue;
+      if (!trace.test("settlementGap", settlementGap(x, z), c.settlementClear, Infinity)) continue;
       const j = judge(sample, x, z, trace);
       if (!j) continue;
-      found.push({ id: 0, x, y: j.y, z, facing: (Math.atan2(-j.ux, -j.uz) * 180) / Math.PI, ux: j.ux, uz: j.uz, score: j.score });
+      found.push({ id: 0, x, y: j.y, z, facing: mouthFacing(j.ux, j.uz), ux: j.ux, uz: j.uz, score: j.score });
     }
-    // The best that a walker can reach; the next best when it cannot, and none if none can.
-    const best = found.sort((p, q) => q.score - p.score).find((m) => trace.test("approach", approachable(sample, m.x, m.z, m.ux, m.uz) ? 1 : 0, 1, 1)) ?? null;
+    // The best that a walker can reach; the next best when it cannot.
+    let site: CaveMouthSite | null = null;
+    let made = false;
+    const best = found.sort((p, q) => q.score - p.score).find((m) => trace.test("approach", approachable(sample, m.x, m.z, m.ux, m.uz) ? 1 : 0, 1, 1));
     if (best) {
-      if (traces) traces[n].placed = true;
-      const { score: _score, ...site } = best;
-      out.push({ ...site, id: out.length });
+      const { score: _score, ...natural } = best;
+      site = natural;
+    } else {
+      const mound = siteMound(random, cell, c.cellReach, 30, sample, (x, z) => settlementGap(x, z) >= c.settlementClear + MOUND_KEEP
+        // A mound reshapes the land it stands on: none over a mouth sited already.
+        && keepOuts.every((k) => Math.hypot(k.x - x, k.z - z) >= k.radius + MOUND_KEEP + 50), worldExtent, raise);
+      if (mound) {
+        made = true;
+        site = { id: 0, x: mound.x, y: mound.y, z: mound.z, facing: mouthFacing(mound.ux, mound.uz), ux: mound.ux, uz: mound.uz };
+      }
     }
+    if (!site) return;
+    if (traces) {
+      traces[n].placed = true;
+      if (made) traces[n].note = "no hillside suited: a mound raised";
+    }
+    mouths.push({ ...site, id: mouths.length });
+    keepOuts.push(mouthKeepOut(site, made));
   });
-  return out;
+  return { mouths, keepOuts };
 }
 
 /** How far a point is outside a mouth's slip, along it and across it (0 inside). */

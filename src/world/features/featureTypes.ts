@@ -187,7 +187,7 @@ export interface CompoundSpec {
    *  a river within `nearWater` counts in its favour (null: no matter); and at least
    *  `fromSettlements` metres past every settlement's edge (null: no matter) - a roadside inn is
    *  for the road between towns, not beside one. */
-  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; fromSettlements: number | null };
+  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; fromSettlements: number | null; share: number };
   /** The yard: a level round of trodden ground, this radius - or, `rows`, half its length, `width`
    *  across (null for the others). */
   yard: { radius: [number, number]; width: [number, number] | null; polygon: YardPolygonSpec | null };

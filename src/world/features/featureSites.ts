@@ -1,4 +1,5 @@
-import { CAVE_MOUTH, type CaveMouthSite } from "../dungeons/caveMouths";
+import { CAVE_MOUTH, mouthFacing, mouthKeepOut, siteMound, MOUND_KEEP, type CaveMouthSite, type KeepOut } from "../dungeons/caveMouths";
+import type { RaiseMound } from "../dungeons/mouthMound";
 import { SEA_LEVEL } from "../cells/areaField";
 import type { CellPoint } from "../cells/cellGrid";
 import type { TerrainSampler } from "../terrain/terrainSampler";
@@ -109,6 +110,8 @@ function aditInto(sampleTerrain: TerrainSampler, x: number, z: number, yardRadiu
 const FEATURE_ROLL_SALT = 901;
 const FEATURE_PLACE_SALT = 902;
 const FALLBACK_SALT = 903_000;
+const MOUND_SALT = 904_000;
+const ROADSIDE_SALT = 905_000;
 
 function roll(range: [number, number], rng: () => number): number {
   return range[0] + (range[1] - range[0]) * rng();
@@ -128,7 +131,10 @@ export function rollCellFeatures(seed: number, cellSites: CellPoint[], sampleTer
     let pick = mulberry32(deriveSeed(seed, FEATURE_ROLL_SALT + cell))() * total;
     const chosen = chances.find((chance) => (pick -= chance.odds) < 0) ?? chances[chances.length - 1];
     if (chosen.featureId === NO_FEATURE) return NO_ROLL;
-    return kindIndex.get(chosen.featureId) ?? NO_ROLL;
+    const index = kindIndex.get(chosen.featureId) ?? NO_ROLL;
+    // A roadside kind is not a roll: it takes empty cells once the roads are laid (placeRoadsideFeatures).
+    // Drawn here it leaves the cell empty, so every other cell's roll stands as it did.
+    return index !== NO_ROLL && kinds[index].compound?.arrangement === "roadside" ? NO_ROLL : index;
   });
 }
 
@@ -146,6 +152,11 @@ export interface FeatureInput {
   /** Each cell's record of what it rolled and why it did or did not place (placementWhy.ts), by cell
    *  - filled in by every stage that places something. Optional: placement is the same without. */
   traces?: CellTrace[];
+  /** The caves' mouths' ground, placed before the features (dungeons/caveMouths.ts). */
+  keepOuts: KeepOut[];
+  worldExtent: number;
+  /** Raises a mound into the terrain (dungeons/mouthMound.ts): a mine with no slope to go into. */
+  raise: RaiseMound;
 }
 
 /**
@@ -156,7 +167,11 @@ export interface FeatureInput {
  * scatter of points over the cell, and takes the best. A cell where nothing suits is simply empty:
  * the roll is what the cell would like, the ground is what it gets.
  */
-export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces }: FeatureInput): FeatureSite[] {
+export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces, keepOuts, worldExtent, raise }: FeatureInput): FeatureSite[] {
+  // Ground taken by the caves, and by the mounds raised here.
+  const taken = [...keepOuts];
+  /** A mine's mound's own ground, off the yard before it, whose road must reach it. */
+  const MINE_HILL = { along: 110, radius: 105 };
   const features: FeatureSite[] = settlements.map((settlement) => ({
     id: 0,
     kindIndex: rolls[settlement.cellId],
@@ -176,9 +191,49 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     let settlementGap = Infinity;
     for (const s of settlements) settlementGap = Math.min(settlementGap, Math.hypot(s.x - x, s.z - z) - s.radius);
     if (!trace.test("settlementGap", settlementGap, SETTLEMENT_CLEARANCE, Infinity)) return false;
+    const caveGap = Math.min(Infinity, ...taken.map((k) => Math.hypot(k.x - x, k.z - z) - k.radius));
+    if (!trace.test("caveGap", caveGap, SETTLEMENT_CLEARANCE, Infinity)) return false;
     let featureGap = Infinity;
     for (const f of features) if (f.settlement === null) featureGap = Math.min(featureGap, Math.hypot(f.x - x, f.z - z));
     return trace.test("featureGap", featureGap, MIN_FEATURE_SPACING, Infinity);
+  };
+
+  const mineSite = (index: number, kind: FeatureKindDef, plan: ReturnType<typeof planCompound>, x: number, z: number, areaId: number, mouth: CaveMouthSite): FeatureSite => ({
+    id: 0,
+    kindIndex: index,
+    kind,
+    x,
+    z,
+    areaId,
+    footprint: plan.radius,
+    entrance: null,
+    quarry: null,
+    settlement: null,
+    compound: { ...plan, x, z, height: mouth.y, roadAngles: [], adit: { ...mouth, style: kind.compound!.adit! } },
+  });
+
+  /** A mine that found no slope to go into: a mound raised for it, its yard on the level before it. */
+  const moundMine = (index: number, cell: number): FeatureSite | null => {
+    const kind = kinds[index];
+    const rng = mulberry32(deriveSeed(seed, MOUND_SALT + cell));
+    const plan = planCompound(kind, seed, rng);
+    const away = plan.yardRadius + ADIT_GAP;
+    // The mound's own circle and the yard's before it, clear of everything: a mound reshapes the land it
+    // stands on, so nothing placed already may be under it.
+    const clear = (kx: number, kz: number): boolean => {
+      const keep = MOUND_KEEP + away + plan.radius + 100;
+      return settlements.every((s) => Math.hypot(s.x - kx, s.z - kz) - s.radius >= keep)
+        && taken.every((k) => Math.hypot(k.x - kx, k.z - kz) - k.radius >= keep)
+        && features.every((f) => f.settlement !== null || Math.hypot(f.x - kx, f.z - kz) >= keep);
+    };
+    const mound = siteMound(rng, cellSites[cell], CANDIDATE_RADIUS, away + plan.radius, sampleTerrain, clear, worldExtent, raise);
+    if (!mound) return null;
+    taken.push(mouthKeepOut(mound, true));
+    // (Into the caves' list too: the roads, laid after this, must not grade through the hill.)
+    keepOuts.push({ x: mound.x + mound.ux * MINE_HILL.along, z: mound.z + mound.uz * MINE_HILL.along, radius: MINE_HILL.radius });
+    const x = mound.x - mound.ux * away, z = mound.z - mound.uz * away;
+    const mouth: CaveMouthSite = { id: 0, x: mound.x, y: mound.y, z: mound.z, facing: mouthFacing(mound.ux, mound.uz), ux: mound.ux, uz: mound.uz };
+    return mineSite(index, kind, plan, x, z, sampleTerrain(x, z).primaryAreaId, mouth);
   };
 
   /** One kind tried in a cell: the best of its candidates, or null where nothing suits. */
@@ -205,19 +260,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       const best = found.sort((a, b) => b.mouth.score - a.mouth.score)[0];
       if (!best) return null;
       const { score: _score, ...mouth } = best.mouth;
-      return {
-        id: 0,
-        kindIndex: index,
-        kind,
-        x: best.x,
-        z: best.z,
-        areaId: best.areaId,
-        footprint: plan.radius,
-        entrance: null,
-        quarry: null,
-        settlement: null,
-        compound: { ...plan, x: best.x, z: best.z, height: mouth.y, roadAngles: [], adit: { ...mouth, style: kind.compound.adit } },
-      };
+      return mineSite(index, kind, plan, best.x, best.z, best.areaId, mouth);
     }
     if (kind.type === "compound" && kind.compound && kind.compound.arrangement !== "roadside") {
       // Everything that decides its size first, so where it lands does not change how big it is.
@@ -291,11 +334,15 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     const index = rolls[cell];
     if (index === NO_ROLL) continue;
     const kind = kinds[index];
-    // A settlement is sited by its own rules, a cave mouth last, and a roadside one once the roads are
-    // laid (placeRoadsideFeatures): none of them is placed here.
-    if (kind.type === "settlement" || kind.type === "cave" || kind.compound?.arrangement === "roadside") continue;
+    // Settlements and cave mouths are sited before this; a settlement's cell that got none takes a
+    // stand-in like any other.
+    if (kind.type === "cave" || (kind.type === "settlement" && settlements.some((s) => s.cellId === cell))) continue;
     const trace = traces?.[cell] ?? NO_TRACE;
-    let placed = tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell)), trace, () => traces?.[cell].begin());
+    let placed = kind.type === "settlement" ? null : tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell)), trace, () => traces?.[cell].begin());
+    if (!placed && kind.compound?.adit) {
+      placed = moundMine(index, cell);
+      if (placed && traces) traces[cell].note = "no slope suited: a mound raised";
+    }
     if (!placed) {
       // What the ground here does suit: the cell's other kinds that this pass places, drawn by their
       // odds without putting one back, on a stream of their own so the rolled kind's is untouched.
@@ -328,13 +375,14 @@ const ROADSIDE_STEP = 8;
 const ROADSIDE_MAX_BEND = 0.35;
 
 /**
- * The cells that rolled a roadside compound (a coaching inn), placed once the roads are laid: on a
- * road (not a track) through the cell, nearly straight across the compound's circle, with no other
- * road and no junction within it, its ground as the kind asks, and as far from the settlements as
- * the road allows - past its `fromSettlements` from each at the least. A cell with no such road is
- * left empty. Returned to be added to the features already placed, which they keep clear of.
+ * The roadside compounds (a coaching inn), placed once the roads are laid, in cells still empty: each
+ * kind takes its `site.share` of the land cells, among those whose biome lists it and that have a road
+ * that suits - not a track, nearly straight across the compound's circle, with no other road and no
+ * junction within it, its ground as the kind asks, and as far from the settlements as the road allows -
+ * past its `fromSettlements` from each at the least. Returned to be added to the features already
+ * placed, which they keep clear of.
  */
-export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, settlements, treeCover, features, stretches, traces }: FeatureInput & { features: FeatureSite[]; stretches: RoadStretch[] }): FeatureSite[] {
+export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, settlements, treeCover, features, stretches, traces, keepOuts }: Omit<FeatureInput, "rolls" | "worldExtent" | "raise"> & { features: FeatureSite[]; stretches: RoadStretch[] }): FeatureSite[] {
   const placed: FeatureSite[] = [];
   const roads = stretches.filter((stretch) => stretch.roadClass !== "track" && stretch.roadClass !== "abandoned");
   // Each road's length along it, point by point, to walk it by distance.
@@ -370,69 +418,76 @@ export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, r
     return best;
   };
 
-  for (let cell = 0; cell < cellSites.length; cell++) {
-    const index = rolls[cell];
-    if (index === NO_ROLL) continue;
-    const kind = kinds[index];
+  // The cells holding something: a feature in them, or a cave's mouth.
+  const cellAt = (x: number, z: number): number => cellSites.reduce((best, site, i) => (Math.hypot(site.x - x, site.z - z) < Math.hypot(cellSites[best].x - x, cellSites[best].z - z) ? i : best), 0);
+  const full = new Set([...features, ...keepOuts].map((f) => cellAt(f.x, f.z)));
+
+  kinds.forEach((kind, index) => {
     const spec = kind.compound;
-    if (!spec || spec.arrangement !== "roadside") continue;
-    const site = cellSites[cell];
-    const rng = mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell));
-    const plan = planCompound(kind, seed, rng);
-    const away = spec.site.fromSettlements ?? 0;
-    let best: { x: number; z: number; height: number; areaId: number; score: number; roadAngles: number[] } | null = null;
-    const reach = CANDIDATE_RADIUS + plan.radius + ROAD_HALF_WIDTH;
-    const near = boxes.flatMap((box, r) => (box.minX - reach < site.x && box.maxX + reach > site.x && box.minZ - reach < site.z && box.maxZ + reach > site.z ? [r] : []));
-    const trace = traces?.[cell] ?? NO_TRACE;
-    if (traces && near.length === 0) traces[cell].note = "no road through the cell";
-    near.forEach((r) => {
-      const length = along[r][along[r].length - 1];
-      // Its ends are junctions or gates: kept out of the circle.
-      for (let s = plan.radius; s <= length - plan.radius; s += ROADSIDE_STEP) {
-        const p = pointAt(r, s);
-        if (Math.hypot(p.x - site.x, p.z - site.z) > CANDIDATE_RADIUS) continue;
-        traces?.[cell].begin();
-        const gap = Math.min(Infinity, ...settlements.map((other) => Math.hypot(other.x - p.x, other.z - p.z) - other.radius));
-        if (!trace.test("settlementGap", gap, away, Infinity)) continue;
-        // How far clear of the nearest feature, past what it needs (negative: inside it).
-        const featureSlack = Math.min(Infinity, ...[...features, ...placed].filter((f) => f.settlement === null).map((f) => Math.hypot(f.x - p.x, f.z - p.z) - Math.max(MIN_FEATURE_SPACING, f.footprint + plan.radius)));
-        if (!trace.test("featureGap", featureSlack, 0, Infinity)) continue;
-        // Nearly straight across it, both ways out from its middle.
-        const back = pointAt(r, s - plan.radius);
-        const ahead = pointAt(r, s + plan.radius);
-        const a1 = Math.atan2(p.z - back.z, p.x - back.x);
-        const a2 = Math.atan2(ahead.z - p.z, ahead.x - p.x);
-        let bend = Math.abs(a2 - a1) % (Math.PI * 2);
-        if (bend > Math.PI) bend = Math.PI * 2 - bend;
-        if (!trace.test("roadBend", bend, -Infinity, ROADSIDE_MAX_BEND)) continue;
-        const otherRoad = Math.min(Infinity, ...near.filter((o) => o !== r).map((o) => distanceTo(roads[o].points, p.x, p.z) - (plan.radius + ROAD_HALF_WIDTH)));
-        if (!trace.test("otherRoad", otherRoad, 0, Infinity)) continue;
-        const scored = evaluateCompound(p.x, p.z, spec, plan.radius, sampleTerrain, treeCover, trace);
-        if (!scored) continue;
-        // The further from the towns either way the better - an inn half way between them.
-        const score = 0.5 * scored.score + 0.5 * Math.min(1, gap / Math.max(1, away * 2));
-        if (!best || score > best.score) {
-          best = { x: p.x, z: p.z, height: scored.height, areaId: scored.areaId, score, roadAngles: [Math.atan2(back.z - p.z, back.x - p.x), Math.atan2(ahead.z - p.z, ahead.x - p.x)] };
+    if (!spec || spec.arrangement !== "roadside") return;
+    const rng = mulberry32(deriveSeed(seed, ROADSIDE_SALT + index));
+    // Its share of the land, the odd part of one by chance; tried over the empty cells in a drawn order.
+    let wanted = Math.floor(spec.site.share * cellSites.length + rng());
+    const open = cellSites
+      .map((site, cell) => ({ cell, order: rng(), site }))
+      .filter(({ cell, site }) => !full.has(cell) && sampleTerrain(site.x, site.z).primaryBiome.features.some((chance) => chance.featureId === kind.id && chance.odds > 0))
+      .sort((p, q) => p.order - q.order);
+    for (const { cell, site } of open) {
+      if (wanted <= 0) break;
+      const plan = planCompound(kind, seed, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell)));
+      const away = spec.site.fromSettlements ?? 0;
+      let best: { x: number; z: number; height: number; areaId: number; score: number; roadAngles: number[] } | null = null;
+      const reach = CANDIDATE_RADIUS + plan.radius + ROAD_HALF_WIDTH;
+      const near = boxes.flatMap((box, r) => (box.minX - reach < site.x && box.maxX + reach > site.x && box.minZ - reach < site.z && box.maxZ + reach > site.z ? [r] : []));
+      near.forEach((r) => {
+        const length = along[r][along[r].length - 1];
+        // Its ends are junctions or gates: kept out of the circle.
+        for (let s = plan.radius; s <= length - plan.radius; s += ROADSIDE_STEP) {
+          const p = pointAt(r, s);
+          if (Math.hypot(p.x - site.x, p.z - site.z) > CANDIDATE_RADIUS) continue;
+          const gap = Math.min(Infinity, ...settlements.map((other) => Math.hypot(other.x - p.x, other.z - p.z) - other.radius));
+          if (!NO_TRACE.test("settlementGap", gap, away, Infinity)) continue;
+          // How far clear of the nearest feature, past what it needs (negative: inside it).
+          const featureSlack = Math.min(Infinity, ...[...features, ...placed].filter((f) => f.settlement === null).map((f) => Math.hypot(f.x - p.x, f.z - p.z) - Math.max(MIN_FEATURE_SPACING, f.footprint + plan.radius)));
+          if (!NO_TRACE.test("featureGap", featureSlack, 0, Infinity)) continue;
+          // Nearly straight across it, both ways out from its middle.
+          const back = pointAt(r, s - plan.radius);
+          const ahead = pointAt(r, s + plan.radius);
+          const a1 = Math.atan2(p.z - back.z, p.x - back.x);
+          const a2 = Math.atan2(ahead.z - p.z, ahead.x - p.x);
+          let bend = Math.abs(a2 - a1) % (Math.PI * 2);
+          if (bend > Math.PI) bend = Math.PI * 2 - bend;
+          if (!NO_TRACE.test("roadBend", bend, -Infinity, ROADSIDE_MAX_BEND)) continue;
+          const otherRoad = Math.min(Infinity, ...near.filter((o) => o !== r).map((o) => distanceTo(roads[o].points, p.x, p.z) - (plan.radius + ROAD_HALF_WIDTH)));
+          if (!NO_TRACE.test("otherRoad", otherRoad, 0, Infinity)) continue;
+          const scored = evaluateCompound(p.x, p.z, spec, plan.radius, sampleTerrain, treeCover, NO_TRACE);
+          if (!scored) continue;
+          // The further from the towns either way the better - an inn half way between them.
+          const score = 0.5 * scored.score + 0.5 * Math.min(1, gap / Math.max(1, away * 2));
+          if (!best || score > best.score) {
+            best = { x: p.x, z: p.z, height: scored.height, areaId: scored.areaId, score, roadAngles: [Math.atan2(back.z - p.z, back.x - p.x), Math.atan2(ahead.z - p.z, ahead.x - p.x)] };
+          }
         }
-      }
-    });
-    if (!best && traces && traces[cell].candidates === 0 && !traces[cell].note) traces[cell].note = "no road long enough inside the cell's reach";
-    if (!best) continue;
-    if (traces) traces[cell].placed = true;
-    const { x, z, height, areaId, roadAngles } = best;
-    placed.push({
-      id: 0,
-      kindIndex: index,
-      kind,
-      x,
-      z,
-      areaId,
-      footprint: plan.radius,
-      entrance: null,
-      quarry: null,
-      settlement: null,
-      compound: { ...plan, x, z, height, roadAngles },
-    });
-  }
+      });
+      if (!best) continue;
+      wanted--;
+      full.add(cell);
+      if (traces) traces[cell].note = `${traces[cell].note ? `${traces[cell].note}; ` : ""}${kind.id} placed by its road`;
+      const { x, z, height, areaId, roadAngles } = best;
+      placed.push({
+        id: 0,
+        kindIndex: index,
+        kind,
+        x,
+        z,
+        areaId,
+        footprint: plan.radius,
+        entrance: null,
+        quarry: null,
+        settlement: null,
+        compound: { ...plan, x, z, height, roadAngles },
+      });
+    }
+  });
   return placed;
 }

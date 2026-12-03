@@ -28,6 +28,7 @@ import {
 } from "../roads/roadConfig";
 import type { BiomeDefinition } from "../biomes/biomeTypes";
 import { caveMouthClearance, siteCaveMouths, type CaveMouthSite } from "../dungeons/caveMouths";
+import { moundHeight, type Mound, type RaiseMound } from "../dungeons/mouthMound";
 import { ROAD_HALF_WIDTH as MOUTH_PAINT_EDGE } from "../roads/roadConfig";
 import type { WorldContent } from "../content/worldContent";
 import { createBaseNoise2D } from "./noise";
@@ -241,6 +242,14 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // Bound once the features are placed and before the roads are routed: a feature takes its ground
   // first, and the roads (its own track among them) are laid over what it left.
   let featureField: FeatureField | null = null;
+  // The mounds raised for mouths with no hillside of their own (mouthMound.ts), added as they are
+  // sited, so everything placed after one sees it.
+  const mounds: Mound[] = [];
+  /** Raises a mound, and returns what takes it down again: a site is tried on the ground as it makes it. */
+  const raise: RaiseMound = (mound) => {
+    mounds.push(mound);
+    return () => void mounds.pop();
+  };
   // Bound with the pads: the ground the compounds' props and buildings spill over.
   let spillField: SpillField | null = null;
   // Bound last: the caves' mouths, sited on the finished ground, kept bare of trees and grass.
@@ -317,7 +326,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
       return carved;
     };
     const landHeightRivered = ownLevels ? landHeightUncarved : carveRiver(area.isRiverEdge, area.riverTaper, area.riverGap, worldX, worldZ, landHeightUncarved);
-    const landHeightNatural = lerp(landHeightRivered, LAKE_TARGET_HEIGHT, area.lakeFactor);
+    let landHeightNatural = lerp(landHeightRivered, LAKE_TARGET_HEIGHT, area.lakeFactor);
+    for (const mound of mounds) landHeightNatural = moundHeight(mound, worldX, worldZ, landHeightNatural);
     const feature = featureField?.apply(worldX, worldZ, landHeightNatural);
     const landHeight = feature ? feature.height : landHeightNatural;
 
@@ -445,15 +455,21 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     }),
   );
 
+  // Then the caves' mouths, on natural ground or a mound raised for them: everything after keeps off.
+  const caves = timed("Finding cave mouths", () => {
+    const caveCells = rolls.flatMap((roll, cell) => (roll !== NO_ROLL && kinds[roll].type === "cave" ? [cell] : []));
+    return siteCaveMouths(seed, worldExtent, sampleTerrain, settlements, caveCells.map((cell) => landCellSites[cell]), raise, caveCells.map((cell) => traces[cell]));
+  });
+
   // Then every other cell's feature, and their ground edits bound.
   const treeCover = createTreeCover(seed, content);
-  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces }));
+  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
   featureField = createFeatureField(features);
 
   // Roads need the settlements to connect and the finished terrain to route over, so they come
   // last of all - joining the settlements and the features that want roads, and keeping off the
   // rest of the features' ground.
-  const roads = timed("Routing roads", () => generateRoadNetwork(seed, settlements, sampleTerrain, features));
+  const roads = timed("Routing roads", () => generateRoadNetwork(seed, settlements, sampleTerrain, features, caves.keepOuts));
   // Over the rivers they cross, carried on bridges rather than run under the water - before they are
   // graded into the ground.
   const propById = new Map(content.props.map((prop) => [prop.id, prop]));
@@ -488,7 +504,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     featureField = createFeatureField(features);
   }
   // Then the compounds that stand on a road already laid (a coaching inn): placed now, on it.
-  const roadside = timed("Placing roadside features", () => placeRoadsideFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, treeCover, features, stretches: roads.stretches, traces }));
+  const roadside = timed("Placing roadside features", () => placeRoadsideFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, settlements, treeCover, features, stretches: roads.stretches, traces, keepOuts: caves.keepOuts }));
   if (roadside.length > 0) {
     features = [...features, ...roadside];
     features.forEach((feature, id) => (feature.id = id));
@@ -530,13 +546,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     layout.walls.push(...fixtures.walls);
   }
   spillField = createSpillField(compoundLayouts, spillMaterials(content));
-  // Last, the caves' mouths: found on the ground as everything else has left it.
-  const sited = timed("Finding cave mouths", () => {
-    const caveCells = rolls.flatMap((roll, cell) => (roll !== NO_ROLL && kinds[roll].type === "cave" ? [cell] : []));
-    return siteCaveMouths(seed, worldExtent, sampleTerrain, settlements, caveCells.map((cell) => landCellSites[cell]), caveCells.map((cell) => traces[cell]));
-  });
-  // (And the mines' adits, which their features sited.)
-  const caveMouths = [...sited, ...adits.map((a) => a.mouth)].map((m, id) => ({ ...m, id }));
+  // (The caves' mouths, and the mines' adits their features sited.)
+  const caveMouths = [...caves.mouths, ...adits.map((a) => a.mouth)].map((m, id) => ({ ...m, id }));
   mouthClear = caveMouthClearance(caveMouths);
 
   return { sampleTerrain, worldExtent, areaBounds, areaNames, landCellSites, settlements, features, roads, settlementLayouts, compoundLayouts, bridges, areaBiomes, areaNeighbours, caveMouths, riverProfiles, waters, cellPlacements: traces.map((trace) => trace.record()) };

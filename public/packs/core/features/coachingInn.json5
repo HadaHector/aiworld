@@ -4,16 +4,17 @@
 // stable; no yard of its own, no fence: the road goes on through. (FEATURES.md; the design panel's
 // pitches.)
 //
-// Sited once the roads are laid (`roadside`): on a road, not a track, nearly straight across the
+// Not rolled: once the roads are laid (`roadside`) it takes `share` of the land cells, among the empty
+// ones whose biome lists it. On a road, not a track, nearly straight across the
 // yard, with no junction in it, on gentle ground, and well away from any settlement - an inn just
-// outside a town is the town's own inn. A cell with no such road has no inn, whatever it rolled.
+// outside a town is the town's own inn.
 {
   name: "Coaching inn",
   type: "compound",
   compound: {
     // Gentle ground (rise over run across it), anywhere the road goes - wood or open - at least
     // 500 m past every settlement's edge, the further the better.
-    site: { grade: [0, 0.18], cover: [0, 1], fromSettlements: 250 },
+    site: { grade: [0, 0.18], cover: [0, 1], fromSettlements: 250, share: 0.05 },
     // How much room it takes along its road (a roadside one has no yard of its own - see
     // compound.ts's layoutRoadside).
     yard: { radius: [15, 19] },
