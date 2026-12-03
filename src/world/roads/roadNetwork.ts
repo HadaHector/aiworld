@@ -1069,12 +1069,7 @@ export function createRoadPlanner(
   /** A track from a feature to a settlement, planned and not yet laid: along the roads already there
    *  where it can. Its `score` is its length, a new bridge's reach counted ROAD_NEW_BRIDGE_WEIGHT
    *  times over. */
-  const planTrack = (place: Place, home: Place) => {
-    // At one of the settlement's gates, where it has any - else a new one facing the feature.
-    let homeGate: SettlementGate | null = null;
-    for (const gate of gates[home.id]) if (!homeGate || Math.hypot(gate.x - place.x, gate.z - place.z) < Math.hypot(homeGate.x - place.x, homeGate.z - place.z)) homeGate = gate;
-    homeGate ??= gateFor(home, place.x, place.z);
-    if (!homeGate) return null;
+  const planTrackTo = (place: Place, home: Place, homeGate: SettlementGate) => {
     const entrance = gateToward(place, homeGate);
     if (!entrance) return null;
     const from = { x: entrance.approachX, z: entrance.approachZ };
@@ -1098,6 +1093,18 @@ export function createRoadPlanner(
       score += newBridge ? length * ROAD_NEW_BRIDGE_WEIGHT : length;
     }
     return { home, homeGate, entrance, from, to, nodes, avoid, zones, score };
+  };
+
+  /** The best track to a settlement: to a gate it has already, or to a new one on the feature's side -
+   *  a village with one road in is not to be walked round to reach it. */
+  const planTrack = (place: Place, home: Place) => {
+    const fresh = gateFor(home, place.x, place.z);
+    let best: ReturnType<typeof planTrackTo> = null;
+    for (const gate of fresh && !gates[home.id].includes(fresh) ? [...gates[home.id], fresh] : gates[home.id]) {
+      const track = planTrackTo(place, home, gate);
+      if (track && (!best || track.score < best.score)) best = track;
+    }
+    return best;
   };
 
   const layTrack = (place: Place, track: NonNullable<ReturnType<typeof planTrack>>): boolean => {
