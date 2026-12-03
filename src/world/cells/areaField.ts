@@ -270,6 +270,12 @@ const SHORE_FIELD_MARGIN = 700;
 /** How far a shore hill's edge wobbles, as a share of its width (a border hill's wobbles by a fixed
  *  BOUNDARY_HILL_EDGE_NOISE_AMPLITUDE, too much for a ring on land a kilometre or two across). */
 const SHORE_EDGE_NOISE = 0.5;
+/** A sea river's run to the coast: its heading taken over this many points back from its mouth, walked
+ *  in steps of this many metres, until the land is this far gone into the sea, at most this far. */
+const RIVER_MOUTH_HEADING = 4;
+const RIVER_MOUTH_STEP = 20;
+const RIVER_MOUTH_LANDMASS = -0.5;
+const RIVER_MOUTH_REACH = 500;
 /** How far round a point the land's thickness is looked for: a peninsula is thin all along, while a
  *  point near the island's body sees its depth within this reach. */
 const SHORE_THICKNESS_REACH = 400;
@@ -515,6 +521,8 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
   const lakeCells = new Set<number>();
   const usedRiverCells = new Set<number>();
   const riverPolylines: CellPoint[][] = [];
+  // Those that drain into the sea, run on to the coast as drawn once that is known (below).
+  const seaRivers: CellPoint[][] = [];
   const shapeCentreline = createCentrelineShaper(seed);
 
   {
@@ -589,13 +597,16 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
         const clearanceAt = (p: CellPoint): number =>
           otherSites.length === 0 ? Infinity : Math.max(0, (nearest(otherSites, p) - nearest(ownSites, p)) / 2);
 
-        riverPolylines.push(shapeCentreline(centreline, rooms, clearanceAt, riverPolylines.length));
+        const line = shapeCentreline(centreline, rooms, clearanceAt, riverPolylines.length);
+        riverPolylines.push(line);
+        if (mouthLink !== -1 && !landCells.has(mouthLink) && !lakeCells.has(mouthLink)) seaRivers.push(line);
       }
     }
   }
 
   console.info(`[shaping] Growing the land, zones, lakes and rivers: ${((performance.now() - landStarted) / 1000).toFixed(2)} s`);
-  const riverField = timed("Indexing rivers", () => createRiverField(riverPolylines, RIVER_QUERY_RADIUS, { joinWithin: content.world.riverLevels ? RIVER_TRIBUTARY_LINK : 0 }));
+  const indexRivers = (): RiverField => createRiverField(riverPolylines, RIVER_QUERY_RADIUS, { joinWithin: content.world.riverLevels ? RIVER_TRIBUTARY_LINK : 0 });
+  let riverField = timed("Indexing rivers", indexRivers);
   // Where each river would run on past its mouth (the line's first point, on the shore it drains
   // into): its last stretch carried straight on. Grown shore land keeps clear of these, so a river
   // reaches the new coast through a gap in the hills rather than ending against them.
@@ -869,6 +880,28 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
       riverIndex: river.river,
     };
   }
+
+  // A river's line ends on the coast the cells give, but the coast drawn wobbles off it and may have
+  // grown out past it (shore hills), leaving land between the river and the sea. Each sea river is run
+  // straight on from its mouth to the water; one that finds none within reach stays as it was.
+  timed("Running the rivers to the sea", () => {
+    let extended = false;
+    for (const line of seaRivers) {
+      const from = line[0];
+      const back = line[Math.min(RIVER_MOUTH_HEADING, line.length - 1)];
+      const length = Math.hypot(from.x - back.x, from.z - back.z) || 1;
+      const run: CellPoint[] = [];
+      for (let d = RIVER_MOUTH_STEP; d <= RIVER_MOUTH_REACH; d += RIVER_MOUTH_STEP) {
+        const p = { x: from.x + ((from.x - back.x) / length) * d, z: from.z + ((from.z - back.z) / length) * d };
+        run.unshift(p);
+        if (sampleArea(p.x, p.z).landmass > RIVER_MOUTH_LANDMASS) continue;
+        line.unshift(...run);
+        extended = true;
+        break;
+      }
+    }
+    if (extended) riverField = indexRivers();
+  });
 
   // A cell's site is its centre, not its edge, so the footprint is grown by roughly half a cell to
   // reach the borders - close enough for framing a view, and it avoids needing the Voronoi polygons

@@ -96,8 +96,8 @@ export function planBridges(stretches: RoadStretch[], sampleTerrain: TerrainSamp
     // Its wet stretches, joined where close.
     const wet: [number, number][] = [];
     for (let s = 0; s <= total; s += BRIDGE_SCAN) {
-      // Only where the road dips low - it runs down to the water where it crosses one.
-      if (at(s).h - surfaceAt(s) > BANK_HEIGHT + 2 || above(s) >= WET_HEIGHT) continue;
+      // However high the road runs there: unbridged, its bank would be graded into the water and dam it.
+      if (above(s) >= WET_HEIGHT) continue;
       const last = wet[wet.length - 1];
       if (last && s - last[1] <= BRIDGE_JOIN) last[1] = s;
       else wet.push([s, s]);

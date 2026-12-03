@@ -251,6 +251,10 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   probe worlds (10): junctions within 120 m of a river 26 of 50 -> 1 of 28 (an anchor off its node, at
   114 m), bridges meeting end to end 8 -> 0, low bridge ends 2 -> 0, bridges 25 -> 26, road 40.0 -> 41.4 km;
   every settlement and feature still has its road, though more candidate links find no route (6 against 2).
+- **No river is dammed** (2026-12-03). A road is bridged wherever its ground is under water, however high the road
+  runs there (before, one over 3.5 m up got no bridge and its bank filled the river). A river draining into the sea is
+  run straight on from its mouth until the coast as drawn (wobble and shore hills included), so no land is left
+  between them (`areaField.ts`).
 - **A bridge's approach banks down like any road** (2026-11-25). The ground is graded to the nearest road
   *off* a bridge (`RoadQuery.groundDistance`, `roadField.ts`), not to the nearest road: where the deck
   became the nearest, grading stopped, and an approach filled above the ground beside it ended in a wall
