@@ -4,7 +4,8 @@ import { smoothstep, lerp } from "../mathUtils";
 import { createAreaSampler, SEA_LEVEL, type AreaWeight, type AreaBounds } from "../cells/areaField";
 import { createBedrockSampler } from "../bedrock";
 import { generateSettlementSites, type SettlementSite } from "../settlements/settlementSites";
-import { generateRoadNetwork, type RoadNetwork } from "../roads/roadNetwork";
+import { createRoadPlanner, type RoadNetwork } from "../roads/roadNetwork";
+import { createRoadDistance } from "../roads/roadDistance";
 import { createRoadField, type RoadField } from "../roads/roadField";
 import { planBridges, type Bridge } from "../roads/bridges";
 import { generateSettlementLayouts, type SettlementLayout } from "../settlements/settlementLayout";
@@ -14,7 +15,7 @@ import { createSpillField, spillMaterials, type SpillField } from "../features/s
 import { createTreeCover } from "../foliage/treeScatter";
 import { PAD_PAINT_OFFSET } from "../settlements/settlementConfig";
 import { CellTrace, type CellPlacement } from "../features/placementWhy";
-import { NO_ROLL, placeFeatures, placeRoadsideFeatures, rollCellFeatures, type FeatureSite } from "../features/featureSites";
+import { NO_ROLL, placeFeatures, placeRoadsideFeatures, rollCellFeatures, settlementFeatures, type FeatureSite } from "../features/featureSites";
 import { createFeatureField, type FeatureField } from "../features/featureField";
 import {
   ROAD_HALF_WIDTH,
@@ -455,21 +456,28 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     }),
   );
 
+  // Then the main roads, between the settlements on the land alone: everything after is placed knowing
+  // where they run (PLACEMENT.md, *Roads*).
+  const settled = settlementFeatures(settlements, rolls, kinds);
+  const planner = timed("Routing main roads", () => createRoadPlanner(seed, settlements, sampleTerrain, settled));
+  // (A settlement counts as road: a world of one has no main road, and its tracks start from it.)
+  const roadDistance = createRoadDistance([...planner.mainLines, ...settlements.map((s) => [s, s])]);
+
   // Then the caves' mouths, on natural ground or a mound raised for them: everything after keeps off.
   const caves = timed("Finding cave mouths", () => {
     const caveCells = rolls.flatMap((roll, cell) => (roll !== NO_ROLL && kinds[roll].type === "cave" ? [cell] : []));
-    return siteCaveMouths(seed, worldExtent, sampleTerrain, settlements, caveCells.map((cell) => landCellSites[cell]), raise, caveCells.map((cell) => traces[cell]));
+    return siteCaveMouths(seed, worldExtent, sampleTerrain, settlements, caveCells.map((cell) => landCellSites[cell]), raise, roadDistance, caveCells.map((cell) => traces[cell]));
   });
 
   // Then every other cell's feature, and their ground edits bound.
   const treeCover = createTreeCover(seed, content);
-  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
+  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
   featureField = createFeatureField(features);
 
   // Roads need the settlements to connect and the finished terrain to route over, so they come
   // last of all - joining the settlements and the features that want roads, and keeping off the
   // rest of the features' ground.
-  const roads = timed("Routing roads", () => generateRoadNetwork(seed, settlements, sampleTerrain, features, caves.keepOuts));
+  const roads = timed("Routing tracks", () => planner.connect(features, caves.keepOuts));
   // Over the rivers they cross, carried on bridges rather than run under the water - before they are
   // graded into the ground.
   const propById = new Map(content.props.map((prop) => [prop.id, prop]));

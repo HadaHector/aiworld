@@ -46,6 +46,7 @@ import {
   ROAD_PROFILE_MAX_GRADE,
   ROAD_PROFILE_MAX_CUT,
   ROAD_PROFILE_MAX_FILL,
+  ROAD_RIVER_CORRIDOR,
 } from "./roadConfig";
 
 /** Why a road exists. Every link is routed the same way; this is which pass asked for it. A "spur"
@@ -143,6 +144,13 @@ interface UnionFind {
   connected(a: number, b: number): boolean;
 }
 
+/** What the main roads leave to be done: where they run, and the tracks. */
+export interface RoadPlanner {
+  mainLines: CellPoint[][];
+  /** The whole network: the main roads and a track to each feature that wants one. Once only. */
+  connect(features: FeatureSite[], keepOuts?: { x: number; z: number; radius: number }[]): RoadNetwork;
+}
+
 /** Union-find over settlement ids - for the spanning forest first, and then over the links that
  *  actually got built, which is not the same graph: a planned link whose route failed leaves the
  *  two sides apart however the plan counted them. */
@@ -187,6 +195,9 @@ function settlementBetween(a: Place, b: Place, places: Place[]): Place | null {
   }
   return null;
 }
+
+/** A track's gate stands this far past a river's corridor at the least. */
+const GATE_RIVER_MARGIN = 20;
 
 /** Whether a place takes only one road - a dead end, which hangs off the rest and never joins two
  *  of them. */
@@ -426,8 +437,9 @@ function polylineLength(points: CellPoint[]): number {
 }
 
 /**
- * Builds the road network over the places: the settlements, and the features whose kind wants roads
- * (see places.ts) - planned together, so a feature is an end of a road as much as a village is.
+ * Builds the road network in two stages (PLACEMENT.md, *Roads*). First the main roads, planned between
+ * the settlements on the land alone. Then, once the features are placed knowing where those run, a
+ * track to each feature whose kind wants a road (see places.ts), from its way in to the network.
  *
  * Links are routed one at a time, cheapest-to-build first, and every completed road marks the grid
  * nodes it occupies. Later links get those nodes at ROAD_REUSE_DISCOUNT, so they merge onto an
@@ -435,28 +447,14 @@ function polylineLength(points: CellPoint[]): number {
  * Junctions and shared trunks are the output of that, not a separate step - which is why there is
  * no "is there a road within N units" test anywhere here.
  */
-export function generateRoadNetwork(
+export function createRoadPlanner(
   seed: number,
   settlements: SettlementSite[],
   sampleTerrain: TerrainSampler,
-  features: FeatureSite[] = [],
-  /** Other ground no road crosses: the caves' mouths. */
-  keepOuts: { x: number; z: number; radius: number }[] = [],
-): RoadNetwork {
-  const places = collectPlaces(settlements, features);
-  if (places.length < 2) {
-    return {
-      links: [],
-      stretches: [],
-      gates: places.map(() => []),
-      places,
-      stats: {
-        candidates: 0, attempted: 0, built: 0, access: 0, rescued: 0, unreached: 0,
-        withoutHomeAccess: 0, unreachable: 0, capped: 0, noGate: 0, tooIndirect: 0, throughSettlements: 0, featureLinks: 0, spurs: 0, spursFailed: 0,
-        expansions: 0, samples: 0, sharedNodes: 0,
-      },
-    };
-  }
+  /** The settlements as features: what their kind says of their roads. */
+  settlementFeatures: FeatureSite[],
+): RoadPlanner {
+  const places = collectPlaces(settlements, settlementFeatures);
 
   // One field for the whole world, sampled at world position rather than along each road - see the
   // note on `wobble` for why that is what keeps shared roads sharing.
@@ -496,7 +494,8 @@ export function generateRoadNetwork(
   let throughSettlements = 0;
   let expansions = 0;
 
-  const built = createUnionFind(places.length);
+  // (Room for the features' places, added after.)
+  const built = createUnionFind(places.length + 20000);
   /** Per place, the gates its roads arrive at. A place with fixed gates commits each the first time
    *  a road uses it, as any gate is. */
   const gates: SettlementGate[][] = places.map(() => []);
@@ -506,13 +505,10 @@ export function generateRoadNetwork(
   /** A settlement's interior, which roads keep out of so they end at its gates. */
   const interior = (place: Place) => ({ x: place.x, z: place.z, radius: place.avoidRadius });
 
-  /** The ground features stand on, which no road crosses (but for a feature's own roads) - only
-   *  those a route between `a` and `b` could reach at all, since every search step tests each one. */
-  const footprints = [
-    ...features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id })),
-    // (An id no road is excused from.)
-    ...keepOuts.map((k) => ({ ...k, id: -1 })),
-  ];
+  /** The ground features stand on, which no track crosses (but for a feature's own) - none yet while
+   *  the main roads are laid. Only those a route between `a` and `b` could reach at all are tested,
+   *  since every search step tests each one. */
+  let footprints: { x: number; z: number; radius: number; id: number }[] = [];
   function footprintsNear(a: CellPoint, b: CellPoint, detourFactor: number, except: (number | undefined)[] = []): { x: number; z: number; radius: number }[] {
     const midX = (a.x + b.x) / 2;
     const midZ = (a.z + b.z) / 2;
@@ -1004,6 +1000,20 @@ export function generateRoadNetwork(
   // meets on the way rather than running beside it.
   for (const candidate of leaves) build(candidate);
 
+  const mainLines = links.map((link) => link.points);
+
+  function connect(features: FeatureSite[], keepOuts: { x: number; z: number; radius: number }[] = []): RoadNetwork {
+  footprints = [
+    ...features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id })),
+    // (An id no road is excused from.)
+    ...keepOuts.map((k) => ({ ...k, id: -1 })),
+  ];
+  for (const place of collectPlaces(settlements, features).slice(settlements.length)) {
+    places.push(place);
+    gates.push([]);
+    builtLinks.push(0);
+  }
+
   const reached = new Set<number>();
   for (const link of links) {
     if (places[link.from].settlement) reached.add(link.from);
@@ -1014,45 +1024,74 @@ export function generateRoadNetwork(
     if (!homeAccess[id] && (zoneMembers.get(settlements[id].areaId) ?? []).length > 1) withoutHomeAccess++;
   }
 
-  // Last, a feature none of whose planned roads could be built - none in its reach, or none that
-  // routed - still gets a track: from its way in to the nearest road already built, routed like any
-  // road, so it merges onto one where that is cheaper and later tracks can join earlier ones. Its
-  // end is pulled onto the road it reaches and brought to that road's level.
+  // The tracks: each from a feature's way in to the nearest road, routed like any road, so it merges
+  // onto one where that is cheaper and later tracks can join earlier ones. The nearest features first.
+  // Its end is pulled onto the road it reaches and brought to that road's level; both ends are kept
+  // clear of rivers.
   const allInteriors = places.filter((place) => place.settlement).map(interior);
   let spurs = 0;
   let spursFailed = 0;
-  for (const place of places) {
-    const feature = place.feature;
-    if (!feature || builtLinks[place.id] > 0) continue;
-    // Its own way in - or, for one whose gates are found on its rim (a compound), the gate facing
-    // the nearest road.
-    let entrance = place.fixedGates?.[0] ?? null;
-    if (!entrance) {
-      let nearest: CellPoint | null = null;
-      for (const key of roadNodes) {
-        const point = nodePoint(key);
-        if (!nearest || Math.hypot(point.x - place.x, point.z - place.z) < Math.hypot(nearest.x - place.x, nearest.z - place.z)) nearest = point;
+  /** The nearest road node a junction may be made at, and how far it is. */
+  const nearestNode = (x: number, z: number): { key: number; distance: number } => {
+    let key = -1;
+    let distance = Infinity;
+    for (const node of roadNodes) {
+      const point = nodePoint(node);
+      const d = Math.hypot(point.x - x, point.z - z);
+      // Where the track meets the road is a junction: not by a river.
+      if (d < distance && pathfinder.clearOfRivers(node)) {
+        distance = d;
+        key = node;
       }
-      entrance = nearest ? gateFor(place, nearest.x, nearest.z) : null;
+    }
+    return { key, distance };
+  };
+  const waiting = places.filter((place) => place.feature).map((place) => ({ place, order: nearestNode(place.x, place.z).distance }));
+  waiting.sort((p, q) => p.order - q.order || p.place.id - q.place.id);
+  const byRiver = (gate: SettlementGate): boolean => sampleTerrain(gate.x, gate.z).riverGap < ROAD_RIVER_CORRIDOR + GATE_RIVER_MARGIN;
+  for (const { place } of waiting) {
+    const feature = place.feature!;
+    const near = nearestNode(place.x, place.z);
+    // No road in its reach (a world of one settlement has none yet), or none it could be tracked to:
+    // a road from one of the nearest settlements, as planned places are joined.
+    const fromHome = (): void => {
+      const homes = places
+        .filter((other) => other.settlement)
+        .map((other) => ({ other, length: Math.hypot(other.x - place.x, other.z - place.z) }))
+        .filter((home) => home.length <= place.maxLength)
+        .sort((p, q) => p.length - q.length)
+        .slice(0, ROAD_ACCESS_ATTEMPTS);
+      if (homes.some((home) => build({ from: home.other.id, to: place.id, length: home.length, cost: 0 }, "rescue"))) spurs++;
+      else spursFailed++;
+    };
+    if (near.key < 0 || near.distance > place.maxLength) {
+      fromHome();
+      continue;
+    }
+    const toward = nodePoint(near.key);
+    // Its own way in - or, for one whose gates are found on its rim (a compound), the gate facing
+    // the road; one by a river, the nearest way round from there that is not.
+    let entrance: SettlementGate | null = null;
+    if (place.fixedGates) {
+      for (const gate of place.fixedGates) if (!entrance || Math.hypot(gate.x - toward.x, gate.z - toward.z) < Math.hypot(entrance.x - toward.x, entrance.z - toward.z)) entrance = gate;
+    } else {
+      const facing = Math.atan2(toward.z - place.z, toward.x - place.x);
+      for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+        const angle = facing + (turn * Math.PI) / 4;
+        const gate = gateFor(place, place.x + Math.cos(angle) * 1000, place.z + Math.sin(angle) * 1000);
+        if (gate && !byRiver(gate)) {
+          entrance = gate;
+          break;
+        }
+      }
     }
     if (!entrance) {
       spursFailed++;
       continue;
     }
     const approach = { x: entrance.approachX, z: entrance.approachZ };
-    let target = -1;
-    let targetDistance = Infinity;
-    for (const key of roadNodes) {
-      // Where the track meets the road is a junction: not by a river.
-      if (!pathfinder.clearOfRivers(key)) continue;
-      const point = nodePoint(key);
-      const distance = Math.hypot(point.x - approach.x, point.z - approach.z);
-      if (distance < targetDistance) {
-        targetDistance = distance;
-        target = key;
-      }
-    }
-    if (target < 0 || targetDistance > place.maxLength) {
+    const { key: target, distance: targetDistance } = nearestNode(approach.x, approach.z);
+    if (target < 0) {
       spursFailed++;
       continue;
     }
@@ -1068,7 +1107,7 @@ export function generateRoadNetwork(
     const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR });
     expansions += result.expansions;
     if (!result.nodes) {
-      spursFailed++;
+      fromHome();
       continue;
     }
     const nodes = result.nodes;
@@ -1166,4 +1205,7 @@ export function generateRoadNetwork(
       sharedNodes,
     },
   };
+  }
+
+  return { mainLines, connect };
 }

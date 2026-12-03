@@ -12,6 +12,7 @@ import type { TerrainSample } from "../terrain/terrainSampler";
 import { deriveSeed, mulberry32 } from "../rng";
 import { SEA_LEVEL } from "../cells/areaField";
 import { NO_TRACE, type CellTrace, type Trace } from "../features/placementWhy";
+import type { RoadDistance } from "../roads/roadDistance";
 import { MOUND_HALF_WIDTH, MOUND_LENGTH, moundHeight, type Mound, type RaiseMound } from "./mouthMound";
 
 /** The slip and how a site is chosen. */
@@ -175,6 +176,8 @@ export interface KeepOut {
 
 /** What a natural mouth keeps to itself, round the middle of its slip. */
 const MOUTH_KEEP = 75;
+/** And a natural one from a main road, whose banks reshape the ground well off its line. */
+const MOUTH_ROAD = 130;
 /** A mound's circle: its middle this far in from its foot, and how far round it. */
 const MOUND_MIDDLE = 100;
 export const MOUND_KEEP = 175;
@@ -250,7 +253,7 @@ export const mouthFacing = (ux: number, uz: number): number => (Math.atan2(-ux, 
  * there is none, in a mound raised for it (`raise`). A natural mouth is valid by construction: level foot,
  * a high back wall, rock behind, dry, a way in from open ground.
  */
-export function siteCaveMouths(seed: number, worldExtent: number, sample: Sampler, settlements: readonly { x: number; z: number }[], cells: readonly { x: number; z: number }[], raise: RaiseMound, traces?: readonly CellTrace[]): { mouths: CaveMouthSite[]; keepOuts: KeepOut[] } {
+export function siteCaveMouths(seed: number, worldExtent: number, sample: Sampler, settlements: readonly { x: number; z: number }[], cells: readonly { x: number; z: number }[], raise: RaiseMound, roadDistance: RoadDistance, traces?: readonly CellTrace[]): { mouths: CaveMouthSite[]; keepOuts: KeepOut[] } {
   const c = CAVE_MOUTH;
   const mouths: CaveMouthSite[] = [];
   const keepOuts: KeepOut[] = [];
@@ -266,6 +269,7 @@ export function siteCaveMouths(seed: number, worldExtent: number, sample: Sample
       traces?.[n].begin();
       if (!trace.test("worldEdge", Math.max(Math.abs(x), Math.abs(z)), -Infinity, worldExtent * 0.95)) continue;
       if (!trace.test("settlementGap", settlementGap(x, z), c.settlementClear, Infinity)) continue;
+      if (!trace.test("mainRoad", roadDistance(x, z), MOUTH_ROAD, Infinity)) continue;
       const j = judge(sample, x, z, trace);
       if (!j) continue;
       found.push({ id: 0, x, y: j.y, z, facing: mouthFacing(j.ux, j.uz), ux: j.ux, uz: j.uz, score: j.score });
@@ -279,6 +283,7 @@ export function siteCaveMouths(seed: number, worldExtent: number, sample: Sample
       site = natural;
     } else {
       const mound = siteMound(random, cell, c.cellReach, 30, sample, (x, z) => settlementGap(x, z) >= c.settlementClear + MOUND_KEEP
+        && roadDistance(x, z) >= MOUND_KEEP
         // A mound reshapes the land it stands on: none over a mouth sited already.
         && keepOuts.every((k) => Math.hypot(k.x - x, k.z - z) >= k.radius + MOUND_KEEP + 50), worldExtent, raise);
       if (mound) {

@@ -1,0 +1,127 @@
+# Placement by zone (design, for review)
+
+Status: 2026-12-03, task #6. Built: step 1 (*Steps*), roads in two stages; the rest is not. It replaces "each cell rolls a kind, then looks for
+ground" with "each zone reads its ground, then puts kinds where they fit". Decided by the owner: roads in two
+stages, main roads before the features (*Roads*).
+
+## Why
+
+- A cell picks a kind before anyone has looked at its ground, so rolls fail and need stand-ins.
+- Variety is left to chance: neighbours can roll the same kind, a zone can miss one altogether.
+- Cells are numbered as the land grew, so cells near the start win conflicts over room.
+
+## Order
+
+1. Zones, rivers, lakes (as now).
+2. Settlements (as now: their number is fine).
+3. Main roads, between the settlements.
+4. Cell profiles.
+5. Features, zone by zone.
+6. Tracks, from each feature that wants one to the main roads.
+7. Layouts, pads, names.
+
+Zones are small enough to work one at a time: the default world has about 23 zones and 225 land cells, a median of
+9 cells a zone (from 1 to 33). The vale is one zone of 13-14 cells (3 default and 8 vale seeds).
+
+## Cell profiles
+
+A 1 km cell is not one kind of ground, so a profile is a short list of **spots**, not one number per cell. Sample
+points over the cell (a fixed set from the seed) and keep, for each sort of ground, its best few:
+
+| Spot | Measured |
+|---|---|
+| Flat | grade and unevenness over a given radius, dry |
+| Slope | grade, the rise behind (for a mine or a cave) |
+| Waterside | distance to a river or lake, its bank's grade |
+| Wooded / open | tree cover round it |
+
+Each spot also carries: distance to the nearest settlement, to the zone's border, to the nearest main road, and
+**ease of access** (can a walk at road grade leave it toward that road).
+
+A kind's `site` block says which sort of spot it wants and its limits, as today. Fit is a score from 0 to 1.
+
+## Choosing, per zone
+
+**How much.** The zone's biome gives, per kind, a density (per 10 cells) and optionally a minimum and maximum. The
+odd fraction is decided by chance. Quest or progression needs are minimums. Across kinds and settlements they fill about
+80% of the cells: **the rest stay empty on purpose.**
+
+**One at a time, in turns.** Order the kinds by how few spots suit them (pickiest first: mine, cave, quarry, then
+the camps, then what fits anywhere). Each turn a kind places one, until every kind has its count or no spot suits it.
+
+**Not always the best.** Draw among the spots that suit, weighted by fit squared. A spot with a low fit can still
+win, so the same kind does not always sit on the same sort of ground.
+
+**Keeping apart.** As now: one major feature per cell, 300 m between features, 150 m from a settlement's edge. Two
+of one kind also prefer to be far apart (their weight falls when one of them is near).
+
+**Made ground.** Only a minimum may raise a mound: if a zone must have a cave and no slope suits. A density above
+the minimum is simply not met.
+
+## Roads
+
+Today: places (settlements and features that want roads) are linked by a plan (neighbours, cheapest by length over
+importance), then routed one at a time on a 52.5 m grid, later ones reusing earlier ones. Features' circles block
+routes. A feature no planned road reaches gets a spur; one with none at all is dropped.
+
+Decided: two stages.
+
+**Main roads (before the features).** The same planning and routing, over the settlements only, on the land alone:
+no feature is there to bend round yet. Bridges are planned with them.
+
+**Tracks (after the features).** Each feature that wants a road gets one to the nearest point of the network, as
+today's spurs do; later tracks may join earlier ones. A track keeps its junction and the feature's gate clear of
+rivers, and keeps off other features' circles. A kind that wants two roads (a lodge, a logging camp) may get a
+second, to another point of the network.
+
+**What a feature knows.** The distance to a real road is part of a spot's fit, with limits per kind: a lodge far
+from one, a camp within a short track. A feature must keep off the main roads already laid, except a roadside one.
+
+**Roadside kinds** (the inn) are chosen with everything else; their spot is a straight stretch of main road. No
+last pass.
+
+**What changes.** Features are no longer ends that carry a road on, so some routes will differ, and quest walking
+distances with them. Two main roads that only met by way of a camp will
+no longer do so.
+
+### As built (step 1)
+
+- `createRoadPlanner` (`roads/roadNetwork.ts`) lays the main roads; its `connect` adds the tracks after the features.
+- Features, cave mouths and mounds read `roads/roadDistance.ts` (settlements count as road, for a world of one):
+  a feature keeps its circle and 25 m off a main road, and within 0.8 of its kind's `road.maxLength`; a natural cave
+  mouth stays 130 m off.
+- A track goes to the nearest road node clear of rivers; a rim gate by a river is turned away from it. Where that
+  fails, a road is tried from one of the nearest settlements.
+- One track a feature: the optional second road of a lodge or a logging camp is not built.
+- Inns are still the pass after all roads, until the zone-by-zone choosing.
+
+## What is kept, what goes
+
+- Kept from the branch: mounds (`dungeons/mouthMound.ts`), cave mouths sited before roads, inns by their roads.
+- Goes: the per-cell roll, stand-ins, the separate inn pass, `site.share` (replaced by density).
+- Unchanged: settlement siting, layouts, pads, how each kind is drawn.
+
+## Risks
+
+- **Every world changes.** Wanted, but saved characters stand in a different world.
+- **The vale** is a hand-shaped slice: it should state its counts as minimums.
+- **Generation time.** Today about 1.3 s for the vale and 6 s for the default world's terrain and places. Profiles
+  sample every cell; I would build step 3 alone first and measure it.
+- **Server and chunk workers** each rebuild the world, so profiles and choices must stay deterministic: one random
+  stream per zone, so a change in one zone does not ripple into the others (spacing across a border still can).
+
+## Steps
+
+1. **Built.** Roads in two stages, with today's placement: main roads over settlements, then features (kept off them), then
+   tracks. Compare routes and quest distances.
+2. Cell profiles and a debug view of them; measure the time.
+3. Choosing by zone, with densities in the biome files.
+4. Remove the roll and stand-ins; measure counts per kind over many seeds.
+
+## Decided (owner, 2026-12-03)
+
+- **Fullness:** about 20% of land cells empty. Settlement cells count as filled; features fill the rest, and the
+  biomes' densities are set to add up to that.
+- **Mounds** stay: good to have.
+- **Quests and tests do not constrain the design.** A good world makes good, varied quests. No guaranteed features
+  for quests, and letter pay and walking distances are not a reason to hold back a change.

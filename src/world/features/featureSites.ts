@@ -12,6 +12,7 @@ import { evaluateCompound, planCompound, type CompoundSite } from "./compound";
 import type { TreeCover } from "../foliage/treeScatter";
 import type { RoadStretch } from "../roads/roadGraph";
 import { ROAD_HALF_WIDTH } from "../roads/roadConfig";
+import type { RoadDistance } from "../roads/roadDistance";
 import { CellTrace, NO_TRACE, type Trace } from "./placementWhy";
 
 /** One feature as it stands in the world. */
@@ -49,6 +50,10 @@ const CANDIDATE_RADIUS = CELL_SPACING * 0.4;
 /** Kept this far clear of a settlement's edge, and of each other. */
 const SETTLEMENT_CLEARANCE = 150;
 const MIN_FEATURE_SPACING = 300;
+/** A main road is kept this far off a feature's own circle, for its shoulders. */
+const ROAD_MARGIN = 25;
+/** The share of a kind's longest road that its track may be as the crow flies: it winds. */
+const TRACK_STRAIGHT = 0.8;
 
 /** A mine's adit: points tried for it in a cell, how far from the cell's middle, how far before it the
  *  yard's middle lies past the yard's radius, and how far the yard's ground may stand off its floor. */
@@ -147,6 +152,10 @@ export interface FeatureInput {
   rolls: number[];
   /** Already placed (settlements/settlementSites.ts), in the cells that rolled one. */
   settlements: SettlementSite[];
+  /** The same as features (settlementFeatures): the list starts with them. */
+  settled: FeatureSite[];
+  /** How far the main roads are, laid before the features (roads/roadDistance.ts). */
+  roadDistance: RoadDistance;
   /** How thick the woods are - what a compound that wants to stand in them reads. */
   treeCover: TreeCover;
   /** Each cell's record of what it rolled and why it did or did not place (placementWhy.ts), by cell
@@ -159,20 +168,9 @@ export interface FeatureInput {
   raise: RaiseMound;
 }
 
-/**
- * Every cell's feature, placed.
- *
- * Settlements come first, as their sites were placed by their own rules in the cells that rolled
- * one. Every other cell looks for ground that suits its roll - a quarry wants a hillside - among a
- * scatter of points over the cell, and takes the best. A cell where nothing suits is simply empty:
- * the roll is what the cell would like, the ground is what it gets.
- */
-export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, settlements, treeCover, traces, keepOuts, worldExtent, raise }: FeatureInput): FeatureSite[] {
-  // Ground taken by the caves, and by the mounds raised here.
-  const taken = [...keepOuts];
-  /** A mine's mound's own ground, off the yard before it, whose road must reach it. */
-  const MINE_HILL = { along: 110, radius: 105 };
-  const features: FeatureSite[] = settlements.map((settlement) => ({
+/** The sited settlements as features. */
+export function settlementFeatures(settlements: SettlementSite[], rolls: number[], kinds: FeatureKindDef[]): FeatureSite[] {
+  return settlements.map((settlement) => ({
     id: 0,
     kindIndex: rolls[settlement.cellId],
     kind: kinds[rolls[settlement.cellId]],
@@ -185,6 +183,25 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     settlement,
     compound: null,
   }));
+}
+
+/**
+ * Every cell's feature, placed.
+ *
+ * Settlements come first, as their sites were placed by their own rules in the cells that rolled
+ * one. Every other cell looks for ground that suits its roll - a quarry wants a hillside - among a
+ * scatter of points over the cell, and takes the best. A cell where nothing suits is simply empty:
+ * the roll is what the cell would like, the ground is what it gets.
+ */
+export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts, worldExtent, raise }: FeatureInput): FeatureSite[] {
+  // Ground taken by the caves, and by the mounds raised here.
+  const taken = [...keepOuts];
+  /** A mine's mound's own ground, off the yard before it, whose road must reach it. */
+  const MINE_HILL = { along: 110, radius: 105 };
+  const features: FeatureSite[] = [...settled];
+  /** Whether a feature of `radius` here keeps off the main roads, and is near enough one for a track. */
+  const byRoads = (x: number, z: number, radius: number, kind: FeatureKindDef, trace: Trace): boolean =>
+    trace.test("roadDistance", roadDistance(x, z), radius + ROAD_MARGIN, kind.road ? kind.road.maxLength * TRACK_STRAIGHT : Infinity);
 
   // What the nearest settlement's edge and the nearest other feature are away, for the record.
   const clearOfOthers = (x: number, z: number, trace: Trace): boolean => {
@@ -224,7 +241,9 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       const keep = MOUND_KEEP + away + plan.radius + 100;
       return settlements.every((s) => Math.hypot(s.x - kx, s.z - kz) - s.radius >= keep)
         && taken.every((k) => Math.hypot(k.x - kx, k.z - kz) - k.radius >= keep)
-        && features.every((f) => f.settlement !== null || Math.hypot(f.x - kx, f.z - kz) >= keep);
+        && features.every((f) => f.settlement !== null || Math.hypot(f.x - kx, f.z - kz) >= keep)
+        // No main road under the hill, and one near enough for its track.
+        && roadDistance(kx, kz) >= MOUND_KEEP && roadDistance(kx, kz) <= (kind.road ? kind.road.maxLength * TRACK_STRAIGHT : Infinity);
     };
     const mound = siteMound(rng, cellSites[cell], CANDIDATE_RADIUS, away + plan.radius, sampleTerrain, clear, worldExtent, raise);
     if (!mound) return null;
@@ -251,7 +270,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         const x = site.x + Math.cos(angle) * radius;
         const z = site.z + Math.sin(angle) * radius;
         begin();
-        if (!clearOfOthers(x, z, trace)) continue;
+        if (!clearOfOthers(x, z, trace) || !byRoads(x, z, plan.radius, kind, trace)) continue;
         const mouth = aditInto(sampleTerrain, x, z, plan.yardRadius, trace);
         if (!mouth) continue;
         const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace);
@@ -272,7 +291,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         const x = site.x + Math.cos(angle) * radius;
         const z = site.z + Math.sin(angle) * radius;
         begin();
-        if (!clearOfOthers(x, z, trace)) continue;
+        if (!clearOfOthers(x, z, trace) || !byRoads(x, z, plan.radius, kind, trace)) continue;
         const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace);
         if (scored && (!best || scored.score > best.score)) best = { x, z, ...scored };
       }
@@ -310,7 +329,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       begin();
       if (!clearOfOthers(x, z, trace)) continue;
       const scored = evaluateQuarry(x, z, spec, size, sampleTerrain, trace);
-      if (scored && (!best || scored.score > best.score)) best = scored;
+      if (scored && byRoads(scored.shape.x, scored.shape.z, quarryFootprint(scored.shape), kind, trace) && (!best || scored.score > best.score)) best = scored;
     }
     if (!best) return null;
     const shape = best.shape;
@@ -382,7 +401,7 @@ const ROADSIDE_MAX_BEND = 0.35;
  * past its `fromSettlements` from each at the least. Returned to be added to the features already
  * placed, which they keep clear of.
  */
-export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, settlements, treeCover, features, stretches, traces, keepOuts }: Omit<FeatureInput, "rolls" | "worldExtent" | "raise"> & { features: FeatureSite[]; stretches: RoadStretch[] }): FeatureSite[] {
+export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, settlements, treeCover, features, stretches, traces, keepOuts }: Omit<FeatureInput, "rolls" | "worldExtent" | "raise" | "settled" | "roadDistance"> & { features: FeatureSite[]; stretches: RoadStretch[] }): FeatureSite[] {
   const placed: FeatureSite[] = [];
   const roads = stretches.filter((stretch) => stretch.roadClass !== "track" && stretch.roadClass !== "abandoned");
   // Each road's length along it, point by point, to walk it by distance.
