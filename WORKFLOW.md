@@ -8,7 +8,8 @@ earlier workflow (`archive/WORKFLOW-old.md`).
 Each teammate has a role and a task list of the same name (in brackets).
 
 - **Boss**: the human user. Decides the direction of the game and the team, and hands out the tasks. [Boss]
-- **Assistant of Boss**: manages the codebase (merging, testing, deploying). Works on `master`. [Assistant]
+- **Assistant of Boss**: manages the codebase (merging, testing, deploying) and talks things over with
+  the owner. Never develops anything. Works on `master`. [Assistant]
 - **Gameplay programmer**: the most universal; whatever the others do not cover. [Gameplay]
 - **Graphics programmer**: 3D rendering problems and tasks. [Graphics]
 - **Tool programmer**: the big tools that help the owner and the team do or evaluate things. [Tools]
