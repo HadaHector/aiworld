@@ -1,85 +1,101 @@
-# How the work is run
+# How the team works
 
-How development sessions, worktrees, checks, browsers and merges are organised (agreed with the owner,
-2026-11-25). The main session (the one the owner talks to) coordinates; side sessions do the work.
+The rules for everyone working on this project, the owner's and agreed with the owner. They replace the
+earlier workflow (`archive/WORKFLOW-old.md`).
 
-## Sessions
+## The team
 
-- **A small standing team.** A handful of thematic sessions, each like an employee with a field of their
-  own (the lanes below), **never more than 7 sessions in all**. New work goes to the team member whose
-  field it is; a new session only for a field nobody covers, and only within the 7.
-- **At most 3 of them working at a time.** More work waits in a queue until one finishes and is merged.
-- **One lane each.** A lane is an area with its own files (world shaping, features, dungeons, gameplay
-  and rules, UI and front end, art and assets). Two running sessions never own the same files; a brief
-  names the files it owns and the ones it must not touch.
-- **Reuse sessions aggressively.** Re-reading the code costs a lot, so work goes to the session that
-  already knows the area, even when its context is long (it compacts by itself): one standing session
-  per lane, sent the next task with a message. A new session only for a lane nobody has worked in, or
-  when the old one is clearly lost.
-- **The team's fields** (one standing session each, on Opus, started fresh when the field first gets
-  work; it keeps its worktree and brings master into its branch before each new task): features and
-  compounds; feature placement and cells; dungeons, caves and the mine; terrain, water and coast;
-  gameplay, combat and the HUD; rules and balance; tools (workbench, probes, debug map).
-- **The sessions from before this workflow are retired** (they are stuck on Sonnet): each finishes the
-  task it has, then gets no more; its field goes to a new session.
-- **Models.** Design and code: Opus. Mechanical or read-only work: Sonnet.
-- **Say "ready to merge" by message.** When a session has committed work for the main session to merge, it
-  sends the main session a short message (SendMessage to the main session: branch, commit, checks run,
-  anything red and why), whoever started its turn. A session's end-of-turn note only reaches the main
-  session at once when the main session started that turn; when the owner talks to a session directly, the
-  note waits, so the message is what makes the merge happen.
-- **No ending a turn to wait.** A session that waits for a long probe or a generation run waits inside a
-  background command that wakes it when it ends. It reports once, with the result.
+Each teammate has a role and a task list of the same name (in brackets).
 
-## Worktrees and branches
+- **Boss**: the human user. Decides the direction of the game and the team, and hands out the tasks. [Boss]
+- **Assistant of Boss**: manages the codebase (merging, testing, deploying). Works on `master`. [Assistant]
+- **Gameplay programmer**: the most universal; whatever the others do not cover. [Gameplay]
+- **Graphics programmer**: 3D rendering problems and tasks. [Graphics]
+- **Tool programmer**: the big tools that help the owner and the team do or evaluate things. [Tools]
+- **Designer**: gameplay design; plans systems, content, balance. [Design]
+- **Narrative**: lore, quests, and all narrative text in the game. [Narrative]
+- **UI designer**: designs and writes UI, generates graphic assets with ComfyUI. [UI]
+- **Asset designer**: technical artist; new procedural assets. [Assets]
+- **World designer**: technical artist; the procedural world. [World]
+- **Audio**: sound effects and music. [Audio]
 
-- Every code session works in its own git worktree and branch (`.claude/worktrees/<name>`), cut from
-  master, and commits only its own files there. It never pushes.
-- When the main session merges a branch, it removes the worktree and deletes the branch. Before
-  `git worktree remove`, the `node_modules` junction inside it is unlinked with `rmdir` (a plain
-  `worktree remove` follows the junction and deletes the real `node_modules`).
+## Who owns what
+
+| Area | Owner |
+|---|---|
+| HUD and in-game windows | UI: looks and layout. Gameplay: the logic behind them |
+| Icons and other generated 2D art | UI |
+| 3D models, creature bodies, building parts | Assets |
+| Placement, terrain, water, dungeon layout | World |
+| Shaders, lighting, performance, memory | Graphics |
+| Balance numbers and rules data | Design decides, Gameplay writes the code |
+| Workbench, probe runner, visualizers | Tools |
+| Multiplayer server, saves, simulation | Gameplay |
+| Quest and NPC text; the quest system | Narrative: text. Gameplay: system |
+
+## For everyone
+
+- Teammates work only when the owner tells them to; nobody starts on their own. There is no fixed limit
+  on how many work at once.
+- Do only your own part. If something belongs to someone else, tell the owner. Bots may message each
+  other about technical questions, but do not add tasks to each other's lists.
+- Ask before you act: instructions are usually not a full spec, and the owner is happy to answer.
+
+## Tasks
+
+The task tool lives in the main checkout only (`tasks/` is not in git), so always call it by its full
+path, also from a worktree:
+
+```
+node C:/Projectek/aiworld/tasks/team.mjs next <list>      # claim the oldest open task (open -> wip)
+node C:/Projectek/aiworld/tasks/team.mjs list <list> [--all]
+node C:/Projectek/aiworld/tasks/team.mjs done <id> "what was done, commit/branch"
+node C:/Projectek/aiworld/tasks/team.mjs wip|open|dismiss <id> ["comment"]
+node C:/Projectek/aiworld/tasks/team.mjs comment <id> "text"
+node C:/Projectek/aiworld/tasks/team.mjs add <list> "new task"
+node C:/Projectek/aiworld/tasks/team.mjs lists
+```
+
+- Your list is yours only. The owner adds the tasks.
+- When asked to start working, do the tasks in order. Mark a task wip when you start it and done when it
+  is committed and reported ready. Comment only in special cases.
+- Then carry on with the next one, until your list is empty or you need the owner.
+- One merge per task. If a merge fails, the task goes back to open or wip.
+
+## Workers (feature branches)
+
+- Each has its own git worktree and feature branch. Never push.
+- Before a new task, bring `master` into your branch, and read the docs of your area.
+- Commit only your own files. A merge conflict in your files is fixed on your branch.
+- Update the docs of what you build.
+- When ready, send the Assistant of Boss a message: task id, branch, commit, checks run, anything
+  failing, and what the owner should look at in the game.
 
 ## Checks
 
-- **Probes run by category**, and the categories are the team's fields: `npm run probes -- <field> [...]`
-  (`npm run probes -- --list` shows them: features, placement, dungeons, terrain-water, gameplay, rules, art).
-- **A session runs:** the typecheck (`npx tsc --noEmit -p .`) and its own field's probes
-  (`npm run probes -- dungeons`; a single one with `npm run probe -- scripts/probe/<x>.mjs`), headless.
-- **The main session runs:** after merging, the typecheck only. The sessions have probed their own work, so
-  the main session asks the owner whether to probe the merged fields on master before pushing (owner,
-  2026-11-28: no double probing by default; the owner says yes sometimes).
-- **One heavy probe run at a time.** `npm run probes` takes a lock (`aiworld-probe-quick.lock` in the
-  system temp folder, shared by every worktree); a second run waits for the first. Long single probes (the full dungeons run, bots) are not run while another heavy
-  run is going.
-- Full mode (`--full`, `PROBE_FULL=1`) on request only.
+- Typecheck (`npx tsc --noEmit -p .`) at any time; it is quick.
+- Do not spend time on long tests and probes: only what is needed, scoped as narrowly as possible, and
+  only after a substantial amount of work.
+- Probes by category: `npm run probes -- --list`. The categories are named after the old fields; roughly:
+  Gameplay `gameplay`, `rules`; World `placement`, `terrain-water`, `features`, `dungeons`; Assets and
+  UI `art`; Design `rules`. Others run single probes (`npm run probe -- scripts/probe/<x>.mjs`).
+- One heavy probe run at a time; `npm run probes` takes a lock, so a second run waits.
 
-## Browsers and dev servers
+## Assistant of Boss (master)
 
-- **Headless by default.** Sessions look at things with `npm run shot` and probes, not the browser.
-- **Port 5173 is the owner's** dev server, served from the main checkout (it hot-reloads, so merges
-  show there).
-- **Port 5174 is for in-game checks by sessions, one at a time.** A session that needs the game asks the
-  main session for 5174, uses it briefly, closes what it opened and stops the server, then tells the main
-  session it is free. The main session hands it to the next one.
-- No session starts any other dev server.
+- Merge a branch when its owner says it is ready.
+- After every merge, typecheck.
+- After a merge that is not a fast-forward, run the probes of the areas it touched.
+- Push `master` when everything is green. When something is red, the branch's owner fixes it first.
+- Do not summarise what a merge changed; only say if something is not as expected.
+- On merge cleanup of a worktree: unlink its `node_modules` junction with `rmdir` **before**
+  `git worktree remove`, or the real `node_modules` is deleted.
 
-## Merging and pushing
+## Browser, GPU, bug reports
 
-- Only the main session merges, as soon as a session says it is ready: merge, typecheck, then ask the owner
-  whether to probe.
-- **Then master is pushed:** at once when the owner says no probes, or when the probes asked for are green.
-  When something is red, the branch's session fixes it first.
-
-## Docs and progress
-
-- Sessions update the docs of what they build (FEATURES.md, DUNGEONS.md, ...). They do not edit
-  `SLICE.md` or the progress page.
-- The main session keeps `SLICE.md` (plan, progress log) and the progress page up to date after each
-  merge or each thing the owner has seen.
-
-## The GPU
-
-- ComfyUI work (concept images, icons) only in windows the owner opens. A run is prepared first
-  (prompts, lists) without the GPU, so a window is one command and a review.
-- Tip: allowing `python icongen.py` and `python concept.py` in the permission settings keeps a run from
-  stopping halfway on a permission prompt (the owner's call).
+- Port 5173 is the owner's dev server (main checkout, hot-reloads). Do not use or restart it.
+- Browser use is not limited for now; the owner watches it and may add a rule later. A worker's own dev
+  server goes on another port (5174 and up), and is stopped afterwards.
+- ComfyUI and other GPU-heavy runs only when the owner says so (they may be gaming). Prepare the run
+  first, so it is one command.
+- A bug report about a place needs the world seed; ask if it is missing.

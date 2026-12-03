@@ -1,6 +1,6 @@
 // Runs probes by category and prints a line for each as it ends: seconds, exit, the probe's own "checks" line.
-// The categories are the team's fields (WORKFLOW.md): a session runs its own field's, the main session the
-// fields of what it merged, or all.
+// The categories are fields of the game (WORKFLOW.md, *Checks*): a worker runs its own, the Assistant the
+// fields of what it merged.
 //   npm run probes -- dungeons rules     the probes of those categories (a probe in both runs once)
 //   npm run probes -- all                every probe
 //   npm run probes -- water quests       probes can be named too, beside categories

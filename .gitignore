@@ -35,3 +35,5 @@ saves/
 assets_work
 # Renders of `npm run shot` (SHOTS.md)
 shots/
+# Team task lists (WORKFLOW.md): local to the main checkout
+tasks/

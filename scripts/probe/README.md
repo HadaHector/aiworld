@@ -39,7 +39,7 @@ const world = createTerrainSampler(1337, loadContent());
 
 ## Running them: by category
 
-The probes are grouped by the team's fields (WORKFLOW.md). A session runs its own field's; the main session
+The probes are grouped by field (WORKFLOW.md, *Checks*). A worker runs its own; the Assistant
 runs the merged branches' fields after a merge, or all of them.
 
 ```bash
