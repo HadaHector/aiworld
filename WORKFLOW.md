@@ -42,6 +42,19 @@ Each teammate has a role and a task list of the same name (in brackets).
   other about technical questions, but do not add tasks to each other's lists.
 - Ask before you act: instructions are usually not a full spec, and the owner is happy to answer.
 
+## New 2D art
+
+When you need an icon or other 2D art, do not make it yourself (unless you are UI). For an icon, name it
+in your content and let the placeholder show (ICONS.md). Then tell the owner directly in your own chat,
+not through a task list; the owner passes it to UI as a task:
+
+- **Name:** the exact name used in the content, such as `item-honey-cake` or `skill-fireball`
+- **What it is:** item, skill, effect or other UI art
+- **Look:** one to three sentences on shape, material, colours and mood
+- **Used by:** the file or feature, and the task id
+
+Only icons fall back to a placeholder by themselves; for other art, say what shows in the meantime.
+
 ## Tasks
 
 The task tool lives in the main checkout only (`tasks/` is not in git), so always call it by its full
