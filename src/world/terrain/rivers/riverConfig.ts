@@ -74,7 +74,11 @@ export const RIVER_HILL_SUPPRESSION_OUTER = RIVER_QUERY_RADIUS;
 
 // Arc step the raw chain is resampled at before being displaced. Sets how finely the wave can be
 // followed; below the detail wavelength by enough to resolve it.
-export const RIVER_MEANDER_SAMPLE_STEP = 40;
+export const RIVER_MEANDER_SAMPLE_STEP = 20;
+
+// The noise rarely comes near its limits, so it is raised by this (and clipped): the swings then use
+// the room they have.
+export const RIVER_MEANDER_GAIN = 2.5;
 
 // Ceiling on the sideways displacement. The ACTUAL amplitude is the smaller of this and a fraction
 // of the local corridor - see RIVER_MEANDER_ROOM_FRACTION - so this only binds where cells are
@@ -104,13 +108,13 @@ export const RIVER_MEANDER_CLEARANCE_FRACTION = 0.85;
 // Wavelengths in ARC LENGTH along the river, not in world distance - that is what makes the wave
 // travel along the channel rather than being a noise field stamped over it. Two octaves: a long
 // swing plus a smaller wobble on top.
-export const RIVER_MEANDER_WAVELENGTH = 550;
-export const RIVER_MEANDER_DETAIL_WAVELENGTH = 210;
-export const RIVER_MEANDER_DETAIL_RATIO = 0.35;
+export const RIVER_MEANDER_WAVELENGTH = 320;
+export const RIVER_MEANDER_DETAIL_WAVELENGTH = 130;
+export const RIVER_MEANDER_DETAIL_RATIO = 0.45;
 
 // Distance over which the displacement fades in from each end. The mouth point sits exactly on the
 // lake, trunk or coastline the river drains into, and must not be moved off it.
-export const RIVER_MEANDER_END_TAPER = 300;
+export const RIVER_MEANDER_END_TAPER = 120;
 
 // Chaikin passes, then the deviation below which a point is dropped again. The rounding is what
 // removes the original chain's corners; the simplification is purely a cost control, and at a

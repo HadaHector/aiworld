@@ -5,6 +5,7 @@ import { smoothstep } from "../mathUtils";
 import { chaikin, simplify, removeLoops } from "../polyline";
 import {
   RIVER_MEANDER_SAMPLE_STEP,
+  RIVER_MEANDER_GAIN,
   RIVER_MEANDER_MAX_AMPLITUDE,
   RIVER_MEANDER_ROOM_FRACTION,
   RIVER_MEANDER_CLEARANCE_FRACTION,
@@ -118,7 +119,7 @@ export function createCentrelineShaper(seed: number): CentrelineShaper {
       const taper =
         smoothstep(0, RIVER_MEANDER_END_TAPER, arc) *
         smoothstep(0, RIVER_MEANDER_END_TAPER, sampled.total - arc);
-      const offset = wave * room * taper;
+      const offset = Math.max(-1, Math.min(1, wave * RIVER_MEANDER_GAIN)) * room * taper;
 
       return { x: point.x + (-dz / length) * offset, z: point.z + (dx / length) * offset };
     });
