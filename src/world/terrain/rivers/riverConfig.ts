@@ -74,7 +74,7 @@ export const RIVER_HILL_SUPPRESSION_OUTER = RIVER_QUERY_RADIUS;
 
 // Arc step the raw chain is resampled at before being displaced. Sets how finely the wave can be
 // followed; below the detail wavelength by enough to resolve it.
-export const RIVER_MEANDER_SAMPLE_STEP = 20;
+export const RIVER_MEANDER_SAMPLE_STEP = 12;
 
 // The noise rarely comes near its limits, so it is raised by this (and clipped): the swings then use
 // the room they have.
@@ -105,11 +105,23 @@ export const RIVER_MEANDER_CLEARANCE_FRACTION = 0.85;
 // them; excising the loops afterwards costs nothing and is exact, so riverCentreline.ts does that
 // instead and no constant is needed here.
 
-// Wavelengths in ARC LENGTH along the river, not in world distance - that is what makes the wave
-// travel along the channel rather than being a noise field stamped over it. Two octaves: a long
-// swing plus a smaller wobble on top.
-export const RIVER_MEANDER_WAVELENGTH = 320;
-export const RIVER_MEANDER_DETAIL_WAVELENGTH = 130;
+// The swings are the river's own size: how long and how wide each is goes by the river's width
+// there (its bed's, from the length above that point, as riverLevels.ts grows it), so a headwater
+// stream wriggles in small turns and a broad river sweeps. Both in widths of the river; the long
+// wave no shorter than RIVER_MEANDER_MIN_WAVELENGTH, the smaller wobble this share of it.
+// Lengths run in ARC LENGTH along the river, not in world distance - that is what makes the wave
+// travel along the channel rather than being a noise field stamped over it.
+export const RIVER_MEANDER_WAVELENGTH_PER_WIDTH = 10;
+export const RIVER_MEANDER_AMPLITUDE_PER_WIDTH = 3;
+export const RIVER_MEANDER_MIN_WAVELENGTH = 180;
+export const RIVER_MEANDER_DETAIL_WAVELENGTH_RATIO = 0.4;
+
+// Where the path already bends, it is left to be the bend: the swing fades as the line's heading
+// turns, over this distance either side, from the first angle to the second (radians), down to
+// 1 - RIVER_MEANDER_BEND_DAMPING of itself.
+export const RIVER_MEANDER_BEND_REACH = 100;
+export const RIVER_MEANDER_BEND_ANGLE: [number, number] = [0.25, 0.9];
+export const RIVER_MEANDER_BEND_DAMPING = 0.85;
 export const RIVER_MEANDER_DETAIL_RATIO = 0.45;
 
 // Distance over which the displacement fades in from each end. The mouth point sits exactly on the

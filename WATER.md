@@ -251,6 +251,8 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   probe worlds (10): junctions within 120 m of a river 26 of 50 -> 1 of 28 (an anchor off its node, at
   114 m), bridges meeting end to end 8 -> 0, low bridge ends 2 -> 0, bridges 25 -> 26, road 40.0 -> 41.4 km;
   every settlement and feature still has its road, though more candidate links find no route (6 against 2).
+- **Meanders go by the river's size** (2026-12-04): their length and swing are so many widths of the river there,
+  and they fade where the path already bends (`riverCentreline.ts`, `riverConfig.ts`).
 - **No river is dammed** (2026-12-03). A road is bridged wherever its ground is under water, however high the road
   runs there (before, one over 3.5 m up got no bridge and its bank filled the river). A river draining into the sea is
   run straight on from its mouth until the coast as drawn (wobble and shore hills included), so no land is left

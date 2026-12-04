@@ -1,7 +1,7 @@
 import type { CellPoint } from "./cellGrid";
 import { createBaseNoise2D } from "../terrain/noise";
 import { deriveSeed } from "../rng";
-import { smoothstep } from "../mathUtils";
+import { lerp, smoothstep } from "../mathUtils";
 import { chaikin, simplify, removeLoops } from "../polyline";
 import {
   RIVER_MEANDER_SAMPLE_STEP,
@@ -9,8 +9,16 @@ import {
   RIVER_MEANDER_MAX_AMPLITUDE,
   RIVER_MEANDER_ROOM_FRACTION,
   RIVER_MEANDER_CLEARANCE_FRACTION,
-  RIVER_MEANDER_WAVELENGTH,
-  RIVER_MEANDER_DETAIL_WAVELENGTH,
+  RIVER_MEANDER_WAVELENGTH_PER_WIDTH,
+  RIVER_MEANDER_AMPLITUDE_PER_WIDTH,
+  RIVER_MEANDER_MIN_WAVELENGTH,
+  RIVER_MEANDER_DETAIL_WAVELENGTH_RATIO,
+  RIVER_MEANDER_BEND_REACH,
+  RIVER_MEANDER_BEND_ANGLE,
+  RIVER_MEANDER_BEND_DAMPING,
+  RIVER_SPRING_HALF_WIDTH,
+  RIVER_BED_HALF_WIDTH_MOUTH,
+  RIVER_WIDTH_LENGTH,
   RIVER_MEANDER_DETAIL_RATIO,
   RIVER_MEANDER_END_TAPER,
   RIVER_SMOOTHING_PASSES,
@@ -88,9 +96,24 @@ export function createCentrelineShaper(seed: number): CentrelineShaper {
     // step with each other.
     const lane = riverIndex * 37.19;
     const detailNorm = 1 / (1 + RIVER_MEANDER_DETAIL_RATIO);
+    // The wave's phase, run up the river: its wavelength changes along it, with the width.
+    let phase = 0;
+    const bendSteps = Math.max(1, Math.round(RIVER_MEANDER_BEND_REACH / RIVER_MEANDER_SAMPLE_STEP));
+    /** How far the line's heading turns round a point, radians. */
+    const turnAt = (i: number): number => {
+      const a = sampled.points[Math.max(0, i - bendSteps)];
+      const b = sampled.points[i];
+      const c = sampled.points[Math.min(sampled.points.length - 1, i + bendSteps)];
+      const turn = Math.abs(Math.atan2(c.z - b.z, c.x - b.x) - Math.atan2(b.z - a.z, b.x - a.x));
+      return i === 0 || i === sampled.points.length - 1 ? 0 : Math.min(turn, 2 * Math.PI - turn);
+    };
 
     const displaced: CellPoint[] = sampled.points.map((point, i) => {
       const arc = sampled.arcs[i];
+      // The river's width here, from the length above it (the line runs mouth first).
+      const width = 2 * lerp(RIVER_SPRING_HALF_WIDTH, RIVER_BED_HALF_WIDTH_MOUTH, 1 - Math.exp(-(sampled.total - arc) / RIVER_WIDTH_LENGTH));
+      const wavelength = Math.max(RIVER_MEANDER_MIN_WAVELENGTH, width * RIVER_MEANDER_WAVELENGTH_PER_WIDTH);
+      if (i > 0) phase += (arc - sampled.arcs[i - 1]) / wavelength;
 
       // Direction from the neighbours rather than from one segment, so the normal turns smoothly
       // through the original polyline's corners instead of snapping at them.
@@ -102,8 +125,8 @@ export function createCentrelineShaper(seed: number): CentrelineShaper {
       if (length <= 0) return point;
 
       const wave =
-        (wiggle2D(arc / RIVER_MEANDER_WAVELENGTH, lane) +
-          RIVER_MEANDER_DETAIL_RATIO * wiggle2D(arc / RIVER_MEANDER_DETAIL_WAVELENGTH, lane + 11.3)) *
+        (wiggle2D(phase, lane) +
+          RIVER_MEANDER_DETAIL_RATIO * wiggle2D(phase / RIVER_MEANDER_DETAIL_WAVELENGTH_RATIO, lane + 11.3)) *
         detailNorm;
 
       // Three independent ceilings, smallest wins: a flat maximum, a fraction of the border this
@@ -113,13 +136,15 @@ export function createCentrelineShaper(seed: number): CentrelineShaper {
       // the line out of the cells its path runs through - and so out of its own zones.
       const room = Math.min(
         RIVER_MEANDER_MAX_AMPLITUDE,
+        width * RIVER_MEANDER_AMPLITUDE_PER_WIDTH,
         sampled.rooms[i] * RIVER_MEANDER_ROOM_FRACTION,
         clearanceAt(point) * RIVER_MEANDER_CLEARANCE_FRACTION,
       );
       const taper =
         smoothstep(0, RIVER_MEANDER_END_TAPER, arc) *
         smoothstep(0, RIVER_MEANDER_END_TAPER, sampled.total - arc);
-      const offset = Math.max(-1, Math.min(1, wave * RIVER_MEANDER_GAIN)) * room * taper;
+      const straight = 1 - RIVER_MEANDER_BEND_DAMPING * smoothstep(RIVER_MEANDER_BEND_ANGLE[0], RIVER_MEANDER_BEND_ANGLE[1], turnAt(i));
+      const offset = Math.max(-1, Math.min(1, wave * RIVER_MEANDER_GAIN)) * room * taper * straight;
 
       return { x: point.x + (-dz / length) * offset, z: point.z + (dx / length) * offset };
     });
