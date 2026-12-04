@@ -88,3 +88,9 @@ design). **value** is the lit front's mean brightness where the silhouette is; u
   `armoury` and `lineup` tabs give line-ups already (`tab=armoury`).
 - **Texel density, part axes, section plane**: not needed so far.
 - A GPU path: software GL is enough for model checks and leaves the user's GPU alone.
+
+## Whole-world pictures
+
+`npm run probe -- scripts/tools/worldMap.mjs [config] [seeds] [size=1200] [at=x,z,m] [dim=id] [out=maps]`
+draws a world to `maps/<config>-<seed>.png` without the game: heights, water, zone borders, roads, bridges and
+numbered places (listed in the .txt beside it), north up, with a grid in world coordinates.

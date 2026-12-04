@@ -37,3 +37,5 @@ assets_work
 shots/
 # Team task lists (WORKFLOW.md): local to the main checkout
 tasks/
+# Pictures of scripts/tools/worldMap.mjs
+maps/
