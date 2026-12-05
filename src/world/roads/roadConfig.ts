@@ -58,6 +58,9 @@ export const TRACK_SECOND_WITHIN = 1.15;
 // can stand a little nearer - but never inside the corridor. Over the riverLevels and vale probe
 // worlds (10) it took junctions within 120 of a river from 26 of 50 (the nearest 2 off the
 // centreline) to 1 of 28 (at 114), bridges meeting end to end from 8 to 0, for 3.5% more road.
+// The rule holds for every step that is not along a road already laid: between two road nodes with no
+// road from one to the other it was once skipped, and a route forked in the middle of a river
+// (riverLevels seed 1338: three bridges meeting 16 m off the centreline).
 export const ROAD_JUNCTION_RIVER_CLEARANCE = 120;
 
 // Inside the corridor the grade limit is suspended. River banks are cut at RIVER_BANK_SLOPE (0.25)

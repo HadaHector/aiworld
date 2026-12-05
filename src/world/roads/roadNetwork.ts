@@ -570,6 +570,8 @@ export function createRoadPlanner(
   const edgeKey = (a: number, b: number): string => (a < b ? `${a}>${b}` : `${b}>${a}`);
   /** Every lattice step a laid road runs along: a route's step on one of these is on that road. */
   const roadEdges = new Set<string>();
+  /** Whether a road already runs from one lattice node to the other. */
+  const roadStep = (a: number, b: number): boolean => roadEdges.has(edgeKey(a, b));
 
   /**
    * Where each lattice node on a road lies on it, up to half a grid step off the node (see
@@ -820,6 +822,7 @@ export function createRoadPlanner(
       to: approach(toGate),
       zones: new Set([fromSite.areaId, toSite.areaId]),
       roadNodes,
+      roadStep,
       detourFactor: kind === "link" ? undefined : ROAD_RESCUE_DETOUR_FACTOR,
       avoid: interiors,
     });
@@ -1090,7 +1093,7 @@ export function createRoadPlanner(
       ...(place.fixedGates ? [] : [interior(place)]),
     ];
     const zones = new Set([place.areaId, home.areaId]);
-    const result = pathfinder.findPath({ from, to, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
+    const result = pathfinder.findPath({ from, to, zones, roadNodes, roadStep, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
     expansions += result.expansions;
     const nodes = result.nodes;
     if (!nodes) return null;
@@ -1216,7 +1219,7 @@ export function createRoadPlanner(
     ];
     const zones = new Set([feature.areaId, pathfinder.zoneOfNode(target)]);
     // As a rescue is: it is this place's only road, and an indirect one beats none.
-    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
+    const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, roadStep, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
     expansions += result.expansions;
     if (!result.nodes) {
       spursFailed++;

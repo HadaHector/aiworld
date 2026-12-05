@@ -134,6 +134,8 @@ export interface PathRequest {
   zones: Set<number>;
   /** Grid nodes already carrying road - the discount that produces junctions and shared trunks. */
   roadNodes: Set<number>;
+  /** Whether a road already runs from one node to the other (two road nodes need not be joined). */
+  roadStep(a: number, b: number): boolean;
   /** Overrides ROAD_MAX_DETOUR_FACTOR, for the rescue pass. */
   detourFactor?: number;
   /** Ground the route may not enter (other than at its own two ends) - settlement interiors, so a
@@ -367,14 +369,15 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
 
   function nearRiver(current: number, next: number, dx: number, dz: number, roadNodes: Set<number>, fromGround: GroundNode, toGround: GroundNode): boolean {
     const clear = (node: GroundNode): boolean => node.riverGap >= ROAD_JUNCTION_RIVER_CLEARANCE;
-    if (roadNodes.has(current) !== roadNodes.has(next)) return !clear(fromGround) || !clear(toGround);
+    // Joining, leaving, or stepping across from one road to another: not by a river either.
+    if (roadNodes.has(current) || roadNodes.has(next)) return !clear(fromGround) || !clear(toGround);
     if (dx === 0 || dz === 0) return false;
     const a = nodeKey(keyToGx(current) + dx, keyToGz(current));
     const b = nodeKey(keyToGx(current), keyToGz(current) + dz);
     return roadNodes.has(a) && roadNodes.has(b) && (!clear(groundAt(a)) || !clear(groundAt(b)) || !clear(fromGround) || !clear(toGround));
   }
 
-  function findPath({ from, to, zones, roadNodes, detourFactor, avoid = [], bridgeWeight = ROAD_RIVER_CROSSING_WEIGHT, heuristicWeight = ROAD_HEURISTIC_WEIGHT }: PathRequest): PathResult {
+  function findPath({ from, to, zones, roadNodes, roadStep, detourFactor, avoid = [], bridgeWeight = ROAD_RIVER_CROSSING_WEIGHT, heuristicWeight = ROAD_HEURISTIC_WEIGHT }: PathRequest): PathResult {
     const startKey = nodeKey(Math.round(from.x / ROAD_GRID), Math.round(from.z / ROAD_GRID));
     const goalKey = nodeKey(Math.round(to.x / ROAD_GRID), Math.round(to.z / ROAD_GRID));
     if (startKey === goalKey) return { nodes: [startKey], expansions: 0, capped: false };
@@ -435,7 +438,7 @@ export function createRoadPathfinder(sampleTerrain: TerrainSampler): RoadPathfin
         // Near a river a route keeps to itself: it neither joins nor leaves a road there (a step
         // with one end on the network), nor cuts across one between nodes (a diagonal past two of
         // its nodes) - each would be a junction by the water. See ROAD_JUNCTION_RIVER_CLEARANCE.
-        if (!onRoad && nearRiver(current, nextKey, dx, dz, roadNodes, fromGround, toGround)) continue;
+        if (!roadStep(current, nextKey) && nearRiver(current, nextKey, dx, dz, roadNodes, fromGround, toGround)) continue;
         const alongside = !onRoad && besideRoad(current, roadNodes) && besideRoad(nextKey, roadNodes);
         const from = nodePoint(current);
         const middle = fineGroundAt((from.x + next.x) / 2, (from.z + next.z) / 2);
