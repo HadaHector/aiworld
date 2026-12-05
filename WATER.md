@@ -260,8 +260,8 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   runs there (before, one over 3.5 m up got no bridge and its bank filled the river). A river draining into the sea is
   run straight on from its mouth until the coast as drawn (wobble and shore hills included), so no land is left
   between them (`areaField.ts`).
-- **A bridge's approach banks down like any road** (2026-11-25). The ground is graded to the nearest road
-  *off* a bridge (`RoadQuery.groundDistance`, `roadField.ts`), not to the nearest road: where the deck
+- **A bridge's approach banks down like any road** (2026-11-25). The ground is graded to the roads
+  *off* a bridge (`RoadQuery.graded`, `roadField.ts`): where the deck
   became the nearest, grading stopped, and an approach filled above the ground beside it ended in a wall
   along that line (seed 7 with the polygon logging camp, by 865, 192: 6.4 to 2.8 m in a metre). Past an
   approach's end at a bridge its level ground stops at the deck's start and the bank fans out from there
@@ -269,6 +269,11 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   down to that end's level, steeper than `BRIDGE_APPROACH_GRADE` where it must, instead of lifting the
   end over the street it meets (seed 1338, by 1604, 1051: 2.2 m). Steepest 1 m step within 30 m of a
   bridge end over the 10 probe worlds, water and pads aside: 6.23 -> 2.35 m.
+- **Roads are blended where they meet or pass** (2026-12-05). The ground used to take the height of the
+  one nearest road, so it jumped wherever that changed: switchbacks, junctions, roads side by side (up to
+  8.5 m on a mountain). Now every stretch in reach asks for its height, as strongly as its level ground
+  and shoulder reach, the nearer counting far more; a road's cross-section fades out where another is
+  as near. Roads that arrive at a junction at different heights are not yet made to agree.
 - **Not done.** Where a river meets the sea there is a visible seam: the two surfaces are different
   shaders (the ocean draws reflection and glint only, its colour from the terrain's tint; the river its own
   body colour, its ripples in its own frame). Agreed with the user to leave for later; the way to do it:

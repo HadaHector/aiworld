@@ -19,9 +19,6 @@ import { NO_ROLL, placeFeatures, placeRoadsideFeatures, rollCellFeatures, settle
 import { createFeatureField, type FeatureField } from "../features/featureField";
 import {
   ROAD_HALF_WIDTH,
-  ROAD_SIDE_SLOPE,
-  ROAD_SHOULDER_MIN,
-  ROAD_SHOULDER_MAX,
   ROAD_QUERY_RADIUS,
   roadMiddleShare,
   roadProfileOffset,
@@ -360,21 +357,13 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     let roadMiddle = 0;
     let roadAbandoned = 0;
     if (roadField) {
-      const road = roadField.query(worldX, worldZ);
+      const road = roadField.query(worldX, worldZ, valleyed);
       // A road on a bridge leaves the ground under it be - nor is it painted there.
       roadGap = road.bridged ? Infinity : road.distance;
-      // Graded to the nearest road off a bridge, even where a deck is nearer: an approach's bank runs
-      // on round its end at the bridge, or its fill stood as a wall where the deck took over as the
-      // nearest road (seed 7, by 865, 192: 6.4 to 2.8 m in a metre, with the polygon logging camp).
-      if (road.groundDistance < ROAD_QUERY_RADIUS) {
-        // The shoulder is as wide as it has to be to get from the road's level back to the
-        // ground's at ROAD_SIDE_SLOPE, so its gradient is the constant and its width follows.
-        // A fixed width would be a wall wherever the cut or fill happened to be deep.
-        const drop = Math.abs(valleyed - road.groundHeight);
-        const shoulder = Math.min(ROAD_SHOULDER_MAX, Math.max(ROAD_SHOULDER_MIN, drop / ROAD_SIDE_SLOPE));
-        const blend = (1 - smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + shoulder, road.groundDistance)) * road.groundTaper;
-        height = lerp(valleyed, road.groundHeight, blend);
-      }
+      // Graded to the roads off their bridges, all in reach blended (roadField.ts). (Blended after
+      // a deck is left out, even where it is nearer: an approach's bank runs on round its end at the
+      // bridge, or its fill stood as a wall under the deck - seed 7, by 865, 192.)
+      height = road.graded;
       if (!road.bridged && road.distance < ROAD_QUERY_RADIUS) {
         // Its cross-section on top: a crown, ditches, a track worn down into the ground.
         if (road.profile) {

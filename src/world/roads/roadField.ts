@@ -1,4 +1,5 @@
-import { ROAD_CLASSES, ROAD_HALF_WIDTH, type RoadClassId, type RoadProfile } from "./roadConfig";
+import { ROAD_CLASSES, ROAD_HALF_WIDTH, ROAD_SIDE_SLOPE, ROAD_SHOULDER_MIN, ROAD_SHOULDER_MAX, type RoadClassId, type RoadProfile } from "./roadConfig";
+import { smoothstep } from "../mathUtils";
 import type { CellPoint } from "../cells/cellGrid";
 
 /** Anything the ground is graded to and painted as road: countryside roads and settlement streets. */
@@ -39,19 +40,23 @@ export interface RoadQuery {
   profileWeight: number;
   /** Whether the nearest road is on a bridge there. */
   bridged: boolean;
-  /** The road the ground is graded to: the nearest one NOT on a bridge, so the ground beside a
-   *  bridge's start still banks down from its approach - its distance, surface height and taper.
-   *  Past the end of an approach at a bridge its level ground stops at the bridge's start and the
-   *  bank begins there (the abutment), so the ground under the deck's end runs down at the side
-   *  slope instead of standing as a wall where the deck takes over as the nearest road. Infinity
-   *  when none is in reach. */
-  groundDistance: number;
-  groundHeight: number;
-  groundTaper: number;
+  /** The ground there, `ground` as it lay, graded to the roads: every stretch in reach that is not
+   *  on a bridge says what height it wants and how strongly (fully on its level ground, fading out
+   *  across its shoulder), and the nearer a stretch the more its height counts - so each road is flat
+   *  on its own bed and the ground between two at different heights runs smoothly from one to the
+   *  other. Past the end of an approach at a bridge its level ground stops at the bridge's start and
+   *  the bank begins there (the abutment), so the ground under the deck's end runs down at the side
+   *  slope instead of standing as a wall. */
+  graded: number;
 }
 
 /** A road's cross-section fades in over this far from either of its ends. */
 const ROAD_PROFILE_END_FADE = 25;
+/** And toward another road: gone where the two are equally near (the cross-section changes over there,
+ *  and would step), all of it once the other is this much further off. */
+const ROAD_PROFILE_OTHER_FADE = 8;
+/** Stretches of one road this far apart along it (a switchback's legs) count as two roads for that. */
+const ROAD_PROFILE_SAME_REACH = 60;
 /** An ungraded path is still brought to its own height this near a bridge's end, fading out over the
  *  second distance on from there - it has to meet the deck. */
 const PATH_BRIDGE_APPROACH: [number, number] = [20, 45];
@@ -66,10 +71,11 @@ function gradingAt(segment: { ungraded: boolean; bridges: [number, number][] }, 
   return 1 - t * t * (3 - 2 * t);
 }
 
-const MISS: RoadQuery = { distance: Infinity, height: 0, taper: 0, profile: null, profileWeight: 0, bridged: false, groundDistance: Infinity, groundHeight: 0, groundTaper: 0 };
-
+const MISS = { distance: Infinity, height: 0, taper: 0, profile: null, profileWeight: 0, bridged: false };
 
 interface Segment {
+  /** Which line it is of. */
+  line: number;
   x0: number;
   z0: number;
   dx: number;
@@ -116,7 +122,7 @@ function bucketKey(gx: number, gz: number): number {
 }
 
 export interface RoadField {
-  query(x: number, z: number): RoadQuery;
+  query(x: number, z: number, ground: number): RoadQuery;
   /** Segments held, for reporting what the index costs. */
   segmentCount: number;
 }
@@ -133,7 +139,7 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
   const buckets = new Map<number, Segment[]>();
   let segmentCount = 0;
 
-  for (const link of links) {
+  for (const [line, link] of links.entries()) {
     const points = link.points;
     const heights = link.heights;
     if (points.length < 2 || heights.length !== points.length) continue;
@@ -155,6 +161,7 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
       const dz = b.z - a.z;
       const lengthSq = dx * dx + dz * dz;
       const segment: Segment = {
+        line,
         x0: a.x,
         z0: a.z,
         dx,
@@ -200,16 +207,29 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
 
   const searchRadiusSq = searchRadius * searchRadius;
 
-  function query(x: number, z: number): RoadQuery {
+  const taperAt = (segment: Segment, u: number): number => {
+    const arc = segment.a0 + (segment.a1 - segment.a0) * u;
+    const t = segment.taperEnds ? Math.min(1, Math.max(0, Math.min(arc, segment.total - arc) / endTaper)) : 1;
+    return t * t * (3 - 2 * t);
+  };
+
+  // The last query's segments in reach: each one's distance, for the cross-section's fade.
+  const near: Segment[] = [];
+  const nearDistance: number[] = [];
+
+  function query(x: number, z: number, ground: number): RoadQuery {
     const bucket = buckets.get(bucketKey(Math.floor(x / BUCKET_SIZE), Math.floor(z / BUCKET_SIZE)));
-    if (!bucket) return MISS;
+    if (!bucket) return { ...MISS, graded: ground };
 
     let bestDistSq = Infinity;
     let best: Segment | null = null;
     let bestU = 0;
-    let groundDistSq = Infinity;
-    let ground: Segment | null = null;
-    let groundU = 0;
+    // The grading: the strongest any stretch asks for, and the heights asked weighted.
+    let amount = 0;
+    let heights = 0;
+    let weights = 0;
+    near.length = 0;
+    nearDistance.length = 0;
     for (const segment of bucket) {
       const px = x - segment.x0;
       const pz = z - segment.z0;
@@ -221,51 +241,66 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
       // own width covers.
       const width = segment.w0 + (segment.w1 - segment.w0) * u;
       const distSq = (ox * ox + oz * oz) / (width * width);
+      if (distSq > searchRadiusSq) continue;
+      const distance = Math.sqrt(distSq);
+      near.push(segment);
+      nearDistance.push(distance);
       if (distSq < bestDistSq) {
         bestDistSq = distSq;
         best = segment;
         bestU = u;
       }
-      // A path away from any bridge grades nothing, and so hides no road beside it that does.
-      if (segment.bridged || gradingAt(segment, segment.a0 + (segment.a1 - segment.a0) * u) <= 0) continue;
+      if (segment.bridged) continue;
+      // A path away from any bridge grades nothing.
+      const grading = taperAt(segment, u) * gradingAt(segment, segment.a0 + (segment.a1 - segment.a0) * u);
+      if (grading <= 0) continue;
       // The abutment: past an approach's end at a bridge, the distance is to the edge of its level
       // ground, measured on from the bridge's start - so the bank starts there, not a half-width on.
-      let groundSq = distSq;
+      let from = distance;
       if ((along > 1 && segment.abutsEnd) || (along < 0 && segment.abutsStart)) {
         const length = Math.sqrt(segment.lengthSq);
         const beyond = ((along > 1 ? along - 1 : -along) * length) / width;
         const across = Math.abs(px * segment.dz - pz * segment.dx) / length / width;
-        const reach = ROAD_HALF_WIDTH + Math.hypot(Math.max(0, across - ROAD_HALF_WIDTH), beyond);
-        groundSq = reach * reach;
+        from = ROAD_HALF_WIDTH + Math.hypot(Math.max(0, across - ROAD_HALF_WIDTH), beyond);
       }
-      if (groundSq < groundDistSq) {
-        groundDistSq = groundSq;
-        ground = segment;
-        groundU = u;
-      }
+      const height = segment.h0 + (segment.h1 - segment.h0) * u;
+      // The shoulder is as wide as it has to be to get from the road's level back to the ground's at
+      // ROAD_SIDE_SLOPE, so its gradient is the constant and its width follows. A fixed width would be
+      // a wall wherever the cut or fill happened to be deep.
+      const shoulder = Math.min(ROAD_SHOULDER_MAX, Math.max(ROAD_SHOULDER_MIN, Math.abs(ground - height) / ROAD_SIDE_SLOPE));
+      const blend = (1 - smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + shoulder, from)) * grading;
+      if (blend <= 0) continue;
+      amount = Math.max(amount, blend);
+      // Falling off steeply with distance, so on a road's own middle the others hardly count.
+      const close = 1 / (1 + (from * from) / 4);
+      const weight = blend * close * close * close;
+      heights += height * weight;
+      weights += weight;
     }
-    if (!best || bestDistSq > searchRadiusSq) return MISS;
-    const taperAt = (segment: Segment, u: number): number => {
-      const arc = segment.a0 + (segment.a1 - segment.a0) * u;
-      const t = segment.taperEnds ? Math.min(1, Math.max(0, Math.min(arc, segment.total - arc) / endTaper)) : 1;
-      return t * t * (3 - 2 * t);
-    };
-    const groundHit = ground !== null && groundDistSq <= searchRadiusSq;
+    const graded = weights > 0 ? ground + (heights / weights - ground) * amount : ground;
+    if (!best) return { ...MISS, graded };
 
     const arc = best.a0 + (best.a1 - best.a0) * bestU;
     const fromEnds = Math.min(arc, best.total - arc);
     const t = best.taperEnds ? Math.min(1, Math.max(0, fromEnds / endTaper)) : 1;
+    const distance = Math.sqrt(bestDistSq);
+    let other = Infinity;
+    for (let i = 0; i < near.length; i++) {
+      const segment = near[i];
+      if (segment.line === best.line && Math.abs((segment.a0 + segment.a1) / 2 - arc) < ROAD_PROFILE_SAME_REACH) continue;
+      other = Math.min(other, nearDistance[i]);
+    }
     return {
-      distance: Math.sqrt(bestDistSq),
+      distance,
       height: best.h0 + (best.h1 - best.h0) * bestU,
       taper: t * t * (3 - 2 * t),
       profile: best.profile,
       // (And toward a bridge's ends, where the deck takes over from the ground.)
-      profileWeight: Math.min(1, Math.min(fromEnds, ...best.bridges.map(([s0, s1]) => Math.max(0, s0 - arc, arc - s1))) / ROAD_PROFILE_END_FADE),
+      profileWeight:
+        Math.min(1, Math.min(fromEnds, ...best.bridges.map(([s0, s1]) => Math.max(0, s0 - arc, arc - s1))) / ROAD_PROFILE_END_FADE) *
+        Math.min(1, (other - distance) / ROAD_PROFILE_OTHER_FADE),
       bridged: best.bridged,
-      groundDistance: groundHit ? Math.sqrt(groundDistSq) : Infinity,
-      groundHeight: groundHit ? ground!.h0 + (ground!.h1 - ground!.h0) * groundU : 0,
-      groundTaper: groundHit ? taperAt(ground!, groundU) * gradingAt(ground!, ground!.a0 + (ground!.a1 - ground!.a0) * groundU) : 0,
+      graded,
     };
   }
 
