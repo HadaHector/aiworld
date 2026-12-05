@@ -289,7 +289,9 @@ const SHORE_THIN_TO = 1.6;
 /** The land grows out over the sea for the hills (ShoreHills.grow) except near a river - its mouth
  *  stays open, an estuary through the hills - fading in between these distances from its line. */
 const SHORE_GROW_RIVER_INNER = 40;
-const SHORE_GROW_RIVER_OUTER = 260;
+// The outer one is the river field's own reach: past it the distance reads as Infinity, and anything
+// still fading there would step - the grown coast did, by some 9 m, and the hill standing on it.
+const SHORE_GROW_RIVER_OUTER = RIVER_QUERY_RADIUS;
 /** Nor near water the land closes round: its shore stays where the cells put it, and the grown
  *  coast fades in over this distance from it. */
 const SHORE_GROW_ENCLOSED_REACH = 150;
