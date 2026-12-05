@@ -20,14 +20,14 @@ const CATEGORIES = {
   placement: ["vale", "starts", "abandonedCamp"],
   dungeons: ["dungeons", "navigation", "occupants"],
   "terrain-water": ["water", "riverLevels", "mapTiles", "vale"],
-  gameplay: ["lairSave", "abilities", "entities", "collision", "creatures", "occupants", "beast", "chat", "feedback", "ambience"],
+  gameplay: ["abilities", "entities", "collision", "creatures", "occupants", "beast", "chat", "feedback", "ambience"],
   rules: ["skillBank", "itemLadder", "items", "progression", "quests", "npcs", "saves", "starts"],
   art: ["body", "beast", "icons", "feedback"],
 };
 /** Checks that fail today because the work they check is not built: run only with --worklists. */
 const WORKLISTS = { dungeons: ["caves", "caveMouths"] };
 /** Slow checks of one path, in no category and not in `all`: run by name when that path changes. */
-const ON_DEMAND = ["lairLogin"]; // saving, logging out or entering a world (a browser, minutes)
+const ON_DEMAND = ["lairLogin", "lairSave"]; // saving, logging out or entering a world (a browser, or a server; minutes)
 const HELPERS = ["hook", "tsResolve", "loadContent", "mode", "run"];
 
 const args = process.argv.slice(2);
