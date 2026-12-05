@@ -251,6 +251,9 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   probe worlds (10): junctions within 120 m of a river 26 of 50 -> 1 of 28 (an anchor off its node, at
   114 m), bridges meeting end to end 8 -> 0, low bridge ends 2 -> 0, bridges 25 -> 26, road 40.0 -> 41.4 km;
   every settlement and feature still has its road, though more candidate links find no route (6 against 2).
+- **Dry side valleys** (2026-12-05): dried-up tributaries, narrow valleys climbing from both banks of the rivers
+  with no water in them, up to three times a river's steepness and about a third of its length (`dryValleys.ts`,
+  `DRY_VALLEY_*` in `riverConfig.ts`). They only cut the ground; nothing special grows or lies in them yet.
 - **Meanders go by the river's size** (2026-12-04): their length and swing are so many widths of the river there,
   and they fade where the path already bends (`riverCentreline.ts`, `riverConfig.ts`).
 - **No river is dammed** (2026-12-03). A road is bridged wherever its ground is under water, however high the road

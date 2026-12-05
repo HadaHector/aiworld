@@ -199,3 +199,23 @@ export const RIVER_FORD_DEPTH = 0.25;
 export const RIVER_FORD_MIN_LENGTH = 700;
 // The margin added to a river's computed reach (its jitter, a little more) so water at the edge is not cut off.
 export const RIVER_REACH_MARGIN = 3;
+
+// --- Dry side valleys (dryValleys.ts) ------------------------------------------------------
+export const DRY_VALLEY_SALT = 624;
+// One about every this many metres of each bank (half to one and a half of it).
+export const DRY_VALLEY_SPACING = 140;
+// How long one is, metres - about a third of a river - and the shortest kept.
+export const DRY_VALLEY_LENGTH: [number, number] = [180, 650];
+export const DRY_VALLEY_MIN_LENGTH = 70;
+export const DRY_VALLEY_STEP = 12;
+// How fast its bed may climb: three times a river's (RIVER_MAX_FALL).
+export const DRY_VALLEY_MAX_FALL = RIVER_MAX_FALL * 3;
+// How far under the ground its bed lies, shallowing to nothing at its head, and the most it cuts.
+export const DRY_VALLEY_DEPTH = 6;
+export const DRY_VALLEY_MAX_CUT = 16;
+// Half its flat bed, how fast its sides climb, and how far out it can cut (fading from 0.6 of it).
+export const DRY_VALLEY_BED_HALF_WIDTH = 3;
+export const DRY_VALLEY_SIDE_SLOPE = 0.5;
+export const DRY_VALLEY_REACH = 45;
+// One ends where it comes this near another.
+export const DRY_VALLEY_APART = 35;

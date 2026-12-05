@@ -36,6 +36,7 @@ import { createBaseNoise2D } from "./noise";
 import { compilePipeline, type CompiledPipeline } from "./pipeline/pipelineCompiler";
 import { createBoundaryHillEvaluator } from "./boundaryHills/boundaryHillsEvaluator";
 import { createRiverEvaluator } from "./rivers/riverEvaluator";
+import { createDryValleys, type DryValleys } from "./rivers/dryValleys";
 import { buildRiverProfiles, riverProfileAt, riverSprings, type RiverProfile, type RiverWaterSample } from "./rivers/riverLevels";
 import { RIVER_SPRING_ROCKS, RIVER_WATERLINE_FADE, RIVER_BED_HALF_WIDTH_MOUTH, RIVER_BED_HALF_WIDTH_SOURCE } from "./rivers/riverConfig";
 import { WATER_SURFACE, createFlatWaters, type FlatWaters } from "../water";
@@ -246,6 +247,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // Bound once the features are placed and before the roads are routed: a feature takes its ground
   // first, and the roads (its own track among them) are laid over what it left.
   let featureField: FeatureField | null = null;
+  // Cut once the ground and the rivers can be read, before anything is placed on it (dryValleys.ts).
+  let dryValleys: DryValleys | null = null;
   // The mounds raised for mouths with no hillside of their own (mouthMound.ts), added as they are
   // sited, so everything placed after one sees it.
   const mounds: Mound[] = [];
@@ -345,7 +348,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     const oceanFloorHeight = oceanFloorAt(worldX, worldZ);
     const landBlend = smoothstep(-1, 1, area.landmass);
     const blendedHeight = ownLevels ? carveOwnLevels(lerp(oceanFloorHeight, landHeight, landBlend)) : lerp(oceanFloorHeight, landHeight, landBlend);
-    let height = blendedHeight;
+    const valleyed = dryValleys ? dryValleys.carve(worldX, worldZ, blendedHeight) : blendedHeight;
+    let height = valleyed;
     let roadGap = Infinity;
     let roadMiddle = 0;
     let roadAbandoned = 0;
@@ -360,10 +364,10 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
         // The shoulder is as wide as it has to be to get from the road's level back to the
         // ground's at ROAD_SIDE_SLOPE, so its gradient is the constant and its width follows.
         // A fixed width would be a wall wherever the cut or fill happened to be deep.
-        const drop = Math.abs(blendedHeight - road.groundHeight);
+        const drop = Math.abs(valleyed - road.groundHeight);
         const shoulder = Math.min(ROAD_SHOULDER_MAX, Math.max(ROAD_SHOULDER_MIN, drop / ROAD_SIDE_SLOPE));
         const blend = (1 - smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + shoulder, road.groundDistance)) * road.groundTaper;
-        height = lerp(blendedHeight, road.groundHeight, blend);
+        height = lerp(valleyed, road.groundHeight, blend);
       }
       if (!road.bridged && road.distance < ROAD_QUERY_RADIUS) {
         // Its cross-section on top: a crown, ditches, a track worn down into the ground.
@@ -446,6 +450,14 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // because placing one is entirely a question about the finished terrain - how level it is, how
   // far above the water, how near a river.
   const kinds = content.featureKinds;
+  if (riverProfiles.length > 0) {
+    dryValleys = timed("Cutting dry valleys", () =>
+      createDryValleys(seed, riverProfiles, (x, z) => {
+        const s = sampleTerrain(x, z);
+        return { height: s.height, open: s.landmass > 0.6 && s.lakeFactor < 0.01 && s.height > s.waterSurface + 0.5 };
+      }),
+    );
+  }
   const rolls = timed("Rolling each cell's feature", () => rollCellFeatures(seed, landCellSites, sampleTerrain, kinds));
   // What each cell rolled and why it did or did not place (features/placementWhy.ts).
   const traces = rolls.map((roll, cell) => new CellTrace(cell, roll === NO_ROLL ? "none" : kinds[roll].id));
