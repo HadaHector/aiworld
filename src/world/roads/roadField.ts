@@ -52,6 +52,19 @@ export interface RoadQuery {
 
 /** A road's cross-section fades in over this far from either of its ends. */
 const ROAD_PROFILE_END_FADE = 25;
+/** An ungraded path is still brought to its own height this near a bridge's end, fading out over the
+ *  second distance on from there - it has to meet the deck. */
+const PATH_BRIDGE_APPROACH: [number, number] = [20, 45];
+
+/** How much of the ground's grading a segment does at arc length `arc`: all, or for a path only
+ *  what its bridges ask. */
+function gradingAt(segment: { ungraded: boolean; bridges: [number, number][] }, arc: number): number {
+  if (!segment.ungraded) return 1;
+  let near = Infinity;
+  for (const [s0, s1] of segment.bridges) near = Math.min(near, Math.max(0, s0 - arc, arc - s1));
+  const t = Math.min(1, Math.max(0, (near - PATH_BRIDGE_APPROACH[0]) / (PATH_BRIDGE_APPROACH[1] - PATH_BRIDGE_APPROACH[0])));
+  return 1 - t * t * (3 - 2 * t);
+}
 
 const MISS: RoadQuery = { distance: Infinity, height: 0, taper: 0, profile: null, profileWeight: 0, bridged: false, groundDistance: Infinity, groundHeight: 0, groundTaper: 0 };
 
@@ -73,6 +86,8 @@ interface Segment {
   w1: number;
   taperEnds: boolean;
   profile: RoadProfile | null;
+  /** A path that leaves the ground at its own height (RoadClass.ungraded). */
+  ungraded: boolean;
   /** Wholly on a bridge. */
   bridged: boolean;
   /** Its road's bridges, by arc length - its cross-section fades out toward their ends too. */
@@ -154,6 +169,7 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
         w1: (link.widthScale ?? 1) * (link.widths?.[i + 1] ?? 1),
         taperEnds: link.taperEnds ?? true,
         profile: link.roadClass ? (ROAD_CLASSES.find((c) => c.id === link.roadClass)?.profile ?? null) : null,
+        ungraded: ROAD_CLASSES.find((c) => c.id === link.roadClass)?.ungraded ?? false,
         bridged: (link.bridges ?? []).some(([s0, s1]) => travelled >= s0 - 1e-3 && travelled + lengths[i] <= s1 + 1e-3),
         bridges: link.bridges ?? [],
         abutsStart: false,
@@ -210,7 +226,8 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
         best = segment;
         bestU = u;
       }
-      if (segment.bridged) continue;
+      // A path away from any bridge grades nothing, and so hides no road beside it that does.
+      if (segment.bridged || gradingAt(segment, segment.a0 + (segment.a1 - segment.a0) * u) <= 0) continue;
       // The abutment: past an approach's end at a bridge, the distance is to the edge of its level
       // ground, measured on from the bridge's start - so the bank starts there, not a half-width on.
       let groundSq = distSq;
@@ -248,7 +265,7 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
       bridged: best.bridged,
       groundDistance: groundHit ? Math.sqrt(groundDistSq) : Infinity,
       groundHeight: groundHit ? ground!.h0 + (ground!.h1 - ground!.h0) * groundU : 0,
-      groundTaper: groundHit ? taperAt(ground!, groundU) : 0,
+      groundTaper: groundHit ? taperAt(ground!, groundU) * gradingAt(ground!, ground!.a0 + (ground!.a1 - ground!.a0) * groundU) : 0,
     };
   }
 

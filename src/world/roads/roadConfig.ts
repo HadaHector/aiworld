@@ -153,6 +153,8 @@ export interface RoadClass {
   minTraffic: number;
   width: number;
   profile: RoadProfile;
+  /** A path only: painted and a little worn, the ground left at its own height (but up to a bridge). */
+  ungraded?: boolean;
 }
 
 /**
@@ -187,11 +189,11 @@ export const ROAD_CLASSES: readonly RoadClass[] = [
   { id: "highway", minTraffic: 6, width: 1.25, profile: { crown: 0.75, ditch: { at: 10, depth: 2.1, width: 2.4 }, sink: 0, median: 2 } },
   { id: "road", minTraffic: 1, width: 1, profile: { crown: 0.45, ditch: { at: 10, depth: 1.2, width: 2.2 }, sink: 0, median: 2 } },
   // Worn into the ground, no made edge.
-  { id: "track", minTraffic: 0, width: 0.5, profile: { crown: 0, ditch: null, sink: 1.05, median: 0 } },
+  { id: "track", minTraffic: 0, width: 0.5, ungraded: true, profile: { crown: 0, ditch: null, sink: 0.45, median: 0 } },
   // Never picked by traffic (no traffic reaches Infinity): a stretch is given it when every route over
   // it leads to a place whose road block says `condition: "abandoned"` (see roadNetwork.ts). A
   // narrower track, trodden hardly at all, grass through its middle, painted as overgrown.
-  { id: "abandoned", minTraffic: Infinity, width: 0.4, profile: { crown: 0, ditch: null, sink: 0.3, median: 5, abandoned: true } },
+  { id: "abandoned", minTraffic: Infinity, width: 0.4, ungraded: true, profile: { crown: 0, ditch: null, sink: 0.15, median: 5, abandoned: true } },
 ];
 
 /** How much of a point lies on a road's unpaved middle (see RoadProfile.median), 0-1: all of it
