@@ -128,6 +128,11 @@ rivers run inland and reach the sea in a bay, every settlement is walkable from 
 later: the seed (W2) and the authored cell plan (W14: today a cell still rolls its feature, so a seed has
 1-4 settlements, and the start village is sometimes up in the shore hills).
 
+The shape of a shore hill (`areaField.ts`): from its ridge to the sea it stands at full height and goes
+straight down into the water, with no beach or apron under it; inland it falls away over `width`. Where
+there is none (open stretches, bays, thin land, river mouths) its **height** fades out, so a massif ends
+in a falling spur.
+
 ### Content per dimension
 
 Each dimension has its own `WorldContent`, resolved from the same packs:

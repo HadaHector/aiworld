@@ -220,6 +220,13 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   const evaluateBoundaryHill = createBoundaryHillEvaluator(seed, content.boundaryHillStyles);
   const carveRiver = createRiverEvaluator(seed);
 
+  // The zone borders' hill and the shore's, whichever stands higher here.
+  const hillAt = (area: ReturnType<typeof sampleArea>, x: number, z: number): number => {
+    const border = evaluateBoundaryHill(area.boundaryHillStyle, area.areaBorderGap, x, z);
+    const shore = area.shoreHill;
+    return shore ? Math.max(border, evaluateBoundaryHill(shore.style, shore.gap, x, z) * shore.strength) : border;
+  };
+
   // Water at its own level (riverLevels.ts): each river's surface runs from the ground it rises on down
   // to the sea. Worked out from the ground as the river finds it - before its own cut, after the coast
   // and the lakes - so it needs none of the river's own answers. Off, every river is legacy, as ever.
@@ -227,7 +234,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   const groundBeforeRiver = (x: number, z: number): number => {
     const area = sampleArea(x, z);
     const hillFade = smoothstep(RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER, area.riverGap);
-    const land = zoneHeight(x, z, area.areaWeights) + evaluateBoundaryHill(area.boundaryHillStyle, area.areaBorderGap, x, z) * hillFade;
+    const land = zoneHeight(x, z, area.areaWeights) + hillAt(area, x, z) * hillFade;
     return lerp(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), smoothstep(-1, 1, area.landmass));
   };
   const riverProfiles: RiverProfile[] = content.world.riverLevels ? timed("Levelling rivers", () => buildRiverProfiles(riverField.polylines, groundBeforeRiver, WATER_SURFACE, seed)) : [];
@@ -291,8 +298,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     // Faded out near a river rather than switched off by one - see RIVER_HILL_SUPPRESSION_INNER.
     // riverGap is Infinity where there is no river within reach, which smoothstep clamps to 1.
     const riverHillFade = smoothstep(RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER, area.riverGap);
-    const boundaryHill =
-      evaluateBoundaryHill(area.boundaryHillStyle, area.areaBorderGap, worldX, worldZ) * riverHillFade;
+    const boundaryHill = hillAt(area, worldX, worldZ) * riverHillFade;
 
     // Unclamped: where bedrock and the biome's detail dip below the sea together, the hollow fills
     // and is a pond - as deep as the ground goes, with its shore and shallows painted by the

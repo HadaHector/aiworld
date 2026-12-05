@@ -78,6 +78,9 @@ export interface AreaSample {
    *  basis of the boundary-hill falloff. Infinity when no other area is within the hill's reach. */
   areaBorderGap: number;
   boundaryHillStyle: BoundaryHillStyle | null;
+  /** The shore hill here (ShoreHills), if any: its style, the distance inland of its ridge (negative to
+   *  seaward), and how much of its height stands, 0-1. */
+  shoreHill: { style: BoundaryHillStyle; gap: number; strength: number } | null;
   lakeFactor: number;
   isRiverEdge: boolean;
   riverTaper: number; // 0 at a river's mouth, 1 at its far end - meaningless unless isRiverEdge
@@ -297,7 +300,14 @@ const SHORE_GROW_PASSES = 8;
 const SHORE_GROW_HOLD_FADE = 160;
 /** The coverage noise (ShoreHills.coverage): its frequency, and how soft a massif's end is in noise units. */
 const SHORE_COVER_FREQUENCY = 1 / 450;
-const SHORE_COVER_EDGE = 0.18;
+const SHORE_COVER_EDGE = 0.4;
+/** A shore hill is gone where a bay's nearness reaches this (0-1). */
+const SHORE_BAY_OPEN = 0.8;
+/** A shore hill rises from the water between these distances inland of the coast (negative: out to sea). */
+const SHORE_FOOT_OUT = -30;
+const SHORE_FOOT_IN = 60;
+/** Past this strength a shore hill is one for settlements and compounds to keep off. */
+const SHORE_HILL_KEEP_OFF = 0.25;
 
 interface ShoreField {
   /** Distance to the coast, positive on land; -Infinity outside the field. */
@@ -746,13 +756,13 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
     // True distance to the nearest river centreline, and where along that river this is (see below).
     const river = riverField.query(worldX, worldZ);
 
-    // Shore hills (ShoreHills): the land grows out over the open sea by `grow`, and a ridge runs a set
-    // distance inland of that new coast, parting for the bays - where the new coast falls back toward
-    // the old, so the sea reaches in and there is a beach where the hills part. The cells keep all the
-    // land they had: the hills stand on what was added. `shoreGap` is the distance to the crest, or
-    // Infinity where the biome raises none.
+    // Shore hills (ShoreHills): the land grows out over the open sea by `grow`, and a ridge runs `inset`
+    // inland of that new coast. From the ridge to the sea the hill stands at full height, going down into
+    // the water; inland of it, it falls away over `width`. Where there is to be none - bays (where the new
+    // coast falls back toward the old, so the sea reaches in and there is a beach), thin land, river
+    // mouths, open stretches - its height fades out (`strength`).
     const shore = shoreField ? primaryBiome.shoreHills : undefined;
-    let shoreGap = Infinity;
+    let shoreHill: AreaSample["shoreHill"] = null;
     let landmass = smoothstep(-COAST_BORDER_WIDTH, COAST_BORDER_WIDTH, rawEdgeGap) * 2 - 1;
     const toOldCoast = shore && shoreField ? shoreField.distance(worldX, worldZ) : -Infinity;
     if (shore && shoreField && toOldCoast > -Infinity) {
@@ -772,7 +782,6 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
       const grown = smoothstep(-COAST_BORDER_WIDTH, COAST_BORDER_WIDTH, 2 * toCoast) * 2 - 1;
       const keepOld = 1 - smoothstep(0, SHORE_GROW_ENCLOSED_REACH, shoreField.enclosedGap(worldX, worldZ));
       landmass = lerp(Math.max(landmass, grown), landmass, keepOld);
-      // A bay opens the ring: its gap grows past the hill's reach (and its edge jitter's).
       // Thin land (a peninsula) lets them go the same way: no ridge down the middle of a spit.
       const reach = shore.inset + shore.width;
       const thin = 1 - smoothstep(reach * SHORE_THIN_FROM, reach * SHORE_THIN_TO, shoreField.thickness(worldX, worldZ) + pulled);
@@ -788,7 +797,12 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
         const threshold = 1 - 2 * shore.coverage;
         open = 1 - smoothstep(threshold - SHORE_COVER_EDGE, threshold + SHORE_COVER_EDGE, n);
       }
-      shoreGap = Math.abs(toCoast - shore.inset) + Math.max(bay, thin, estuary, open) * shore.width * (1 + SHORE_EDGE_NOISE);
+      // Multiplied rather than the largest taken, which would crease where one takes over from another.
+      // The last factor brings the hill down to the water at the coast itself.
+      const strength =
+        (1 - smoothstep(0, SHORE_BAY_OPEN, bay)) * (1 - thin) * (1 - estuary) * (1 - open) * smoothstep(SHORE_FOOT_OUT, SHORE_FOOT_IN, toCoast);
+      // Negative to seaward of the ridge: full height there.
+      if (strength > 0) shoreHill = { style: shoreStyleFor(primaryBiome, shore), gap: toCoast - shore.inset, strength };
     }
 
     // Every area whose border is close enough to matter, not just the one owning the second-nearest
@@ -850,17 +864,13 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
     // precedence is applied as a fade in terrainSampler rather than as a style gate here: deciding
     // it by "is there a river near this point" made the hill appear at full height the moment that
     // went false.
-    let boundaryHillStyle =
+    const boundaryHillStyle =
       nearestOtherArea.index === -1
         ? null
         : resolveBoundaryHillStyle(seed, content.boundaryHillStyles, primaryBiome, areaBiomeOf(otherAreaId), primaryAreaId, otherAreaId);
-    // Whichever hill is nearer rules, and its distance is what everything that keeps off the hills
-    // (settlements, compounds) reads as areaBorderGap.
-    let hillGap = areaBorderGap;
-    if (shore && shoreGap < hillGap) {
-      boundaryHillStyle = shoreStyleFor(primaryBiome, shore);
-      hillGap = shoreGap;
-    }
+    // The distance to the nearest hill, a shore hill that stands to any height worth the name included:
+    // what everything that keeps off the hills (settlements, compounds) reads as areaBorderGap.
+    const hillGap = shoreHill && shoreHill.strength > SHORE_HILL_KEEP_OFF ? Math.min(areaBorderGap, Math.max(0, shoreHill.gap)) : areaBorderGap;
 
     return {
       landmass,
@@ -873,6 +883,7 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
       borderGap,
       areaBorderGap: hillGap,
       boundaryHillStyle,
+      shoreHill,
       lakeFactor,
       isRiverEdge,
       riverTaper,

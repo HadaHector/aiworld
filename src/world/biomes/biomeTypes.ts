@@ -218,7 +218,7 @@ export interface ShoreHills {
   grow: number;
   /** How far inland the crest runs from the (grown) coast. */
   inset: number;
-  /** How far from the crest the hill reaches, to either side. */
+  /** How far inland of the crest the hill reaches; to seaward it stands at full height to the water. */
   width: number;
   /** The crest's height. */
   peak: number;
@@ -231,7 +231,7 @@ export interface ShoreHills {
   /** Share of the coast the hills stand on, 0..1: below 1 the ring breaks into separate massifs with
    *  open shore between them (1: an unbroken ring but for the bays). */
   coverage: number;
-  /** How much steeper the hills' flanks are than the plain bell (1: the bell). */
+  /** How much steeper the landward flank is than the plain bell (1: the bell). */
   steepness: number;
   /** Multiplies the style's own noise - higher is more broken ground (1: as the style has it). */
   roughness: number;
