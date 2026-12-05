@@ -1,6 +1,7 @@
 import { deriveSeed } from "../../rng";
 import { smoothstep, lerp } from "../../mathUtils";
 import { createBaseNoise2D } from "../noise";
+import { SEA_LEVEL } from "../../cells/areaField";
 import {
   RIVER_BED_HEIGHT_MOUTH,
   RIVER_BED_HEIGHT_SOURCE,
@@ -11,6 +12,7 @@ import {
   RIVER_VALLEY_FADE_START,
   RIVER_EDGE_NOISE_FREQUENCY,
   RIVER_EDGE_NOISE_AMPLITUDE_RATIO,
+  RIVER_EDGE_NOISE_RISE,
   RIVER_EDGE_NOISE_SALT,
 } from "./riverConfig";
 
@@ -59,7 +61,11 @@ export function createRiverEvaluator(seed: number): RiverEvaluator & { edgeNoise
     const bedHalfWidth = water?.halfWidth ?? lerp(RIVER_BED_HALF_WIDTH_MOUTH, RIVER_BED_HALF_WIDTH_SOURCE, riverTaper);
     const bedHeight = water ? water.level - water.depth : lerp(RIVER_BED_HEIGHT_MOUTH, RIVER_BED_HEIGHT_SOURCE, riverTaper);
 
-    const jitter = (noise ?? edgeNoise(worldX, worldZ)) * bedHalfWidth * RIVER_EDGE_NOISE_AMPLITUDE_RATIO;
+    // The wobble dies out toward the water: none at the waterline and under it, where it widened the bed
+    // past the water drawn over it, all of it once the bank stands this far over the water.
+    const rise = bedHeight + RIVER_BANK_SLOPE * Math.max(0, riverGap - bedHalfWidth) - (water?.level ?? SEA_LEVEL);
+    const wobble = smoothstep(RIVER_EDGE_NOISE_RISE[0], RIVER_EDGE_NOISE_RISE[1], rise);
+    const jitter = wobble > 0 ? (noise ?? edgeNoise(worldX, worldZ)) * bedHalfWidth * RIVER_EDGE_NOISE_AMPLITUDE_RATIO * wobble : 0;
     // Jitter can push a point past the centerline; the bed is flat there anyway, and a negative
     // distance would make the bank start climbing again on the wrong side of it.
     const distance = Math.max(0, riverGap + jitter);

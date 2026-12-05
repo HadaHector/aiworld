@@ -49,8 +49,10 @@ export const RIVER_VALLEY_FADE_START = 0.6;
 // whichever (tapered) bed half-width is active at a given point, not a fixed amplitude. A flat bed
 // meets its bank at a definite line, so this carries more of the organic look than it did under the
 // old bell curve (where it was 0.01, about one world unit) and is scaled up to match.
-export const RIVER_EDGE_NOISE_FREQUENCY = 1 / 25;
+export const RIVER_EDGE_NOISE_FREQUENCY = 1 / 50;
 export const RIVER_EDGE_NOISE_AMPLITUDE_RATIO = 0.25;
+/** How high over the water the bank stands where the wobble begins and where it is all there, metres. */
+export const RIVER_EDGE_NOISE_RISE: [number, number] = [0.3, 4.5];
 
 // How far riverField.ts has to look for a centreline. Past this the carve is zero by construction,
 // so the answer cannot matter - but it must cover the widest possible valley INCLUDING a jitter

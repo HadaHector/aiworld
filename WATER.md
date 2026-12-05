@@ -274,6 +274,9 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   8.5 m on a mountain). Now every stretch in reach asks for its height, as strongly as its level ground
   and shoulder reach, the nearer counting far more; a road's cross-section fades out where another is
   as near. Roads that arrive at a junction at different heights are not yet made to agree.
+- **The valley's wobble stops short of the water** (2026-12-05). Its grain is 1/50 per metre (was 1/25),
+  and it fades out as the bank comes down to the water (`RIVER_EDGE_NOISE_RISE`): wobbling the waterline
+  widened the bed past the water drawn over it, whose edge then showed.
 - **Not done.** Where a river meets the sea there is a visible seam: the two surfaces are different
   shaders (the ocean draws reflection and glint only, its colour from the terrain's tint; the river its own
   body colour, its ripples in its own frame). Agreed with the user to leave for later; the way to do it:

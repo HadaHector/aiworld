@@ -3,9 +3,9 @@
 // the rock over the way in and the cave's first rooms that CAVE_MOUTH asks for - level at the mouth's
 // floor in front of it, and blended back into the land round it. A pure edit of the natural height, so a
 // site can be judged before it is raised.
-import { createNoise2D } from "simplex-noise";
 import { smoothstep } from "../mathUtils";
-import { mulberry32 } from "../rng";
+import { createWorldOctaveSampler } from "../terrain/noise";
+import { ridgedNoise2D } from "../terrain/pipeline/noiseGenerators";
 
 /** Where a mound stands: its slip's foot, its floor, uphill, and how far in front it levels. */
 export interface Mound {
@@ -39,15 +39,16 @@ const BLEND = 45;
 const CUT_SIDE = 30;
 const CUT_IN = 24;
 const CUT_FADE = 40;
-/** Rough rock, metres either way, and its grain. */
-const ROUGH = 2.5;
-const GRAIN = 1 / 17;
+/** Rough rock: the ridge hills' own noise (borderHills/jagged-ridge.json5), this tall in metres, taken
+ *  about its middle so the mound keeps its height on the whole. */
+const ROUGH = 16;
+const ROUGH_MIDDLE = 0.9;
 
 /** How far along and across a mound reaches from its foot. */
 export const MOUND_LENGTH = PROFILE[PROFILE.length - 1][0];
 export const MOUND_HALF_WIDTH = FLANK[1];
 
-const rough = createNoise2D(mulberry32(0x6d0f));
+const rough = ridgedNoise2D(createWorldOctaveSampler(0x6d0f), { octaves: 3, baseFrequency: 0.008, baseAmplitude: 1, persistence: 0.35, lacunarity: 2 }, 0.5);
 
 function profile(d: number): number {
   if (d <= 0) return 0;
@@ -73,7 +74,7 @@ export function moundHeight(m: Mound, x: number, z: number, natural: number): nu
   const back = d - ROUND * Math.max(0, a - ROUND_FROM) ** 2;
   const hill = profile(back) * (1 - smoothstep(FLANK[0], FLANK[1], a));
   // Rough only off the mouth: its slip and the way to it stay as shaped.
-  const bumps = rough(x * GRAIN, z * GRAIN) * ROUGH * smoothstep(14, 30, Math.hypot(Math.max(0, d - 22), a)) * smoothstep(2, 10, hill);
+  const bumps = (rough(x, z) - ROUGH_MIDDLE) * ROUGH * smoothstep(14, 30, Math.hypot(Math.max(0, d - 22), a)) * smoothstep(2, 10, hill);
   const made = m.y + hill + bumps;
   const shaped = natural + (made - natural) * (1 - smoothstep(0, BLEND, out));
   const fromCut = Math.min(Math.max(0, d), Math.hypot(Math.max(0, a - CUT_SIDE), Math.max(0, d - CUT_IN)));
