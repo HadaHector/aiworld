@@ -17,6 +17,8 @@ const quiet = (run) => { console.log = (...a) => (String(a[0]).startsWith("[") ?
 
 /** Ground this near a feature's level pad is the feature's own shaping. */
 const PAD_NEAR = 4;
+/** The coast's blend (landmass, -1 sea to 1 land) changing faster than this a metre is a sea cliff. */
+const COAST_STEEP = 0.02;
 /** A junction stands at least this far past a river's road corridor; two bridges' ends at least this far apart. */
 const JUNCTION_MARGIN = 15;
 const BRIDGES_APART = 20;
@@ -90,7 +92,10 @@ for (const seed of seeds.length ? seeds : [1338, 7, 4242, 90210]) {
         // is the seed's roll, so those are passed over - in both worlds. A pad edge is judged by whether the
         // feature can be walked to from 2 of 4 sides: featureReach.mjs, FEATURES.md *Reachable from two sides*.)
         const onPad = () => [[x, z], [x + dz / n, z - dx / n]].some(([px, pz]) => w.sampleTerrain(px, pz).padGap < PAD_NEAR);
-        if (prev !== null && Math.abs(h - prev) > worst && !onPad()) { worst = Math.abs(h - prev); at = `(${x.toFixed(0)}, ${z.toFixed(0)}) ${s} m off the line`; }
+        // Nor where the coast's own blend is what falls: high land meeting the sea within a few metres is
+        // a sea cliff, and these lines reach the coast in places (worlds here have the default wobble).
+        const seaCliff = () => Math.abs(w.sampleTerrain(x, z).landmass - w.sampleTerrain(x + dz / n, z - dx / n).landmass) > COAST_STEEP;
+        if (prev !== null && Math.abs(h - prev) > worst && !onPad() && !seaCliff()) { worst = Math.abs(h - prev); at = `(${x.toFixed(0)}, ${z.toFixed(0)}) ${s} m off the line`; }
         prev = h;
       }
     }
