@@ -140,16 +140,31 @@ export function createDryValleys(seed: number, rivers: readonly RiverProfile[], 
     const list = index.get(`${Math.floor(x / INDEX_CELL)},${Math.floor(z / INDEX_CELL)}`);
     if (!list) return ground;
     let carved = ground;
-    // Every segment cuts on its own and the lowest wins, so nothing steps where the nearest changes.
-    for (const [n, i] of list) {
+    // A valley at a time (its segments follow one another in the list): the nearest of its segments
+    // says how far off it is, and the bed is theirs weighted by nearness. Each cutting on its own, the
+    // lower one's round end notched a steep bed at every joint; the nearest's alone would step on the
+    // inside of a bend.
+    let from = 0;
+    while (from < list.length) {
+      const n = list[from][0];
       const v = valleys[n];
-      const ax = v.x[i], az = v.z[i], vx = v.x[i + 1] - ax, vz = v.z[i + 1] - az;
-      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
-      const d = Math.hypot(x - ax - vx * t, z - az - vz * t);
-      if (d >= DRY_VALLEY_REACH) continue;
-      const profile = lerp(v.bed[i], v.bed[i + 1], t) + DRY_VALLEY_SIDE_SLOPE * Math.max(0, d - DRY_VALLEY_BED_HALF_WIDTH);
+      let near = Infinity, sum = 0, weights = 0;
+      for (; from < list.length && list[from][0] === n; from++) {
+        const i = list[from][1];
+        const ax = v.x[i], az = v.z[i], vx = v.x[i + 1] - ax, vz = v.z[i + 1] - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
+        const d = Math.hypot(x - ax - vx * t, z - az - vz * t);
+        near = Math.min(near, d);
+        // (To nothing at the reach, so a segment coming into or leaving the list steps nothing.)
+        if (d >= DRY_VALLEY_REACH) continue;
+        const weight = (1 - d / DRY_VALLEY_REACH) ** 2 / (d ** 4 + 1);
+        sum += lerp(v.bed[i], v.bed[i + 1], t) * weight;
+        weights += weight;
+      }
+      if (near >= DRY_VALLEY_REACH) continue;
+      const profile = sum / weights + DRY_VALLEY_SIDE_SLOPE * Math.max(0, near - DRY_VALLEY_BED_HALF_WIDTH);
       if (profile >= ground) continue;
-      carved = Math.min(carved, ground - (ground - profile) * (1 - smoothstep(DRY_VALLEY_REACH * 0.6, DRY_VALLEY_REACH, d)));
+      carved = Math.min(carved, ground - (ground - profile) * (1 - smoothstep(DRY_VALLEY_REACH * 0.6, DRY_VALLEY_REACH, near)));
     }
     return carved;
   }
