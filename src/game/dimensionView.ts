@@ -293,22 +293,8 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
       showPreset();
       saveGraphicsSettings();
     },
-<<<<<<< HEAD
   };
   const graphicsPanel = createGraphicsOptions(handlers);
-=======
-    trees: { value: level(settings.trees), available: ["high"], onChange: (v) => world.trees.setVisible((settings.trees = v !== "off")) },
-    grass: { value: level(settings.grass), available: ["off", "high"], onChange: (v) => world.grass.setVisible((settings.grass = v !== "off")) },
-    shadows: { value: level(settings.shadows), available: ["off", "high"], onChange: (v) => world.setShadowsEnabled((settings.shadows = v !== "off")) },
-    ambientOcclusion: {
-      value: level(settings.ambientOcclusion.enabled),
-      available: ["off", "high"],
-      onChange: (v) => ambientOcclusion.setEnabled((settings.ambientOcclusion.enabled = v !== "off")),
-    },
-    flameDistance: { value: world.flameSettings.distance, min: FLAME_DISTANCE.min, max: FLAME_DISTANCE.max, onChange: (value) => (world.flameSettings.distance = value as number) },
-    fov: { value: settings.fov, onChange: (value) => setFov((settings.fov = value as number)) },
-  });
->>>>>>> claude/ui-options-menu
   const stopGraphicsReset = options.hud.addGraphicsReset?.(graphicsPanel.reset);
   dock(graphicsPanel.element, options.hud.graphics);
   // How ambient occlusion looks is ours, not the player's (SCALABILITY.md): its sliders are in the debug panel.
