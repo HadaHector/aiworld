@@ -1,4 +1,6 @@
-// The sound options (in the options window, ui/hud.ts): the music's volume and what is playing, the
+import { volumeRow } from "./optionControls";
+
+// The sound options (the options window's Sound tab, ui/optionsWindow.ts): the music's volume and what is playing, the
 // sound effects' volume and how much the screen shakes (FEEDBACK.md). All three are kept between visits.
 
 export interface MusicControl {
@@ -11,6 +13,8 @@ export interface MusicControl {
   /** How much the screen shakes in the player's own fights, 0 (never) to 1. */
   shake: number;
   setStatus: (text: string) => void;
+  /** Every volume back to its default (the options window's Reset). */
+  reset: () => void;
   /** Its element, for a HUD region to take (ui/hud.ts). */
   readonly element: HTMLElement;
 }
@@ -29,94 +33,82 @@ function testRun(): boolean {
   }
 }
 
-const toVolume =(p: number): number => (p / 100) ** 2;
-
-/** A name that mutes on a click and a slider, its setting kept under `key`. */
-function volumeSlider(symbol: string, title: string, key: string, fallback: number, onVolume: (volume: number) => void, quiet = false): { elements: HTMLElement[]; volume: number } {
-  let percent = fallback;
-  try {
-    const kept = Number(localStorage.getItem(key));
-    if (localStorage.getItem(key) !== null && Number.isFinite(kept)) percent = Math.min(100, Math.max(0, kept));
-  } catch {
-    // No storage: the default.
-  }
-  // Quiet (an automated test run): starts muted without touching the kept setting; a click on the name unmutes.
-  const restore = percent || fallback;
-  if (quiet) percent = 0;
-  const label = document.createElement("span");
-  label.textContent = symbol;
-  label.style.cssText = "cursor: pointer; white-space: nowrap;";
-  label.title = `${title} - click to mute`;
-  const slider = document.createElement("input");
-  slider.type = "range";
-  slider.min = "0";
-  slider.max = "100";
-  slider.value = String(percent);
-  slider.style.cssText = "width: 100%; margin: 0;";
-  slider.title = `${title} volume`;
-  const set = (p: number): void => {
-    percent = p;
-    slider.value = String(p);
-    label.style.opacity = p === 0 ? "0.4" : "1";
-    onVolume(toVolume(p));
-    try {
-      localStorage.setItem(key, String(p));
-    } catch {
-      // No storage: kept for this visit.
-    }
-  };
-  slider.value = String(percent);
-  let beforeMute = restore;
-  slider.addEventListener("input", () => set(Number(slider.value)));
-  label.addEventListener("click", () => {
-    if (percent > 0) {
-      beforeMute = percent;
-      set(0);
-    } else {
-      set(beforeMute);
-    }
-  });
-  // Keys pressed on the slider are the slider's, not the player's.
-  slider.addEventListener("keydown", (e) => e.stopPropagation());
-  label.style.opacity = percent === 0 ? "0.4" : "1";
-  return { elements: [label, slider], volume: toVolume(percent) };
-}
+const toVolume = (p: number): number => (p / 100) ** 2;
 
 export function createMusicControl(onVolume: (volume: number) => void, onEffects: (volume: number) => void = () => {}, onShake: (shake: number) => void = () => {}, onAmbience: (volume: number) => void = () => {}): MusicControl {
   const container = document.createElement("div");
-  container.style.cssText = `
-    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 100%; box-sizing: border-box;
-    background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3); border-radius: 4px;
-    padding: 6px 10px; font-family: sans-serif; font-size: 11px; color: #eee; white-space: nowrap;
-  `;
-  const music = volumeSlider("Music", "Music", MUSIC_KEY, 60, (v) => {
-    control.volume = v;
-    onVolume(v);
-  }, testRun());
-  const status = document.createElement("span");
-  status.style.cssText = "color: #aab; min-width: 60px; font-size: 10px;";
-  const effects = volumeSlider("Effects", "Effects", EFFECTS_KEY, 70, (v) => {
-    control.effects = v;
-    onEffects(v);
+  container.style.cssText = "display: flex; flex-direction: column;";
+  const music = volumeRow({
+    label: "Music",
+    help: "How loud the music is.",
+    key: MUSIC_KEY,
+    fallback: 60,
+    quiet: testRun(),
+    onVolume: (p) => {
+      control.volume = toVolume(p);
+      onVolume(control.volume);
+    },
   });
-  const ambience = volumeSlider("Ambience", "Ambience", AMBIENCE_KEY, 70, (v) => {
-    control.ambience = v;
-    onAmbience(v);
+  const effects = volumeRow({
+    label: "Effects",
+    help: "How loud blows, spells, footsteps and the interface are.",
+    key: EFFECTS_KEY,
+    fallback: 70,
+    onVolume: (p) => {
+      control.effects = toVolume(p);
+      onEffects(control.effects);
+    },
   });
-  const shake = volumeSlider("Screen shake", "Screen shake", SHAKE_KEY, 100, (v) => {
-    control.shake = v;
-    onShake(v);
+  const ambience = volumeRow({
+    label: "Ambience",
+    help: "How loud the world around you is: wind, rain, water and birds.",
+    key: AMBIENCE_KEY,
+    fallback: 70,
+    onVolume: (p) => {
+      control.ambience = toVolume(p);
+      onAmbience(control.ambience);
+    },
   });
-  const blank = (): HTMLElement => document.createElement("span");
-  container.append(...music.elements, status, ...effects.elements, blank(), ...ambience.elements, blank(), ...shake.elements, blank());
-  document.body.appendChild(container);
+  const shake = volumeRow({
+    label: "Screen shake",
+    help: "How much the screen shakes in your own fights.",
+    key: SHAKE_KEY,
+    fallback: 100,
+    onVolume: (p) => {
+      control.shake = toVolume(p);
+      onShake(control.shake);
+    },
+  });
+  const rows = [music, effects, ambience, shake];
+  for (const [title, members] of [["Volume", [music, effects, ambience]], ["Feel", [shake]]] as const) {
+    const group = document.createElement("div");
+    group.className = "opt-group";
+    const head = document.createElement("div");
+    head.className = "opt-group-head";
+    head.textContent = title;
+    group.appendChild(head);
+    for (const row of members) group.appendChild(row.element);
+    container.appendChild(group);
+  }
+  // What is playing, under the music's slider.
+  const status = document.createElement("div");
+  status.style.cssText = "color: #a89a7c; font-style: italic; font-size: 11px; padding: 0 8px 4px 188px; min-height: 14px;";
+  music.element.after(status);
 
-  const control: MusicControl = { volume: music.volume, effects: effects.volume, ambience: ambience.volume, shake: shake.volume, setStatus, element: container };
+  const control: MusicControl = {
+    volume: toVolume(music.percent),
+    effects: toVolume(effects.percent),
+    ambience: toVolume(ambience.percent),
+    shake: toVolume(shake.percent),
+    setStatus,
+    reset: () => rows.forEach((row) => row.reset()),
+    element: container,
+  };
   let lastStatus = "";
   function setStatus(text: string): void {
     if (text === lastStatus) return;
     lastStatus = text;
-    status.textContent = text;
+    status.textContent = text ? `♪ ${text}` : "";
   }
   return control;
 }

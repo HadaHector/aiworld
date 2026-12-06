@@ -66,7 +66,7 @@ export async function createShowcase(options: {
     packs: options.packSet.sources,
     look: { race: "human", outfit: "scout", seed: 1 },
     body: false,
-    hud: { graphics: options.hud.options.graphics, debugSettings: options.hud.debug.settings, debugStats: options.hud.debug.stats },
+    hud: { graphics: options.hud.options.graphics, addGraphicsReset: (reset) => options.hud.options.addReset("graphics", reset), debugSettings: options.hud.debug.settings, debugStats: options.hud.debug.stats },
   });
   const { scene, world, camera } = view;
   // The camera is the menu's, not the player's: no drag, no lock on the capsule.

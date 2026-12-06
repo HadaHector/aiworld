@@ -56,6 +56,7 @@ const musicControl = createMusicControl(
 );
 // The volumes and the shake are options (O), beside the graphics the dimension view adds.
 dock(musicControl.element, hud.options.sound);
+hud.options.addReset("sound", musicControl.reset);
 const music = createGameMusic(musicControl.volume);
 // While the loading screen is up the page generates worlds, holding its main thread for seconds -
 // where the music's scheduler runs: it schedules far ahead then, so the music plays through. The

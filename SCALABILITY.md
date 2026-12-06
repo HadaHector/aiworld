@@ -1,12 +1,13 @@
 # Scalability and the graphics options
 
 What the game could scale to run on weaker or stronger machines, and what the player's Graphics
-options should show (task Graphics #4), with the owner's answers worked in; nothing here is built yet.
+options should show (task Graphics #4), with the owner's answers worked in; of it only the window is built so far
+(*The window as built*, below).
 Preset values are first guesses, not measurements: each needs a profile before it is fixed.
 
 ## Where it starts from
 
-- The Options window has a Graphics section (`game/dimensionView.ts`, built with
+- The Options window had a Graphics section (`game/dimensionView.ts`, built with
   `debug/settingsPanel.ts`): draw distance (100-2000 m, default 800), trees, grass, shadows and ambient
   occlusion on or off, flame distance, field of view, AO strength and AO radius.
 - These settings are **not saved**: a reload starts again from the defaults in `game/session.ts`. Only
@@ -98,6 +99,25 @@ Low and High must look the same apart from noise and softness.
   distance belongs in an Interface section, if anywhere.
 - **Debug options** stay in the debug panel: wireframe, spectator, time of day, weather, dimension.
 - **Worker counts** are set from the machine (`hardwareConcurrency`), as today.
+
+### The window as built (UI)
+
+The Options window (O) stands in the middle of the screen: tabs Graphics, Sound and Interface down
+the left, the rows on the right, and a foot with a line of help for the row under the pointer and a
+Reset button for the open tab (two clicks). Changes apply at once.
+
+- `ui/optionsWindow.ts`: the window and its tabs (`hud.options`); `addReset(tab, fn)` adds to a
+  tab's Reset.
+- `ui/optionControls.ts`: the rows - slider, segmented choice, switch, the preset bar. A row says its
+  default, when it takes effect (a "hitch" tag for rebuild, "on reload" for restart) and its help.
+- `ui/graphicsOptions.ts`: every row of this plan, in the groups above, with the High preset as the
+  defaults. `createGraphicsOptions(handlers)` takes a handler per option id (`value`, `onChange`, and
+  for a choice the `available` values); **a row with no handler shows greyed out with a "not yet"
+  tag**, and a choice value not in `available` is struck out. To light up an option, pass its handler
+  in `game/dimensionView.ts`; the layout needs no change. `controls[id].show(value)` sets what a row
+  shows without calling back, for the preset switching to Custom or values read from a save.
+- Today's options are handled: draw distance, field of view, flame distance, and Off/High of trees,
+  grass, shadows and ambient occlusion. AO strength and radius moved to the debug panel.
 
 ## Presets (first guesses)
 

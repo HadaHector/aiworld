@@ -16,6 +16,7 @@ import { createDebugMap, type DebugMap } from "../debug/debugMap";
 import { createMapTileCache, type MapTileCache } from "../map/tileCache";
 import { hashString } from "../world/content/dimensions";
 import { createSettingsPanel, type SettingsPanel } from "../debug/settingsPanel";
+import { createGraphicsOptions } from "../ui/graphicsOptions";
 import { createPlaceLabels, type PlaceLabels } from "../ui/placeLabels";
 import { createTextureBrowser, type TextureBrowser } from "../debug/textureBrowser";
 import type { ViewSnapshot } from "../debug/positionPanel";
@@ -65,9 +66,9 @@ export interface DimensionViewOptions {
   /** False for a view with nobody in it - the world behind the main menu (FRONTEND.md): no body is
    *  built and the capsule is not drawn. */
   body?: boolean;
-  /** Where its panels go (ui/hud.ts): the graphics settings in the options window, the debug
-   *  switches and stats in the debug panel. */
-  hud: { graphics: HTMLElement; debugSettings: HTMLElement; debugStats: HTMLElement };
+  /** Where its panels go (ui/hud.ts): the graphics settings in the options window (with what its
+   *  Reset button calls), the debug switches and stats in the debug panel. */
+  hud: { graphics: HTMLElement; debugSettings: HTMLElement; debugStats: HTMLElement; addGraphicsReset?: (reset: () => void) => () => void };
 }
 
 /**
@@ -218,56 +219,30 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
   // Keyed by the seed and everything the packs say, so a change to either never shows an old tile.
   const mapTiles = createMapTileCache(`${seed}-${hashString(JSON.stringify(content)).toString(36)}`, content.dimension.id, world.buildMapTile);
   const debugMap = createDebugMap(world.sampleTerrain, world.worldExtent, world.materialLibrary, world.areaBounds, world.areaNames, world.settlements, world.features, world.landCellSites, world.cellPlacements, world.roads, content.dimension.links, starts, (x, z) => teleport(x, z), options.travel);
-  // The player's graphics options, in the options window...
-  const graphicsPanel: SettingsPanel = createSettingsPanel({
-    min: MIN_DRAW_DISTANCE,
-    max: MAX_DRAW_DISTANCE,
-    initial: settings.drawDistance,
-    onChange: (value) => {
-      settings.drawDistance = value;
-      world.setDrawDistance(value);
+  // The player's graphics options, in the options window's Graphics tab (ui/graphicsOptions.ts): the
+  // ones that work so far; the rest of SCALABILITY.md's rows show greyed out until they get a handler.
+  const level = (on: boolean): string => (on ? "high" : "off");
+  const graphicsPanel = createGraphicsOptions({
+    drawDistance: {
+      value: settings.drawDistance,
+      min: MIN_DRAW_DISTANCE,
+      max: MAX_DRAW_DISTANCE,
+      onChange: (value) => world.setDrawDistance((settings.drawDistance = value as number)),
     },
-    toggles: [
-      { label: "Trees", initial: settings.trees, onChange: (on) => world.trees.setVisible((settings.trees = on)) },
-      { label: "Grass", initial: settings.grass, onChange: (on) => world.grass.setVisible((settings.grass = on)) },
-      { label: "Shadows", initial: settings.shadows, onChange: (on) => world.setShadowsEnabled((settings.shadows = on)) },
-      { label: "Ambient occlusion", initial: settings.ambientOcclusion.enabled, onChange: (on) => ambientOcclusion.setEnabled((settings.ambientOcclusion.enabled = on)) },
-    ],
-    sliders: [
-      {
-        label: "Flame distance",
-        min: FLAME_DISTANCE.min,
-        max: FLAME_DISTANCE.max,
-        step: 5,
-        initial: world.flameSettings.distance,
-        format: (value) => `${value} m`,
-        onChange: (value) => (world.flameSettings.distance = value),
-      },
-      {
-        label: "Field of view",
-        min: 30,
-        max: 110,
-        step: 1,
-        initial: settings.fov,
-        format: (value) => `${value}°`,
-        onChange: (value) => setFov((settings.fov = value)),
-      },
-      {
-        label: "AO strength",
-        ...AO_STRENGTH_RANGE,
-        initial: settings.ambientOcclusion.strength,
-        onChange: (value) => ambientOcclusion.setStrength((settings.ambientOcclusion.strength = value)),
-      },
-      {
-        label: "AO radius",
-        ...AO_RADIUS_RANGE,
-        initial: settings.ambientOcclusion.radius,
-        format: (value) => `${value} m`,
-        onChange: (value) => ambientOcclusion.setRadius((settings.ambientOcclusion.radius = value)),
-      },
-    ],
+    trees: { value: level(settings.trees), available: ["off", "high"], onChange: (v) => world.trees.setVisible((settings.trees = v !== "off")) },
+    grass: { value: level(settings.grass), available: ["off", "high"], onChange: (v) => world.grass.setVisible((settings.grass = v !== "off")) },
+    shadows: { value: level(settings.shadows), available: ["off", "high"], onChange: (v) => world.setShadowsEnabled((settings.shadows = v !== "off")) },
+    ambientOcclusion: {
+      value: level(settings.ambientOcclusion.enabled),
+      available: ["off", "high"],
+      onChange: (v) => ambientOcclusion.setEnabled((settings.ambientOcclusion.enabled = v !== "off")),
+    },
+    flameDistance: { value: world.flameSettings.distance, min: FLAME_DISTANCE.min, max: FLAME_DISTANCE.max, onChange: (value) => (world.flameSettings.distance = value as number) },
+    fov: { value: settings.fov, onChange: (value) => setFov((settings.fov = value as number)) },
   });
+  const stopGraphicsReset = options.hud.addGraphicsReset?.(graphicsPanel.reset);
   dock(graphicsPanel.element, options.hud.graphics);
+  // How ambient occlusion looks is ours, not the player's (SCALABILITY.md): its sliders are in the debug panel.
   // ...and the developer's switches, in the debug panel.
   const settingsPanel: SettingsPanel = createSettingsPanel({
     toggles: [
@@ -284,6 +259,19 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
       },
     ],
     sliders: [
+      {
+        label: "AO strength",
+        ...AO_STRENGTH_RANGE,
+        initial: settings.ambientOcclusion.strength,
+        onChange: (value) => ambientOcclusion.setStrength((settings.ambientOcclusion.strength = value)),
+      },
+      {
+        label: "AO radius",
+        ...AO_RADIUS_RANGE,
+        initial: settings.ambientOcclusion.radius,
+        format: (value) => `${value} m`,
+        onChange: (value) => ambientOcclusion.setRadius((settings.ambientOcclusion.radius = value)),
+      },
       {
         label: "Time",
         min: 0,
@@ -358,7 +346,8 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
       debugMap.dispose();
       mapTiles.dispose();
       settingsPanel.dispose();
-      graphicsPanel.dispose();
+      graphicsPanel.element.remove();
+      stopGraphicsReset?.();
       ambientOcclusion.dispose();
       placeLabels.dispose();
       textureBrowser.dispose();
