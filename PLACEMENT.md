@@ -111,20 +111,19 @@ no longer do so.
 A first form, not the whole design: there is **no separate cell profile**; what a kind finds in a cell is the profile.
 
 - **Zones** are the areas (`primaryAreaId` of each cell). Each has one random stream (`ZONE_SALT`).
-- **How much:** a kind's count in a zone is the sum, over the zone's open cells, of its odds as a share of the
-  cell's biome total (the same chance each cell used to roll), the odd part by chance. No new content fields:
-  the biomes' `odds` are the densities. A cell with a settlement, or that rolled a cave, is full; roadside kinds
-  still go after the roads.
-- **What fits:** for each kind with a count above 0, `tryKind` runs in every open cell whose biome lists it (the
-  same 24 candidates, cached per kind and cell) and gives its best site and a fit (the compound's or quarry's score).
-- **Turns:** the kinds with the fewest spots go first; each turn a kind draws one among its spots that still suit
-  (a cell still open, 300 m from what is placed), weighted by fit squared, a third as much if one of its kind
-  is within 900 m.
+- **How much:** only the zone's total is fixed: the sum, over its open cells, of every placeable kind's odds as a
+  share of the cell's biome total, the odd part by chance. No count per kind, and no new content fields: the biomes'
+  `odds` are the weights. A cell with a settlement, or that rolled a cave, is full; roadside kinds still go after the roads.
+- **What fits:** a kind's spots are looked up when it is first drawn: `tryKind` in every open cell whose biome lists it
+  (same 24 candidates), giving its best site and a fit (the compound's or quarry's score).
+- **Turns, until the total is reached:** the kind furthest behind its share goes next (placed so far, plus a chance part,
+  over its weight), so no kind is added again while the others have far fewer, and a kind of small odds waits. It draws
+  among its spots that still suit (cell open, 300 m from what is placed), weighted by fit squared, a third as much if
+  one of its kind is within 900 m. A kind with no spot left drops out; the others fill its place.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.
 - **Gone:** the per-cell roll as a placement, and the stand-ins. Settlement and cave cells still come from `rollCellFeatures`.
-- **Effect (default world, 4 seeds):** about 13 s to 9.7 s for terrain and places; quarries 201 to 45 (they
-  were everyone's stand-in), fishing hamlets 6 to 12, abandoned camps 17 to 10, lodges 35 to 8, the druid grove 8 to 0
-  (odds 0.3). Cells are now left empty where nothing suits.
+- **Effect (default world, 4 seeds):** terrain and places about 13 s to 18 s (every kind is looked at in every cell of
+  its zone); quarries 201 to 180, fishing hamlets 6 to 11, lodges 35 to 24, mines 3 to 8.
 - **Not built:** a debug view of the profiles, `site` blocks scored by sort of ground, ease of access, densities
   and minimums in the biome files. The vale gets what its odds give, not a fixed set.
 

@@ -407,64 +407,64 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     const rng = mulberry32(deriveSeed(seed, ZONE_SALT + zone));
     const cells = zoneOf.flatMap((z, cell) => (z === zone ? [cell] : []));
     const open = new Set(cells.filter((cell) => shares[cell].size > 0));
-    // How many of each kind: the zone's expected number, the odd part by chance.
-    const wanted = new Map<number, number>();
-    for (let index = 0; index < kinds.length; index++) {
-      const expected = cells.reduce((sum, cell) => sum + (shares[cell].get(index) ?? 0), 0);
-      const count = Math.floor(expected + rng());
-      if (count > 0) wanted.set(index, count);
-    }
-    if (wanted.size === 0) continue;
-    // What each kind finds in each open cell where it is listed.
+    // How many in all: the zone's expected number, the odd part by chance. Which kinds is not decided yet:
+    // they are drawn turn by turn until the zone has this many (or nothing more suits).
+    const weight = new Map<number, number>();
+    for (const cell of cells) for (const [index, share] of shares[cell]) weight.set(index, (weight.get(index) ?? 0) + share);
+    let target = Math.floor([...weight.values()].reduce((sum, w) => sum + w, 0) + rng());
+    if (target <= 0) continue;
+    // What each kind finds in each open cell where it is listed, looked at when it is first drawn.
     const spots = new Map<number, { cell: number; site: FeatureSite; fit: number }[]>();
-    for (const index of wanted.keys()) {
-      const found: { cell: number; site: FeatureSite; fit: number }[] = [];
-      for (const cell of cells) {
-        if (!open.has(cell) || !shares[cell].has(index)) continue;
-        const placed = tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell + index * 1009)), NO_TRACE, () => undefined);
-        if (placed) found.push({ cell, site: placed.site, fit: Math.max(0.05, Math.min(1, placed.fit)) });
+    const spotsOf = (index: number) => {
+      let found = spots.get(index);
+      if (!found) {
+        found = [];
+        for (const cell of cells) {
+          if (!open.has(cell) || !shares[cell].has(index)) continue;
+          const placed = tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell + index * 1009)), NO_TRACE, () => undefined);
+          if (placed) found.push({ cell, site: placed.site, fit: Math.max(0.05, Math.min(1, placed.fit)) });
+        }
+        spots.set(index, found);
       }
-      spots.set(index, found);
-    }
-    const left = new Map(wanted);
-    // Pickiest first: the kind with the fewest spots goes first in each round.
-    const order = [...wanted.keys()].sort((p, q) => spots.get(p)!.length - spots.get(q)!.length || p - q);
+      return found;
+    };
     const farFromPlaced = (site: FeatureSite): boolean => features.every((f) => f.settlement !== null || Math.hypot(f.x - site.x, f.z - site.z) >= MIN_FEATURE_SPACING);
     const place = (cell: number, site: FeatureSite, note: string): void => {
       open.delete(cell);
       features.push(site);
       if (traces) { traces[cell].placed = true; traces[cell].note = note; }
     };
-    for (let round = 0, moved = true; moved; round++) {
-      moved = false;
-      for (const index of order) {
-        if ((left.get(index) ?? 0) <= 0) continue;
-        const choices = spots.get(index)!.filter((spot) => open.has(spot.cell) && farFromPlaced(spot.site));
-        if (choices.length === 0) continue;
-        // Two of a kind prefer to be far apart: a near one weighs a third.
-        const weights = choices.map((spot) => {
-          const near = features.some((f) => f.kindIndex === index && Math.hypot(f.x - spot.site.x, f.z - spot.site.z) < MIN_FEATURE_SPACING * 3);
-          return spot.fit * spot.fit * (near ? 0.33 : 1);
-        });
-        let pick = rng() * weights.reduce((sum, w) => sum + w, 0);
-        const at = Math.max(0, weights.findIndex((w) => (pick -= w) < 0));
-        place(choices[at].cell, choices[at].site, `${kinds[index].id} chosen by its zone (fit ${choices[at].fit.toFixed(2)} of ${choices.length} spots)`);
-        left.set(index, left.get(index)! - 1);
-        moved = true;
-      }
-    }
-    // A mine with no slope to go into: a mound raised for it, in a cell still open.
-    for (const index of order) {
-      if (!kinds[index].compound?.adit) continue;
-      for (let k = left.get(index) ?? 0; k > 0; k--) {
-        const tryCells = cells.filter((cell) => open.has(cell) && shares[cell].has(index)).sort(() => rng() - 0.5);
-        for (const cell of tryCells) {
-          const mound = moundMine(index, cell);
-          if (!mound) continue;
-          place(cell, mound, "no slope suited: a mound raised");
-          break;
+    // Kinds are drawn in proportion to their odds, none far ahead of the rest.
+    const count = new Map<number, number>();
+    const out = new Set<number>();
+    while (target > 0) {
+      const kindsLeft = [...weight.keys()].filter((index) => !out.has(index));
+      if (kindsLeft.length === 0) break;
+      // The kind furthest behind its share goes next: placed so far (plus a chance part) over its weight, so a
+      // kind of small odds waits, and one is not added again while the others still have far fewer.
+      const behind = kindsLeft.map((i) => ({ i, lag: ((count.get(i) ?? 0) + rng()) / weight.get(i)! }));
+      const index = behind.reduce((best, k) => (k.lag < best.lag ? k : best)).i;
+      const choices = spotsOf(index).filter((spot) => open.has(spot.cell) && farFromPlaced(spot.site));
+      if (choices.length === 0) {
+        // A mine with no slope to go into: a mound raised for it, in a cell still open.
+        if (kinds[index].compound?.adit) {
+          const tryCells = cells.filter((cell) => open.has(cell) && shares[cell].has(index)).sort(() => rng() - 0.5);
+          const cell = tryCells.find((c) => { const mound = moundMine(index, c); if (mound) place(c, mound, "no slope suited: a mound raised"); return mound !== null; });
+          if (cell !== undefined) { count.set(index, (count.get(index) ?? 0) + 1); target--; continue; }
         }
+        out.add(index);
+        continue;
       }
+      // Two of a kind prefer to be far apart: a near one weighs a third.
+      const weights = choices.map((spot) => {
+        const near = features.some((f) => f.kindIndex === index && Math.hypot(f.x - spot.site.x, f.z - spot.site.z) < MIN_FEATURE_SPACING * 3);
+        return spot.fit * spot.fit * (near ? 0.33 : 1);
+      });
+      let drawn = rng() * weights.reduce((sum, w) => sum + w, 0);
+      const at = Math.max(0, weights.findIndex((w) => (drawn -= w) < 0));
+      place(choices[at].cell, choices[at].site, `${kinds[index].id} chosen by its zone (fit ${choices[at].fit.toFixed(2)} of ${choices.length} spots)`);
+      count.set(index, (count.get(index) ?? 0) + 1);
+      target--;
     }
   }
   features.forEach((feature, id) => (feature.id = id));
