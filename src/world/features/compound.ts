@@ -1,5 +1,6 @@
 import { CAVE_MOUTH, type CaveMouthSite } from "../dungeons/caveMouths";
 import type { CellPoint } from "../cells/cellGrid";
+import { SEA_LEVEL } from "../cells/areaField";
 import type { TerrainSampler } from "../terrain/terrainSampler";
 import type { TreeCover } from "../foliage/treeScatter";
 import type { BuildingDef } from "../buildings/buildingTypes";
@@ -62,6 +63,8 @@ export interface CompoundSite {
   z: number;
   /** The ground at its centre. */
   height: number;
+  /** The height its yard is levelled to (`site.level`, metres over the sea), or null: the ground's mean over it. */
+  fixedLevel?: number | null;
   yardRadius: number;
   /** A polygon yard's corners round its middle (`yard.shape: "polygon"`, see yardShape.ts) - its
    *  area that of a round of `yardRadius` - or null for a round one. */
@@ -354,8 +357,12 @@ const SEA_OPEN = [40, 80, 120, 160];
 const SEA_OPEN_SIDE = 100;
 /** The most the ground may stand above the water at its edge, and fall from the yard to it per
  *  metre - a cliff coast has no way down to boats. */
-const SEA_MAX_EDGE_HEIGHT = 8;
+const SEA_MAX_EDGE_HEIGHT = 4;
 const SEA_MAX_FALL = 0.5;
+/** A yard of a fixed `site.level` may stand on ground this far from it (it is cut or filled to the level). */
+const LEVEL_TOLERANCE = 5;
+/** A jetty's deck stands this far over the water, whatever the bank beside it is. */
+const SHORE_DECK = 1.2;
 
 /**
  * The nearest open-sea edge within `reach` of a point: marched out each way to the first water, the
@@ -404,6 +411,8 @@ export function evaluateCompound(
   const here = sampleTerrain(x, z);
   if (!trace.test("land", here.isLand ? 1 : 0, 1, 1)) return null;
   if (!trace.test("height", here.height, MIN_HEIGHT, Infinity)) return null;
+  // A yard at a fixed height is cut or filled to it: the ground may not stand far from it.
+  if (spec.site.level !== null && !trace.test("levelGap", Math.abs(here.height - (SEA_LEVEL + spec.site.level)), -Infinity, LEVEL_TOLERANCE)) return null;
   if (!trace.test("lake", here.lakeFactor, -Infinity, MAX_LAKE_FACTOR)) return null;
   if (!trace.test("riverGap", here.riverGap, radius + RIVER_CLEARANCE, Infinity)) return null;
   if (!trace.test("borderGap", here.areaBorderGap, radius + BORDER_CLEARANCE, Infinity)) return null;
@@ -542,7 +551,7 @@ export function layoutCompound(
     const a = (k / 8) * Math.PI * 2;
     sum += sampleTerrain(x + Math.cos(a) * yardRadius * 0.7, z + Math.sin(a) * yardRadius * 0.7).height;
   }
-  const y = site.adit ? site.height : sum / 9;
+  const y = site.adit ? site.height : site.fixedLevel ?? sum / 9;
   const rails = railsOf(site);
   const rimPoint = (angle: number, r: number): CellPoint => ({ x: x + Math.cos(angle) * r, z: z + Math.sin(angle) * r });
 
@@ -714,7 +723,7 @@ function layoutPolygonRing(
     const a = (k / 8) * Math.PI * 2;
     sum += sampleTerrain(x + Math.cos(a) * yardRadius * 0.7, z + Math.sin(a) * yardRadius * 0.7).height;
   }
-  const y = site.adit ? site.height : sum / 9;
+  const y = site.adit ? site.height : site.fixedLevel ?? sum / 9;
   const rails = railsOf(site);
   const rimPoint = (angle: number, r: number): CellPoint => ({ x: x + Math.cos(angle) * r, z: z + Math.sin(angle) * r });
 
@@ -1925,6 +1934,13 @@ function placeProps(
  *  under them is no judge (dropSteepProps leaves them). */
 const SHORE_PROPS = new WeakSet<PlacedProp>();
 
+/** The height a plumb prop stands at: the ground under its middle - but a jetty (a long shore prop) has its deck a
+ *  fixed way over the water, as the bank beside it may stand high or be cut away. */
+function plumbHeight(prop: PlacedProp, sampleTerrain: TerrainSampler): number {
+  const ground = sampleTerrain(prop.x, prop.z);
+  return SHORE_PROPS.has(prop) && prop.halfDepth * 2 >= SHORE_LONG ? Math.max(ground.waterSurface, SEA_LEVEL) + SHORE_DECK : ground.height;
+}
+
 /** A footprint: a rectangle round (x, z), its half-extents along its unit axis (ax, az) and across
  *  it. */
 interface Box {
@@ -2022,7 +2038,7 @@ export function settleProps(layouts: CompoundLayout[], sampleTerrain: TerrainSam
   for (const layout of layouts) {
     for (const prop of layout.props) if (!prop.on && prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
     // One standing plumb: on the ground under its middle, upright.
-    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "plumb") prop.y = sampleTerrain(prop.x, prop.z).height;
+    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
     const levels = new Map<number, number[]>();
     for (const prop of layout.props) {
       if (prop.on || prop.prop.ground !== "level") continue;
@@ -2130,7 +2146,7 @@ export function settleOnGround(layouts: CompoundLayout[], sampleTerrain: Terrain
   for (const layout of layouts) {
     for (const prop of layout.props) {
       if (prop.on) continue;
-      if (prop.prop.ground === "plumb") prop.y = sampleTerrain(prop.x, prop.z).height;
+      if (prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
       // (And one lying on the slope again - a pad may have changed it.)
       else if (prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
     }

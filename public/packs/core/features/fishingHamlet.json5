@@ -16,7 +16,7 @@
   compound: {
     // Gentle, open ground: fishing places stand on the bare shore, not in a wood.
     // The shore must be low enough to walk down to the boats.
-    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14] },
+    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14], level: 3 },
     // A long, rectangular yard lying along the shore (turned to it at siting), where the catch is landed
     // and sorted, wide enough for three or four huts and a net loft behind it.
     yard: { shape: "polygon", points: [4, 4], weights: [5, 5], radius: [12, 15], elongate: [1.8, 2.3] },

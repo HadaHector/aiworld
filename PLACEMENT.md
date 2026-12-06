@@ -134,6 +134,9 @@ A first form, not the whole design: there is **no separate cell profile**; what 
 - **A world always has a settlement** (2026-12-06): if the roll gave none, or none could be sited, cells whose biome lists
   one are tried in a drawn order until one is. Without one nothing has a road and every feature that wants one is dropped
   (the vale: 3 of 7 seeds, 1234-1240). Not per zone: a zone without one still has none.
+- **A fixed yard height** (`site.level`, 2026-12-06): the fishing hamlet's yard is levelled to 3 m over the sea, on ground within 5 m
+  of that (the shore edge no higher than 4 m); a jetty's deck is 1.2 m over the water, not at the ground's height, which floated it
+  over a steep bank. Hamlets are fewer on cliff coasts (vale seeds 1234-1243: 1; default 4 seeds: 3).
 - **A kind that looks to the sea** scans 12 ways out from each candidate for the nearest water (not one random way), 400 m,
   so coast cells give candidates: vale seeds 1234-1240 went from 1 hamlet to 6.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.

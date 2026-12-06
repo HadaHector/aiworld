@@ -352,7 +352,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
           entrance: null,
           quarry: null,
           settlement: null,
-          compound: { ...plan, x: best.x, z: best.z, height: best.height, roadAngles: [], sea: best.sea },
+          compound: { ...plan, x: best.x, z: best.z, height: kind.compound.site.level === null ? best.height : SEA_LEVEL + kind.compound.site.level, fixedLevel: kind.compound.site.level === null ? null : SEA_LEVEL + kind.compound.site.level, roadAngles: [], sea: best.sea },
         },
       };
     }

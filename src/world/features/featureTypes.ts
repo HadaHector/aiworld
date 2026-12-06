@@ -198,7 +198,7 @@ export interface CompoundSpec {
    *  never gets the kind, and a cliff coast fails the grade of the way down (null: no matter); and at least
    *  `fromSettlements` metres past every settlement's edge (null: no matter) - a roadside inn is
    *  for the road between towns, not beside one. */
-  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; nearSea: [number, number] | null; fromSettlements: number | null; share: number };
+  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; nearSea: [number, number] | null; level: number | null; fromSettlements: number | null; share: number };
   /** The yard: a level round of trodden ground, this radius - or, `rows`, half its length, `width`
    *  across (null for the others). */
   yard: { radius: [number, number]; width: [number, number] | null; polygon: YardPolygonSpec | null };
