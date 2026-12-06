@@ -41,6 +41,8 @@ Each teammate has a role and a task list of the same name (in brackets).
 - Do only your own part. If something belongs to someone else, tell the owner. Bots may message each
   other about technical questions, but do not add tasks to each other's lists.
 - Ask before you act: instructions are usually not a full spec, and the owner is happy to answer.
+- **Before starting any work, read `NEWS.md`** (every time, not only the first). It lists changes by other
+  teammates that may affect you. Only the Assistant of Boss edits it.
 
 ## New 2D art
 
@@ -84,6 +86,8 @@ node C:/Projectek/aiworld/tasks/team.mjs lists
 - Update the docs of what you build.
 - When ready, send the Assistant of Boss a message: task id, branch, commit, checks run, anything
   failing, and what the owner should look at in the game.
+- If your change affects other teammates (a tool, command, file format or rule), add a `News:` line to that
+  message: who it concerns and what they need to know. The Assistant writes it into `NEWS.md`.
 
 ## Checks
 
@@ -123,6 +127,9 @@ visual feedback, or to show that a new feature works.
   *Probes*; UI or tuning merges get the typecheck only.
 - Push `master` when everything is green. When something is red, the branch's owner fixes it first.
 - Do not summarise what a merge changed; only say if something is not as expected.
+- Keep `NEWS.md`: add an entry for each `News:` line (ask the author when a merge clearly affects others
+  but has none), message the affected roles directly only when it breaks something they are likely to run
+  into, and trim old entries when the file gets long.
 - On merge cleanup of a worktree: unlink its `node_modules` junction with `rmdir` **before**
   `git worktree remove`, or the real `node_modules` is deleted.
 

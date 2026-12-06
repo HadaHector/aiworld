@@ -1,0 +1,23 @@
+# Team news
+
+What changed that other teammates may need to know. Newest first. Only the Assistant of Boss edits this
+file (authors tell the Assistant in their ready message); old entries are trimmed. Read it before you
+start any work.
+
+Entry: date, roles it concerns, what changed and how to use it.
+
+## 2026-12-06
+
+- **Everyone.** Probe rules and new-art requests are in WORKFLOW.md: no committed probe for a new feature by
+  default, and ask the owner directly in your chat for icons or other 2D art.
+- **Everyone who looks at assets.** `npm run shot` takes `port=N` (or `SHOT_PORT`) and reuses only a server
+  of its own checkout; otherwise it starts its own on a free port from 5190 (SHOTS.md).
+- **World, Tools, Gameplay.** `lairLogin` is now on demand only, not in any probe category. Five probes were
+  deleted and the rest trimmed (scripts/probe/README.md).
+- **World, Graphics, Assets.** Roads, rivers, coast hills and feature placement were reworked (PLACEMENT.md).
+  `scripts/tools/worldMap.mjs` draws a whole world as a PNG (SHOTS.md). After pulling it, type `/clearmap` in
+  chat: map tiles are cached by content, not code.
+- **Gameplay, UI, Design.** Scroll of Escape exists (10 s cast to the nearest village or town). Any item
+  with a cast bar is now used up when the cast finishes, not when it starts.
+- **Graphics, UI.** SCALABILITY.md holds the options-panel plan with the owner's answers (no Ultra preset,
+  AO Off/Low/High).
