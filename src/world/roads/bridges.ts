@@ -113,9 +113,22 @@ export function planBridges(stretches: RoadStretch[], sampleTerrain: TerrainSamp
       while (s0 > 0 && w0 - s0 < BRIDGE_REACH && ground(s0) < surface + BANK_HEIGHT) s0 = Math.max(0, s0 - BRIDGE_SCAN);
       let s1 = w1;
       while (s1 < total && s1 - w1 < BRIDGE_REACH && ground(s1) < surface + BANK_HEIGHT) s1 = Math.min(total, s1 + BRIDGE_SCAN);
+      // The deck runs straight from bank to bank, whatever way the road wandered across: it must have
+      // water under it somewhere (the ground a ford's depth under the surface: not a hair's breadth, which the ground as it is finally shaped may lift clear), or it spans nothing - a low
+      // strip of dry ground that reads wet by the thresholds, or a bend the straight deck cuts off.
+      const from = at(s0);
+      const to = at(s1);
+      const steps = Math.max(1, Math.ceil((s1 - s0) / BRIDGE_SCAN));
+      let water = false;
+      for (let i = 0; i <= steps && !water; i++) {
+        const sample = sampleTerrain(from.x + ((to.x - from.x) * i) / steps, from.z + ((to.z - from.z) * i) / steps);
+        water = sample.height < sample.waterSurface - FORD_DEPTH;
+      }
+      if (!water) continue;
       // Each end level with the bank - or with the road there, where it stands higher.
       spans.push({ s0, s1, h0: Math.max(ground(s0), at(s0).h, surface + BANK_HEIGHT), h1: Math.max(ground(s1), at(s1).h, surface + BANK_HEIGHT), surface });
     }
+    if (spans.length === 0) return;
     // The stretch rebuilt: its points before each bridge, the bridge's deck, its points after - and
     // the road either side brought up to the deck.
     const deck = (span: (typeof spans)[number], s: number): number => {
