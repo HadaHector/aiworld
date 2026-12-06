@@ -1,8 +1,8 @@
 # Scalability and the graphics options
 
 What the game could scale to run on weaker or stronger machines, and what the player's Graphics
-options should show. A proposal for the owner to decide on (task Graphics #4); nothing here is built
-yet. Preset values are first guesses, not measurements: each needs a profile before it is fixed.
+options should show (task Graphics #4), with the owner's answers worked in; nothing here is built yet.
+Preset values are first guesses, not measurements: each needs a profile before it is fixed.
 
 ## Where it starts from
 
@@ -32,8 +32,8 @@ distance are still the first suspects.
 
 ## What the panel should show
 
-A preset at the top, then four groups. Moving any option switches the preset to **Custom**. The first
-time the game starts it picks a preset from the machine (see *Picking a preset*).
+A preset at the top, then four groups. Moving any option switches the preset to **Custom**. The game
+starts on High until the player picks something else; there is no detection of the machine for now.
 
 Each option says when it takes effect:
 
@@ -43,7 +43,10 @@ Each option says when it takes effect:
 
 ### Preset
 
-`Low / Medium / High / Ultra / Custom`
+`Low / Medium / High / Custom`
+
+There is no Ultra (the owner's call): a player who wants more can raise the options by hand, so
+the options' own ranges should reach above High.
 
 ### Display
 
@@ -64,19 +67,20 @@ Each option says when it takes effect:
 | Trees | Off / Low / High | rebuild | Off is the current switch. Low and High move where the near model gives way to the far one (200 m today, `treeField.ts`) and how far bushes reach (400 m) |
 | Grass | Off / Low / Medium / High | rebuild | Off is the current switch. The rest set reach (inside the 200 m full-detail ring) and density (`GRASS_CELL_SIZE`, `grassConfig.ts`) |
 | Object detail | Low / Medium / High | live | When buildings and props switch to their far model and fade out (`buildingRenderer.ts`, `CUT_DISTANCE`, `FAR_DETAIL_DISTANCE`). `cullDistance` already scales with draw distance; this adds a factor of its own |
-| Texture quality | Low / Medium / High | restart | `TEXTURE_RESOLUTION` 512 / 1024 / 2048. The main memory lever: Low quarters the GPU memory of every baked texture. Texture bakes are cached by size, so the IndexedDB cache grows per size used |
+| Texture quality | Low / Medium / High | restart | `TEXTURE_RESOLUTION` 512 / 1024 / 2048 (High above today's). The main memory lever: Low quarters the GPU memory of every baked texture. Texture bakes are cached by size, so the IndexedDB cache grows per size used |
 | Texture filtering | Trilinear / 4× / 8× / 16× anisotropic | live | Only building textures are anisotropic today (8×). Ground, bark and leaves would be covered too. The ground needs it most, since it is seen at a grazing angle |
 
 ### Lighting
 
 | Option | Values | Takes effect | What it does |
 |---|---|---|---|
-| Shadows | Off / Low / Medium / High / Ultra | rebuild | Map size, cascade count and shadow reach together; see the preset table below. Today it is only on or off |
-| Ambient occlusion | Off / Low / High | live | Off disposes the pipeline. Low: 8 samples, cheap blur, half size. High: 16 samples, expensive blur (today's). Higher would mean full size |
+| Shadows | Off / Low / Medium / High | rebuild | Map size, cascade count and shadow reach together; see the preset table below. Today it is only on or off |
+| Ambient occlusion | Off / Low / High | live | Off disposes the pipeline. Low: 8 samples, cheap blur, half size. High: 16 samples, expensive blur (today's). Only the cost changes, not the look |
 | Dynamic lights | Off / Low / High | rebuild | How many moving lights are lit at once: the player's pool, 3 today (`playerLights.ts`). Ties in with Graphics #3 (torches, spells). Changing the count recompiles materials, so it is not live |
 
-The AO strength and radius sliders change the look, not the cost. **I suggest moving them to the debug
-panel**, or to an "advanced" fold, once their values are settled.
+**How AO looks is an artistic choice, not the player's** (the owner's call): its strength and radius are
+fixed by us and leave the player's panel, to the debug panel. The player only picks Off, Low or High.
+Low and High must look the same apart from noise and softness.
 
 ### Effects
 
@@ -97,25 +101,26 @@ panel**, or to an "advanced" fold, once their values are settled.
 
 ## Presets (first guesses)
 
-| | Low | Medium | High | Ultra |
-|---|---|---|---|---|
-| Render resolution | 70% | 85% | 100% | 100% |
-| Antialiasing | Off | FXAA | FXAA | MSAA |
-| Draw distance | 400 | 600 | 800 | 1400 |
-| Terrain detail | Low | Medium | Medium | High |
-| Trees | Low | Low | High | High |
-| Grass | Low | Medium | High | High |
-| Object detail | Low | Medium | High | High |
-| Texture quality | Low (512) | Medium (1024) | Medium (1024) | High (2048) |
-| Texture filtering | Trilinear | 4× | 8× | 16× |
-| Shadows | Low: 1024 px, 2 cascades, 250 m | Medium: 2048, 2, 400 m | High: 2048, 3, 800 m (today) | Ultra: 4096, 4, 800 m |
-| Ambient occlusion | Off | Low | High (today) | High |
-| Dynamic lights | Low (1) | Low | High (3) | High |
-| Particles | Low | Medium | High | High |
-| Weather density | Low | Medium | High | High |
+| | Low | Medium | High |
+|---|---|---|---|
+| Render resolution | 70% | 85% | 100% |
+| Antialiasing | Off | FXAA | FXAA |
+| Draw distance | 400 | 600 | 800 |
+| Terrain detail | Low | Medium | Medium |
+| Trees | Low | Low | High |
+| Grass | Low | Medium | High |
+| Object detail | Low | Medium | High |
+| Texture quality | Low (512) | Medium (1024) | Medium (1024) |
+| Texture filtering | Trilinear | 4× | 8× |
+| Shadows | Low: 1024 px, 2 cascades, 250 m | Medium: 2048, 2, 400 m | High: 2048, 3, 800 m (today) |
+| Ambient occlusion | Off | Low | High (today) |
+| Dynamic lights | Low (1) | Low | High (3) |
+| Particles | Low | Medium | High |
+| Weather density | Low | Medium | High |
 
-High is today's game. Ultra exists so a strong machine has somewhere to go, and should not be built
-until High holds 60 fps on the owner's machine.
+High is today's game. Above it, by hand: draw distance to 2000, Terrain detail High, Texture quality
+High (2048), 16× filtering, MSAA, and a shadow map of 4096 px with 4 cascades if the Shadows option
+gets an advanced fold.
 
 ## Things to fix along the way
 
@@ -142,16 +147,8 @@ These came up in the survey. Each makes an option worth having, or is needed bef
 
 ## Picking a preset
 
-On the first start, before any option is saved:
-
-- The GPU's name (`WEBGL_debug_renderer_info`): an integrated GPU (Intel UHD/Iris, Apple M1 base, or a
-  software renderer) gets Low or Medium; a dedicated GPU gets High.
-- `navigator.deviceMemory` below 8 GB: Texture quality Low, draw distance at most 600. This matters
-  for the 4.4 GB heap limit.
-- `devicePixelRatio` above 1.5: render resolution capped so the drawn pixels stay near 1080p's.
-
-Later it could also watch the first minute's frame times and offer a lower preset if they are poor.
-It would offer only, never switch by itself.
+Not for now (the owner's call): the game starts on High and the player picks. Later it could read the
+GPU's name, `navigator.deviceMemory` and `devicePixelRatio` to suggest a preset on the first start.
 
 ## Suggested order
 
@@ -161,15 +158,13 @@ It would offer only, never switch by itself.
 3. Shadow quality (with fixes 1 and 2).
 4. Texture quality and filtering (memory).
 5. The rest: terrain detail, object detail, grass and trees levels, AO levels, particles, weather.
-6. Automatic preset on first start.
 
 The panel's look and layout belong to UI and its logic to Gameplay (WORKFLOW.md). Graphics provides
 the setters behind each option and the preset values.
 
-## Questions for the owner
+## Decided
 
-- Should Ultra exist from the start, or only Low, Medium and High?
-- Should the AO strength and radius sliders move to debug?
-- Should the first-start preset be picked automatically, or only suggested?
-- Which machine is the minimum target (for example a laptop with an integrated GPU)? Low's values
-  should be tuned on it.
+- No Ultra preset; the options go higher by hand.
+- AO: Off / Low / High for the player; its look (strength, radius) is ours and goes to debug.
+- No automatic preset for now.
+- The minimum machine is not decided yet. Low's values wait for it before they are tuned.
