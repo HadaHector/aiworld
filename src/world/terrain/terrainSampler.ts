@@ -516,7 +516,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
         if (Math.hypot(site.x - feature.x, site.z - feature.z) < Math.hypot(landCellSites[cell].x - feature.x, landCellSites[cell].z - feature.z)) cell = i;
       });
       traces[cell].placed = false;
-      traces[cell].note = "placed, then dropped: no road could reach it";
+      traces[cell].note = `${feature.kind.id} at (${feature.x.toFixed(0)}, ${feature.z.toFixed(0)}) placed, then dropped: no road could reach it`;
     }
     const kept = features.filter((feature) => !roadless.has(feature));
     const newId = new Map(kept.map((feature, id) => [feature.id, id]));

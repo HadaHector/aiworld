@@ -738,8 +738,12 @@ export function createDebugMap(
         const held = found ?? (why?.placed && rolled !== "none" ? [rolled] : undefined);
         const reason = why && !held && rolled !== "none" ? mainReason(why) : null;
         const shortReason = reason ? `${rolled}: ${describeCheck(reason)}` : why?.note ? `${rolled}: ${why.note}` : "";
-        const lines = [`<b>#${site.index}</b> ${held ? held.join("<br>") : "<i>empty</i>"}`, `rolled: ${rolled}`];
-        if (!held && shortReason && rolled !== "none") lines.push(shortReason.slice(rolled.length + 2));
+        // (Only a settlement or a cave is rolled for its cell; every other kind is drawn by its zone, so its roll means nothing.)
+        const rollCounts = rolled === "settlement" || rolled === "caveMouth";
+        const lines = [`<b>#${site.index}</b> ${held ? held.join("<br>") : "<i>empty</i>"}`];
+        if (rollCounts) lines.push(`rolled: ${rolled}`);
+        if (!held && why?.note) lines.push(why.note);
+        else if (!held && shortReason && rolled !== "none" && rollCounts) lines.push(shortReason.slice(rolled.length + 2));
         const detail = why ? why.checks.map((c) => `  ${describeCheck(c)}  (stopped ${c.failed} of ${c.reached})`).join("\n") : "";
         const tag = document.createElement("div");
         tag.title =
