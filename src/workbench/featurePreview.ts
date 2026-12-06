@@ -75,7 +75,7 @@ export function buildFeaturePreview(
   // A roadside one stands on a road running straight through it, across the patch.
   const roadside = kind.compound.arrangement === "roadside";
   const through = rng() * Math.PI;
-  const site: CompoundSite = { ...planned, x: 0, z: 0, height: baseHeight(0, 0), roadAngles: roadside ? [through, through + Math.PI] : [] };
+  const site: CompoundSite = { ...planned, x: 0, z: 0, height: baseHeight(0, 0), sea: null, roadAngles: roadside ? [through, through + Math.PI] : [] };
   // A mine: its adit's mouth where the world sites it from its yard (featureSites.ts), at a rolled
   // angle, on the patch's level - no hill, but its track, its carts and its portal where they go.
   if (kind.compound.adit) {

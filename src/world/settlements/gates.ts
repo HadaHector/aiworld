@@ -132,12 +132,18 @@ function evaluateGate(site: GateSite, angle: number, offset: number, sampleTerra
   return { x, z, angle, cost };
 }
 
+/** How near an `avoid` direction a new gate may not face (radians). */
+const GATE_AVOID_ANGLE = (75 * Math.PI) / 180;
+
 /**
  * The gate a road toward (towardX, towardZ) should use: an existing gate if one already faces
  * roughly that way, otherwise the best new spot within GATE_SEARCH_ANGLE of the direction, judged
  * on the ground (see evaluateGate) and kept clear of the gates already there. Null if nowhere in
  * that range passes - the caller then gives up on the road rather than ending it somewhere
  * unusable.
+ *
+ * `avoid` is a direction (radians) no new gate may face within GATE_AVOID_ANGLE of - a compound's
+ * seaward side, where its boats go down, not its roads.
  *
  * Does not add the gate to `existing`: a road may still fail to route, and a gate nobody arrives at
  * must not be left behind. The caller commits it once the road is built.
@@ -149,6 +155,7 @@ export function chooseGate(
   existing: SettlementGate[],
   sampleTerrain: TerrainSampler,
   searchAngle = GATE_SEARCH_ANGLE,
+  avoid: number | null = null,
 ): SettlementGate | null {
   const direction = Math.atan2(towardZ - site.z, towardX - site.x);
 
@@ -167,6 +174,7 @@ export function chooseGate(
       for (const sign of offset === 0 ? [1] : [1, -1]) {
         const angle = direction + sign * offset;
         if (existing.some((gate) => angleBetween(gate.angle, angle) < GATE_MIN_SEPARATION)) continue;
+        if (avoid !== null && angleBetween(avoid, angle) < GATE_AVOID_ANGLE) continue;
         const candidate = evaluateGate(site, angle, offset, sampleTerrain, limits);
         if (candidate && (!best || candidate.cost < best.cost)) best = candidate;
       }

@@ -47,6 +47,15 @@ export interface CompoundBuilding {
   door: { x: number; z: number };
 }
 
+/** The open sea's nearest edge from a compound: the point where the land ends, the way to it
+ *  (radians, as atan2(z, x)) and its distance from the compound's middle. */
+export interface SeaShore {
+  x: number;
+  z: number;
+  angle: number;
+  distance: number;
+}
+
 /** A compound as sited, before the roads. */
 export interface CompoundSite {
   x: number;
@@ -66,6 +75,8 @@ export interface CompoundSite {
   /** Required first, then largest - the order they are placed in. */
   buildings: CompoundBuilding[];
   trails: { to: TrailDestination; length: number }[];
+  /** The open sea's edge it looks to (`site.nearSea`), or null for a compound that has none. */
+  sea: SeaShore | null;
   /** Seeds its layout, so it is the same however the roads came out. */
   seed: number;
   /** A mine's adit (features/mine.json5, `compound.adit`): the mouth cut in the slope behind its yard. */
@@ -165,6 +176,22 @@ const TRAIL_ROAD_CLEARANCE = 25;
 const TRAIL_MIN_LENGTH = 15;
 /** How many directions a trail is tried in. */
 const TRAIL_DIRECTIONS = 72;
+/** Props on the shore: tried along it this far either side of the sea trail's foot, every step
+ *  metres, the edge looked for this far along each line, the origin this far inland of the water's
+ *  edge, a prop at least this long (metres) wanting water under it from this far out. */
+const SHORE_SPAN = 16;
+const SHORE_STEP = 3;
+const SHORE_SEARCH = 12;
+const SHORE_INSET = 0.4;
+const SHORE_LONG = 8;
+const SHORE_WET_FROM = 1.2;
+/** Beach props: from this far back of the water's edge, out to this far either side of the way down. */
+const BEACH_SET_BACK = 1.5;
+const BEACH_SPAN = 18;
+/** A trail to the sea may leave this far (radians) off straight toward it: the nearest of the
+ *  directions tried and the one either side - or, where a building or a road is in the way of those,
+ *  up to 30 degrees off. */
+const SEA_TRAIL_TURNS = [(Math.PI * 2 / 72) * 1.5, Math.PI / 6];
 /** Room on the rim kept for each road a compound may take and each trail: no more of the rim than
  *  this share of it is built on, so a building never has to stand in a gate's way. */
 const RIM_FILL = 0.8;
@@ -221,7 +248,7 @@ export function planCompound(
     const reach = (place: CompoundPlace): number => Math.max(0, ...buildings.filter((b) => b.place === place).map((b) => Math.max(b.depth, b.width) + ROWS_END_GAP));
     const along = yardRadius + Math.max(reach("head"), reach("foot"));
     const across = yardWidth / 2 + ROWS_WALL_SET_BACK + reach("side");
-    return { yardRadius, yardPolygon: null, yardReach: yardRadius, yardWidth, radius: Math.hypot(along, across) + RING_MARGIN, buildings, trails, seed: Math.floor(rng() * 0x7fffffff) };
+    return { yardRadius, yardPolygon: null, yardReach: yardRadius, yardWidth, radius: Math.hypot(along, across) + RING_MARGIN, buildings, trails, sea: null, seed: Math.floor(rng() * 0x7fffffff) };
   }
 
   // A road running through takes the rim twice, as two gates would.
@@ -260,7 +287,7 @@ export function planCompound(
         furthest = Math.max(furthest, Math.hypot(Math.abs(out) + building.depth, edge));
       }
     }
-    return { yardRadius, yardPolygon, yardReach: reachOf(yardPolygon), yardWidth: 0, radius: furthest + RING_MARGIN, buildings, trails, seed: Math.floor(rng() * 0x7fffffff) };
+    return { yardRadius, yardPolygon, yardReach: reachOf(yardPolygon), yardWidth: 0, radius: furthest + RING_MARGIN, buildings, trails, sea: null, seed: Math.floor(rng() * 0x7fffffff) };
   }
   const needed = (): number => {
     const r = yardRadius + SETBACK;
@@ -288,6 +315,7 @@ export function planCompound(
     radius: furthest + RING_MARGIN,
     buildings,
     trails,
+    sea: null,
     seed: Math.floor(rng() * 0x7fffffff),
   };
 }
@@ -304,6 +332,51 @@ const MAX_UNEVENNESS = 0.1;
 /** Tree cover is judged out to this times its radius: the wood it stands in, not the clearing. */
 const COVER_REACH = 1.8;
 
+const SEA_DIRECTIONS = 16;
+/** A sea-facing compound keeps its buildings off this much (radians, either side) of the way to the
+ *  water: the yard opens on the shore, its buildings stand behind it. */
+const SEA_CONE = (65 * Math.PI) / 180;
+const SEA_STEP = 8;
+/** Open sea: water this far on past the edge, straight on and a little to either side. */
+const SEA_OPEN = [40, 80, 120, 160];
+const SEA_OPEN_SIDE = 100;
+/** The most the ground may stand above the water at its edge, and fall from the yard to it per
+ *  metre - a cliff coast has no way down to boats. */
+const SEA_MAX_EDGE_HEIGHT = 8;
+const SEA_MAX_FALL = 0.5;
+
+/**
+ * The nearest open-sea edge within `reach` of a point: marched out each way to the first water, the
+ * edge found to a metre, and kept only where sea - not a pocket of it, a bay too small to sail
+ * from - lies on beyond it. Null where there is none.
+ */
+export function findSea(x: number, z: number, reach: number, sampleTerrain: TerrainSampler): SeaShore | null {
+  let best: SeaShore | null = null;
+  for (let k = 0; k < SEA_DIRECTIONS; k++) {
+    const angle = (k / SEA_DIRECTIONS) * Math.PI * 2;
+    const ux = Math.cos(angle);
+    const uz = Math.sin(angle);
+    let from = 0;
+    let hit = -1;
+    for (let d = SEA_STEP; d <= reach; d += SEA_STEP) {
+      if (!sampleTerrain(x + ux * d, z + uz * d).isLand) { hit = d; break; }
+      from = d;
+    }
+    if (hit < 0 || (best && hit >= best.distance)) continue;
+    let lo = from;
+    let hi = hit;
+    for (let i = 0; i < 3; i++) {
+      const mid = (lo + hi) / 2;
+      if (sampleTerrain(x + ux * mid, z + uz * mid).isLand) lo = mid;
+      else hi = mid;
+    }
+    const open = SEA_OPEN.every((past) => !sampleTerrain(x + ux * (hi + past), z + uz * (hi + past)).isLand)
+      && [-0.45, 0.45].every((turn) => !sampleTerrain(x + Math.cos(angle + turn) * (hi + SEA_OPEN_SIDE), z + Math.sin(angle + turn) * (hi + SEA_OPEN_SIDE)).isLand);
+    if (open) best = { x: x + ux * lo, z: z + uz * lo, angle, distance: lo };
+  }
+  return best;
+}
+
 /** A candidate's height and area and how good it is (0-1), or null where the compound cannot go. */
 export function evaluateCompound(
   x: number,
@@ -313,13 +386,27 @@ export function evaluateCompound(
   sampleTerrain: TerrainSampler,
   treeCover: TreeCover,
   trace: Trace = NO_TRACE,
-): { height: number; areaId: number; score: number } | null {
+  /** How far its yard reaches (`site.nearSea` is measured from the yard's edge). */
+  yardReach = radius,
+): { height: number; areaId: number; score: number; sea: SeaShore | null } | null {
   const here = sampleTerrain(x, z);
   if (!trace.test("land", here.isLand ? 1 : 0, 1, 1)) return null;
   if (!trace.test("height", here.height, MIN_HEIGHT, Infinity)) return null;
   if (!trace.test("lake", here.lakeFactor, -Infinity, MAX_LAKE_FACTOR)) return null;
   if (!trace.test("riverGap", here.riverGap, radius + RIVER_CLEARANCE, Infinity)) return null;
   if (!trace.test("borderGap", here.areaBorderGap, radius + BORDER_CLEARANCE, Infinity)) return null;
+
+  // The sea's edge it looks down to, with a walkable way to it: its yard's edge within `nearSea` of the
+  // water, its buildings on the land side.
+  let sea: SeaShore | null = null;
+  const nearSea = spec.site.nearSea;
+  if (nearSea) {
+    sea = findSea(x, z, yardReach + nearSea[1], sampleTerrain);
+    if (!trace.test("sea", sea ? sea.distance - yardReach : Infinity, nearSea[0], nearSea[1]) || !sea) return null;
+    const edge = sampleTerrain(sea.x, sea.z);
+    if (!trace.test("seaEdgeHeight", edge.height, -Infinity, SEA_MAX_EDGE_HEIGHT)) return null;
+    if (!trace.test("seaFall", (here.height - edge.height) / sea.distance, -Infinity, SEA_MAX_FALL)) return null;
+  }
 
   // The ground across its circle: its grade (the plane through it) and how far it stands off that.
   // Every point of it must be dry land (stopping at the first that is not).
@@ -329,6 +416,11 @@ export function evaluateCompound(
       const a = (k / 8) * Math.PI * 2;
       const dx = Math.cos(a) * radius * share;
       const dz = Math.sin(a) * radius * share;
+      // (Toward the sea its circle reaches over the water: only the ground of the yard counts there.)
+      if (sea && share * radius > yardReach && angleBetween(Math.atan2(dz, dx), sea.angle) < SEA_CONE) {
+        ring.push({ dx, dz, h: here.height });
+        continue;
+      }
       const sample = sampleTerrain(x + dx, z + dz);
       if (!trace.test("ringLand", sample.isLand ? 1 : 0, 1, 1)) return null;
       if (!trace.test("ringHeight", sample.height, MIN_HEIGHT, Infinity)) return null;
@@ -364,7 +456,7 @@ export function evaluateCompound(
     nearWater === null
       ? 0.45 * level + 0.55 * wooded
       : 0.35 * level + 0.45 * wooded + 0.2 * (1 - smoothstep(radius + RIVER_CLEARANCE, nearWater, here.riverGap));
-  return { height: here.height, areaId: here.primaryAreaId, score };
+  return { height: here.height, areaId: here.primaryAreaId, score, sea };
 }
 
 /** Distance past a compound's yard, 0 inside it. */
@@ -456,6 +548,8 @@ export function layoutCompound(
   }
   // A mine's track leaves the yard toward its adit: no building across it.
   if (rails) taken.push([Math.atan2(rails[1].z - z, rails[1].x - x), laneHalf]);
+  // The way down to the sea is left clear of buildings (its trail is laid after them).
+  const seaWay = site.sea ? site.sea.angle : null;
 
   // Buildings round the rim.
   const buildings: House[] = [];
@@ -470,7 +564,7 @@ export function layoutCompound(
     let bestAny: { angle: number; cost: number } | null = null;
     for (let step = 0; step < RING_STEPS; step++) {
       const angle = start + (step / RING_STEPS) * Math.PI * 2;
-      if (overlaps(taken, angle, half)) continue;
+      if (overlaps(taken, angle, half) || (seaWay !== null && angleBetween(angle, seaWay) < SEA_CONE)) continue;
       const cx = x + Math.cos(angle) * centreDistance;
       const cz = z + Math.sin(angle) * centreDistance;
       // Along the rim (u) and out from the yard (w).
@@ -525,32 +619,40 @@ export function layoutCompound(
   const nearbyRoads = roadLines.filter((line) => distanceToLine(line.points, x, z) < reach);
   const roadClearance = (p: CellPoint): number => Math.min(Infinity, ...nearbyRoads.map((line) => distanceToLine(line.points, p.x, p.z)));
   for (const trail of site.trails) {
-    // Out from the rim, wandering a little.
-    const bend = (rng() - 0.5) * 0.6;
+    // Out from the rim, wandering a little - a sea trail straight down to the water's edge.
+    const toSea = trail.to === "sea" && site.sea;
+    if (trail.to === "sea" && !site.sea) continue;
+    const bend = toSea ? 0 : (rng() - 0.5) * 0.6;
+    const length = toSea && site.sea ? Math.max(0, site.sea.distance - yardRadius) : trail.length;
     const pathFor = (angle: number): CellPoint[] => {
-      const steps = Math.max(2, Math.ceil(trail.length / 10));
+      const steps = Math.max(2, Math.ceil(length / 10));
       return Array.from({ length: steps + 1 }, (_, k) => {
         const t = k / steps;
-        return rimPoint(angle + bend * t * t, yardRadius + trail.length * t);
+        return rimPoint(angle + bend * t * t, yardRadius + length * t);
       });
     };
     let best: { angle: number; path: CellPoint[]; clear: boolean; spread: number; clearance: number } | null = null;
-    for (let k = 0; k < TRAIL_DIRECTIONS; k++) {
-      const angle = (k / TRAIL_DIRECTIONS) * Math.PI * 2;
-      if (overlaps(taken, angle, laneHalf)) continue;
-      const path = pathFor(angle);
-      const clearance = Math.min(...path.map(roadClearance));
-      const spread = taken.length === 0 ? Math.PI : Math.min(...taken.map(([c]) => angleBetween(c, angle)));
-      const candidate = { angle, path, clear: clearance >= TRAIL_ROAD_CLEARANCE, spread, clearance };
-      // Clear of the roads first; then as far from the entrances as it can be - or, with no
-      // direction clear, as far from the roads as it can get.
-      if (!best || (candidate.clear && !best.clear) || (candidate.clear === best.clear && (candidate.clear ? candidate.spread > best.spread : candidate.clearance > best.clearance))) best = candidate;
+    for (const turnLimit of toSea ? SEA_TRAIL_TURNS : [Infinity]) {
+      if (best) break;
+      for (let k = 0; k < TRAIL_DIRECTIONS; k++) {
+        const angle = (k / TRAIL_DIRECTIONS) * Math.PI * 2;
+        if (toSea && site.sea && angleBetween(angle, site.sea.angle) > turnLimit) continue;
+        if (overlaps(taken, angle, laneHalf)) continue;
+        const path = pathFor(angle);
+        const clearance = Math.min(...path.map(roadClearance));
+        const spread = taken.length === 0 ? Math.PI : Math.min(...taken.map(([c]) => angleBetween(c, angle)));
+        const candidate = { angle, path, clear: clearance >= TRAIL_ROAD_CLEARANCE, spread, clearance };
+        // Clear of the roads first; then as far from the entrances as it can be - or, with no
+        // direction clear, as far from the roads as it can get.
+        if (!best || (candidate.clear && !best.clear) || (candidate.clear === best.clear && (candidate.clear ? candidate.spread > best.spread : candidate.clearance > best.clearance))) best = candidate;
+
+      }
     }
     if (!best) continue;
     // Stopping short of a road it would still meet.
     const end = best.path.findIndex((p) => roadClearance(p) < TRAIL_ROAD_CLEARANCE);
     const points = end < 0 ? best.path : best.path.slice(0, end);
-    if (points.length < 2 || Math.hypot(points[points.length - 1].x - x, points[points.length - 1].z - z) < site.radius + TRAIL_MIN_LENGTH) continue;
+    if (points.length < 2 || Math.hypot(points[points.length - 1].x - x, points[points.length - 1].z - z) < (toSea ? yardRadius : site.radius + TRAIL_MIN_LENGTH)) continue;
     entrances.push({ kind: "trail", angle: best.angle });
     taken.push([best.angle, laneHalf]);
     // On the ground as it lies - but starting at the yard's level, where it leaves it.
@@ -617,6 +719,8 @@ function layoutPolygonRing(
   }
   // A mine's track leaves the yard toward its adit: no building across it.
   if (rails) taken.push([rayHit(rimRel, Math.atan2(rails[1].z - z, rails[1].x - x)).s, LANE_CLEARANCE]);
+  // The way down to the sea is left clear of buildings (its trail is laid after them).
+  const seaWay = site.sea ? site.sea.angle : null;
 
   // Buildings against the rim's edges.
   const buildings: House[] = [];
@@ -633,6 +737,7 @@ function layoutPolygonRing(
       const s = start + (step / RING_STEPS) * total;
       if (overlaps(taken, s, half, total)) continue;
       const edge = pointAt(rimRel, s);
+      if (seaWay !== null && angleBetween(Math.atan2(edge.z, edge.x), seaWay) < SEA_CONE) continue;
       // Out from the yard (w) and along the edge (u).
       const wx = edge.nx;
       const wz = edge.nz;
@@ -704,31 +809,40 @@ function layoutPolygonRing(
   const nearbyRoads = roadLines.filter((line) => distanceToLine(line.points, x, z) < reach);
   const roadClearance = (p: CellPoint): number => Math.min(Infinity, ...nearbyRoads.map((line) => distanceToLine(line.points, p.x, p.z)));
   for (const trail of site.trails) {
-    const bend = (rng() - 0.5) * 0.6;
+    const toSea = trail.to === "sea" && site.sea;
+    if (trail.to === "sea" && !site.sea) continue;
+    const bend = toSea ? 0 : (rng() - 0.5) * 0.6;
     const pathFor = (angle: number): CellPoint[] => {
-      const steps = Math.max(2, Math.ceil(trail.length / 10));
       const from = rayHit(yardRel, angle).distance;
+      // A sea trail runs to the water's edge, however far that is from the yard's rim there.
+      const length = toSea && site.sea ? Math.max(0, site.sea.distance - from) : trail.length;
+      const steps = Math.max(2, Math.ceil(length / 10));
       return Array.from({ length: steps + 1 }, (_, k) => {
         const t = k / steps;
-        return rimPoint(angle + bend * t * t, from + trail.length * t);
+        return rimPoint(angle + bend * t * t, from + length * t);
       });
     };
     let best: { angle: number; path: CellPoint[]; clear: boolean; spread: number; clearance: number } | null = null;
-    for (let k = 0; k < TRAIL_DIRECTIONS; k++) {
-      const angle = (k / TRAIL_DIRECTIONS) * Math.PI * 2;
-      const s = rayHit(rimRel, angle).s;
-      if (overlaps(taken, s, LANE_CLEARANCE, total)) continue;
-      const path = pathFor(angle);
-      if (buildings.some((house) => lineToBox(path, boxOf(house)) < 2)) continue;
-      const clearance = Math.min(...path.map(roadClearance));
-      const spread = taken.length === 0 ? total / 2 : Math.min(...taken.map(([c]) => angleBetween(c, s, total)));
-      const candidate = { angle, path, clear: clearance >= TRAIL_ROAD_CLEARANCE, spread, clearance };
-      if (!best || (candidate.clear && !best.clear) || (candidate.clear === best.clear && (candidate.clear ? candidate.spread > best.spread : candidate.clearance > best.clearance))) best = candidate;
+    for (const turnLimit of toSea ? SEA_TRAIL_TURNS : [Infinity]) {
+      if (best) break;
+      for (let k = 0; k < TRAIL_DIRECTIONS; k++) {
+        const angle = (k / TRAIL_DIRECTIONS) * Math.PI * 2;
+        if (toSea && site.sea && angleBetween(angle, site.sea.angle) > turnLimit) continue;
+        const s = rayHit(rimRel, angle).s;
+        if (overlaps(taken, s, LANE_CLEARANCE, total)) continue;
+        const path = pathFor(angle);
+        if (buildings.some((house) => lineToBox(path, boxOf(house)) < 2)) continue;
+        const clearance = Math.min(...path.map(roadClearance));
+        const spread = taken.length === 0 ? total / 2 : Math.min(...taken.map(([c]) => angleBetween(c, s, total)));
+        const candidate = { angle, path, clear: clearance >= TRAIL_ROAD_CLEARANCE, spread, clearance };
+        if (!best || (candidate.clear && !best.clear) || (candidate.clear === best.clear && (candidate.clear ? candidate.spread > best.spread : candidate.clearance > best.clearance))) best = candidate;
+
+      }
     }
     if (!best) continue;
     const end = best.path.findIndex((p) => roadClearance(p) < TRAIL_ROAD_CLEARANCE);
     const points = end < 0 ? best.path : best.path.slice(0, end);
-    if (points.length < 2 || Math.hypot(points[points.length - 1].x - x, points[points.length - 1].z - z) < site.radius + TRAIL_MIN_LENGTH) continue;
+    if (points.length < 2 || Math.hypot(points[points.length - 1].x - x, points[points.length - 1].z - z) < (toSea ? 0 : site.radius + TRAIL_MIN_LENGTH)) continue;
     entrances.push({ kind: "trail", angle: best.angle });
     taken.push([rayHit(rimRel, best.angle).s, LANE_CLEARANCE]);
     const heights = points.map((p, k) => (k === 0 ? y : sampleTerrain(p.x, p.z).height));
@@ -1535,18 +1649,39 @@ function placeProps(
       return ground.isLand && ground.lakeFactor < 0.02;
     });
   };
+  // On the shore: its origin on the dry land's last step, nothing down there already, and - a long one
+  // - water for the whole of its length and breadth, from just past the edge out.
+  const fitsShore = (box: Box, origin: CellPoint, long: boolean): boolean => {
+    if (houseBoxes.some((house) => boxGap(house, box) < PROP_GAP) || down.some((other) => boxGap(other, box) < PROP_GAP)) return false;
+    if (roads.some((line) => distanceToLine(line.points, box.x, box.z) < Math.hypot(box.hw, box.hd) + ROAD_HALF_WIDTH + 1)) return false;
+    // The box's own axes: ax is its width's way, and its length's is across that.
+    const lx = -box.az;
+    const lz = box.ax;
+    const ground = sampleTerrain(origin.x, origin.z);
+    if (!ground.isLand || ground.height > SEA_MAX_EDGE_HEIGHT || ground.lakeFactor >= MAX_LAKE_FACTOR) return false;
+    if (!long) return true;
+    const far = (box.x - origin.x) * lx + (box.z - origin.z) * lz + box.hd;
+    for (let t = SHORE_WET_FROM; t <= far; t += 2) {
+      for (const w of [-box.hw, 0, box.hw]) {
+        if (sampleTerrain(origin.x + lx * t + box.ax * w, origin.z + lz * t + box.az * w).isLand) return false;
+      }
+    }
+    return true;
+  };
   const spread = (box: Box): number => Math.min(Infinity, ...down.map((other) => boxGap(other, box)));
 
   for (const entry of spec.props) {
     const count = entry.count[0] + Math.floor(rng() * (entry.count[1] - entry.count[0] + 1));
     for (let k = 0; k < count; k++) {
       if (rng() >= entry.chance) continue;
-      const arranged: Arranged = entry.placed.kind === "prop" ? arrangeProp(entry.placed.prop, worldSeed, rng) : arrangeGroup(entry.placed.group, worldSeed, rng);
+      const arranged: Arranged = entry.placed.kind === "prop" ? arrangeProp(entry.placed.prop, worldSeed, rng, entry.at === "shore") : arrangeGroup(entry.placed.group, worldSeed, rng);
       if (arranged.members.length === 0) continue;
       const r = arranged.reach;
+      /** A long one on the shore (a jetty) runs out over the water and wants it for its length. */
+      const long = arranged.box.hd * 2 >= SHORE_LONG;
       /** Candidates: where, which way it faces, the trail it lies by, and how far from the middle it
        *  may reach (null: no matter). */
-      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean }[] = [];
+      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean }[] = [];
       /** Where its footprint lies, set down as a candidate says. */
       const boxAt = (c: (typeof candidates)[number]): Box => {
         const length = Math.hypot(c.fx, c.fz) || 1;
@@ -1569,6 +1704,43 @@ function placeProps(
             for (const off of offsets) {
               const turn = rng() * Math.PI * 2;
               candidates.push({ x: p.x - p.dz * side * off, z: p.z + p.dx * side * off, fx: Math.sin(turn), fz: Math.cos(turn), trail: null, limit: null });
+            }
+          }
+        }
+      } else if (entry.at === "shore") {
+        // On the water's edge of the sea it looks to: along the shore either side of where its sea
+        // trail comes down, nearest that first, its origin where the land ends, +z out over the water.
+        const sea = site.sea;
+        if (!sea) continue;
+        const ux = Math.cos(sea.angle);
+        const uz = Math.sin(sea.angle);
+        for (let o = 0; o <= SHORE_SPAN; o += SHORE_STEP) {
+          for (const side of o === 0 ? [1] : [1, -1]) {
+            const bx = sea.x - uz * o * side;
+            const bz = sea.z + ux * o * side;
+            // The edge along this line: the last dry step before the first water.
+            let edge: CellPoint | null = null;
+            for (let t = -SHORE_SEARCH; t <= SHORE_SEARCH; t += 1) {
+              const here = sampleTerrain(bx + ux * t, bz + uz * t);
+              const ahead = sampleTerrain(bx + ux * (t + 1), bz + uz * (t + 1));
+              if (here.isLand && !ahead.isLand) { edge = { x: bx + ux * (t + 0.5 - SHORE_INSET), z: bz + uz * (t + 0.5 - SHORE_INSET) }; break; }
+            }
+            if (edge) candidates.push({ x: edge.x, z: edge.z, fx: ux, fz: uz, trail: null, limit: null, shore: true });
+          }
+        }
+      } else if (entry.at === "beach") {
+        // Between the yard and the water: back from the edge, either side of the way down, boats
+        // drawn up with their bows to the sea.
+        const sea = site.sea;
+        if (!sea) continue;
+        const ux = Math.cos(sea.angle);
+        const uz = Math.sin(sea.angle);
+        const inland = sea.distance - at.yardRadius - r - 0.5;
+        for (let back = BEACH_SET_BACK + r; back <= inland; back += 2) {
+          for (let o = 0; o <= BEACH_SPAN; o += 3) {
+            for (const side of o === 0 ? [1] : [1, -1]) {
+              const turn = (rng() - 0.5) * 0.5;
+              candidates.push({ x: sea.x - ux * back - uz * o * side, z: sea.z - uz * back + ux * o * side, fx: Math.cos(sea.angle + turn), fz: Math.sin(sea.angle + turn), trail: null, limit: null });
             }
           }
         }
@@ -1701,7 +1873,7 @@ function placeProps(
       let bestSpread = -Infinity;
       for (const c of candidates) {
         const box = boxAt(c);
-        if (!(c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true))) continue;
+        if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true))) continue;
         const score = spread(box) + rng() * 2;
         if (score > bestSpread) {
           bestSpread = score;
@@ -1709,7 +1881,7 @@ function placeProps(
           bestBox = box;
           // Along a building or a trail, the first that fits - near the front, near the yard; a gate
           // on the first lane it fits.
-          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road") break;
+          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road" || (entry.at === "shore" && long)) break;
         }
       }
       if (!best) {
@@ -1722,11 +1894,16 @@ function placeProps(
       const set = setDown(arranged, best.x, best.z, best.fx / length, best.fz / length, down.length);
       props.push(...set);
       looseProps.push(...set);
+      if (entry.at === "shore") for (const prop of set) SHORE_PROPS.add(prop);
       down.push(bestBox!);
     }
   }
   return { props, droppedProps, looseProps };
 }
+
+/** The props set down on a shore (anchor `shore`): they run out over the water, so the ground's slope
+ *  under them is no judge (dropSteepProps leaves them). */
+const SHORE_PROPS = new WeakSet<PlacedProp>();
 
 /** A footprint: a rectangle round (x, z), its half-extents along its unit axis (ax, az) and across
  *  it. */
@@ -1800,7 +1977,7 @@ export function dropSteepProps(layouts: CompoundLayout[], sampleTerrain: Terrain
     if (!layout.looseProps?.length) continue;
     const steep = new Set<number>();
     for (const prop of layout.looseProps) {
-      if (prop.on) continue;
+      if (prop.on || SHORE_PROPS.has(prop)) continue;
       const box = { x: prop.x, z: prop.z, ax: prop.frontZ, az: -prop.frontX, hw: prop.halfWidth, hd: prop.halfDepth };
       if (footprintSlope(box, groundAt) > PROP_MAX_SLOPE) steep.add(prop.group);
     }

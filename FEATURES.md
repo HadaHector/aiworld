@@ -60,7 +60,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Salt works: evaporation pans, salt heaps, a store | L | dead flat | salt flat, palm grove (sea salt) | 4 (pans), 5 | 4 | 2 |
 | Peat cuttings: cut banks, drying stacks | M | bog | heather moor, frozen bog | 4 (cut banks), 3 | 3 | 2 |
 | Ice house and ice-cutting on the pools | S | frozen pools | frozen bog, snowy taiga | 6 | 2 | 2 |
-| Fishing hamlet: jetty, drying racks, upturned boats (first pass built: `features/fishingHamlet.json5`, a `ring` compound - fisher's huts, net lofts, boats, net and fish racks, pot stacks; jetty and mooring posts built as props. Not in any biome yet: waits on a sea-shore site rule and `shore`/`beach`/`afloat` prop anchors, see the file's head. The seed of a seashore settlement style) | M | shore, river | palm grove, reed marsh, frost steppe coast | 1, 3, 6 | 4 | 3 |
+| Fishing hamlet: jetty, drying racks, upturned boats (first pass built: `features/fishingHamlet.json5`, a `ring` compound - fisher's huts, net lofts, boats, net and fish racks, pot stacks; jetty and mooring posts built as props. Sited on the open sea's coast (`site.nearSea`), in the autumn wood, bluebell wood, heather moor, maquis and windswept fell lists at low odds; jetties, mooring posts and boats built on the `shore`/`beach` anchors; `afloat` still waits. The seed of a seashore settlement style) | M | shore, river | palm grove, reed marsh, frost steppe coast | 1, 3, 6 | 4 | 3 |
 | Fish weirs and eel traps across a channel | S | channels | reed marsh, cypress bayou | 6 | 2 | 1 |
 | Reed cutters: bundles, a drying floor | S | reeds | reed marsh | 3 | 2 | 1 |
 | Trapper's camp: hides on frames, a cache on posts | S | wood edge | snowy taiga, frost steppe, frozen bog | 3 | 3 | 1 |
@@ -439,6 +439,13 @@ Before the roads, as a position and a radius only. It works like `evaluateQuarry
   - the ground is level across it;
   - tree cover is thick round it;
   - a river is near, when `nearWater` is set.
+- **The sea** (`site.nearSea: [min, max]`): the open sea's edge within that many metres of the yard's
+  edge, found by marching 16 ways (`findSea`) and kept only where sea lies on beyond it (not a pocket);
+  the way down to it must not be a cliff (edge height, fall from the yard). Candidates for such a kind
+  are made along the coast, not scattered over the cell. The compound then knows its sea direction
+  (`CompoundSite.sea`): buildings keep out of 65 degrees either side of it, its roads' gates keep 75
+  degrees off it (`chooseGate` `avoid`), a trail `to: "sea"` goes straight down, the `shore` anchor puts
+  props (a jetty) on the water's edge and `beach` on the strip between yard and water.
 - **Tree cover** is read with `createTreeCover`, the same density the scatter uses. A camp in a
   thin wood scores low, and in open ground it is not placed at all.
 - **Radius:** reserved from the yard's largest roll plus the ring of buildings, so the roads keep
@@ -497,6 +504,7 @@ the settlement layout is:
    - `byBuilding`: against a building's door, wall or back;
    - `entrance`: either side of a gate;
    - `trail`: along a trail;
+   - `shore`, `beach`: on the water's edge / the strip behind it, for a compound with `nearSea`;
    - `clearing`: scattered in the cut-over ring, turned at random, sat on the slope.
 
    Each prop declares its footprint, so nothing overlaps.

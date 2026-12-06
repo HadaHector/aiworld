@@ -523,7 +523,7 @@ export function createRoadPlanner(
   /** The gate a road from a place toward a point arrives at: one of its fixed gates (the one facing
    *  that way best), or one found on its rim - see chooseGate. */
   function gateFor(place: Place, towardX: number, towardZ: number): SettlementGate | null {
-    if (!place.fixedGates) return chooseGate(place, towardX, towardZ, gates[place.id], sampleTerrain);
+    if (!place.fixedGates) return chooseGate(place, towardX, towardZ, gates[place.id], sampleTerrain, undefined, place.feature?.compound?.sea?.angle ?? null);
     const direction = Math.atan2(towardZ - place.z, towardX - place.x);
     let best: SettlementGate | null = null;
     for (const gate of place.fixedGates) if (!best || angleBetween(gate.angle, direction) < angleBetween(best.angle, direction)) best = gate;

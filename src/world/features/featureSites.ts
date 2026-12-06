@@ -8,7 +8,7 @@ import { CELL_SPACING } from "../cells/config";
 import { deriveSeed, mulberry32 } from "../rng";
 import { NO_FEATURE, type FeatureKindDef } from "./featureTypes";
 import { evaluateQuarry, quarryEntrance, quarryFootprint, type QuarryShape } from "./quarry";
-import { evaluateCompound, planCompound, type CompoundSite } from "./compound";
+import { evaluateCompound, planCompound, type CompoundSite, type SeaShore } from "./compound";
 import type { TreeCover } from "../foliage/treeScatter";
 import type { RoadStretch } from "../roads/roadGraph";
 import { ROAD_HALF_WIDTH } from "../roads/roadConfig";
@@ -45,6 +45,8 @@ export const NO_ROLL = -1;
 
 // Candidates are scattered over most of the cell, not all of it: a feature at the very edge would
 // sit next to whatever the cell beside it rolled.
+/** How far a kind that looks to the sea searches from a candidate for the water. */
+const SEA_SEARCH = 300;
 const CANDIDATES_PER_CELL = 24;
 const CANDIDATE_RADIUS = CELL_SPACING * 0.4;
 /** Kept this far clear of a settlement's edge, and of each other. */
@@ -284,15 +286,39 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     if (kind.type === "compound" && kind.compound && kind.compound.arrangement !== "roadside") {
       // Everything that decides its size first, so where it lands does not change how big it is.
       const plan = planCompound(kind, seed, rng);
-      let best: { x: number; z: number; height: number; areaId: number; score: number } | null = null;
+      let best: { x: number; z: number; height: number; areaId: number; score: number; sea: SeaShore | null } | null = null;
       for (let attempt = 0; attempt < CANDIDATES_PER_CELL; attempt++) {
         const radius = Math.sqrt(rng()) * CANDIDATE_RADIUS;
         const angle = rng() * Math.PI * 2;
-        const x = site.x + Math.cos(angle) * radius;
-        const z = site.z + Math.sin(angle) * radius;
+        let x = site.x + Math.cos(angle) * radius;
+        let z = site.z + Math.sin(angle) * radius;
+        // A kind that looks to the sea is tried along the coast: from the point, out one way to the
+        // water, and back from its edge to where its yard would lie.
+        const nearSea = kind.compound.site.nearSea;
+        if (nearSea) {
+          const way = rng() * Math.PI * 2;
+          const gap = plan.yardReach + nearSea[0] + rng() * (nearSea[1] - nearSea[0]);
+          let reach = -1;
+          for (let d = 10; d <= SEA_SEARCH; d += 10) {
+            if (!sampleTerrain(x + Math.cos(way) * d, z + Math.sin(way) * d).isLand) { reach = d; break; }
+          }
+          if (reach < 0) continue;
+          // (The edge to a metre: the march above is ten at a time.)
+          let lo = reach - 10;
+          let hi = reach;
+          for (let i = 0; i < 4; i++) {
+            const mid = (lo + hi) / 2;
+            if (sampleTerrain(x + Math.cos(way) * mid, z + Math.sin(way) * mid).isLand) lo = mid;
+            else hi = mid;
+          }
+          reach = lo;
+          const back = reach - gap;
+          x += Math.cos(way) * back;
+          z += Math.sin(way) * back;
+        }
         begin();
         if (!clearOfOthers(x, z, trace) || !byRoads(x, z, plan.radius, kind, trace)) continue;
-        const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace);
+        const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace, plan.yardReach);
         if (scored && (!best || scored.score > best.score)) best = { x, z, ...scored };
       }
       if (!best) return null;
@@ -307,7 +333,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         entrance: null,
         quarry: null,
         settlement: null,
-        compound: { ...plan, x: best.x, z: best.z, height: best.height, roadAngles: [] },
+        compound: { ...plan, x: best.x, z: best.z, height: best.height, roadAngles: [], sea: best.sea },
       };
     }
 

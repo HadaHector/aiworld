@@ -1,16 +1,12 @@
 // A fishing hamlet: a few fishermen's huts and a tall net loft round a trodden yard just above the
 // shore, boats drawn up and turned over on the beach, nets and fish hung to dry on racks, pots stacked
-// by the huts - and, once a shore can be sited, a jetty out over the water.
+// by the huts, and two jetties out over the water.
 //
-// NOT YET IN ANY BIOME'S LIST. Compounds are sited by `site` alone, and today `nearWater` measures
-// only the distance to a river: this kind would land inland. It waits on World for:
-//   - a site rule for the open sea's shore - the yard on dry, gentle ground within a few tens of
-//     metres of the coast, its front toward the water;
-//   - a prop anchor `shore`: on the water's edge, facing out to sea, its origin on the edge - for the
-//     jetty (its deck at the shore's height, running out along its front) and mooring posts;
-//   - a prop anchor `beach`: on the ground between the yard and the water - for the boats drawn up;
-//   - (later) a prop anchor `afloat`: on the water beside the jetty, for a boat moored there.
-// Until then its jetty, mooring posts and moored boat are left out of `props` below (see the end).
+// Sited on the open sea's coast (`site.nearSea`): its yard opens on the shore (the yard's edge 3-14 m
+// from the water), its buildings stand behind it, a path (`to: "sea"`) goes straight down to the water
+// and its roads come in from the landward side. The jetties and mooring posts stand on the edge
+// (`at: "shore"`), the boats on the ground between (`at: "beach"`).
+// Still left out: a boat moored beside the jetty (`at: "afloat"`, an anchor not built yet).
 //
 // The first step toward a seashore settlement - a settlement style with docks - which can reuse
 // its buildings and props.
@@ -19,14 +15,15 @@
   type: "compound",
   compound: {
     // Gentle, open ground: fishing places stand on the bare shore, not in a wood.
-    site: { grade: [0, 0.15], cover: [0, 0.4] },
+    // The shore must be low enough to walk down to the boats.
+    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14] },
     // An open, irregular yard where the catch is landed and sorted, wide enough for three or four
     // huts and a net loft round it.
     yard: { shape: "polygon", points: [5, 7], radius: [13, 18] },
     pads: { slope: 0.2, blend: [1.5, 10] },
     arrangement: "ring",
-    // A path down to the water, the way the boats are hauled.
-    trails: [{ to: "clearing", length: [25, 50], chance: 0.9 }],
+    // A path straight down to the water, the way the boats are hauled (its length the shore's).
+    trails: [{ to: "sea", length: [25, 50], chance: 1 }],
     // Two to four fishermen's huts, a net loft always, a second one now and then (a row of them is
     // the place's mark from the sea), and a tool shed for the tar and the oars.
     buildings: [
@@ -49,11 +46,12 @@
       { prop: "barrel", count: [1, 2], at: "front", building: "netLoft", chance: 0.7 },
       // Boats drawn up along the path down to the water.
       { prop: "rowBoat", count: [1, 2], at: "trail", chance: 0.8 },
-      // Waiting on World's anchors (see the top):
-      // { prop: "jetty", count: [1, 1], at: "shore" },
-      // { prop: "mooringPost", count: [1, 3], at: "shore" },
-      // { prop: "rowBoat", count: [1, 2], at: "beach" },
-      // { prop: "rowBoat", count: [0, 1], at: "afloat" },
+      // The jetty out over the water, and mooring posts along the edge.
+      { prop: "jetty", count: [2, 2], at: "shore" },
+      { prop: "mooringPost", count: [1, 3], at: "shore" },
+      // Boats drawn up on the beach.
+      { prop: "rowBoat", count: [1, 2], at: "beach" },
+      // { prop: "rowBoat", count: [0, 1], at: "afloat" }, // waits on the `afloat` anchor
     ],
   },
   // A small clearing: the shore is open anyway.

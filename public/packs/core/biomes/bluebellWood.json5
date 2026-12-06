@@ -19,6 +19,7 @@
     { feature: "abandonedCamp", odds: 0.4 },
     { feature: "huntingLodge", odds: 0.4 },
     { feature: "cemetery", odds: 0.3 },
+    { feature: "fishingHamlet", odds: 0.15 },
     { feature: "none", odds: 0.8 },
   ],
   // Each area its own lie of the land: a flat lowland wood, rolling wooded hills, or hill country

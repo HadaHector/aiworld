@@ -956,7 +956,13 @@ A compound sets props and groups down by `props` in its block: each `{ prop | gr
 at }`, `at` its anchor - `yard` (anywhere in the yard, turned freely, off the ways across it from
 its entrances to its middle), `yardEdge` (round the yard's rim, in the gaps between the buildings),
 `byBuilding` (beside a building - of `building`, if it has one - or behind it, facing as it does)
-or `trail` (beside its trails, out past the buildings, lying along them). Each goes where it fits,
+`trail` (beside its trails, out past the buildings, lying along them), `shore` (on the water's edge of
+the open sea the compound looks to, its origin where the land ends and +z out over the water: a jetty,
+mooring posts; nothing is levelled under or past it) or `beach` (on the ground between the yard and the
+water). `shore` and `beach` need `site.nearSea: [min, max]` - the yard's edge that many metres from the
+open sea's edge (not a pocket of it; a cell without such a coast never gets the kind). Such a compound
+keeps its buildings off the seaward side, its roads come in from the landward side, and a trail
+`to: "sea"` runs straight down to the water. Each goes where it fits,
 clear of the buildings and the ground before their doors, the lanes, the roads and the props down
 already - as far from those as it can be, so they spread - and one that fits nowhere is left out.
 What it takes up is its footprint: the rectangle its members fill, turned as it is set down.

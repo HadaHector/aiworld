@@ -23,6 +23,7 @@
     { feature: "coachingInn", odds: 0.5 },
     { feature: "quarry", odds: 0.7 },
     { feature: "cemetery", odds: 0.3 },
+    { feature: "fishingHamlet", odds: 0.15 },
     { feature: "none", odds: 0.7 },
   ],
   // How many bog pools (how far down the hills sit), and how much of the hills carry a tor.

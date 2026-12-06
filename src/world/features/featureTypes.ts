@@ -57,8 +57,9 @@ export const COMPOUND_ARRANGEMENTS = ["ring", "roadside", "rows"] as const;
 export type CompoundArrangement = (typeof COMPOUND_ARRANGEMENTS)[number];
 
 /** Where a compound's trail leads: `clearing` - out into the ground round it, the way furthest from
- *  its roads. */
-export const TRAIL_DESTINATIONS = ["clearing"] as const;
+ *  its roads; `sea` - straight down to the open sea's edge (the compound's `site.nearSea` gives it
+ *  one), where its boats are taken down. */
+export const TRAIL_DESTINATIONS = ["clearing", "sea"] as const;
 export type TrailDestination = (typeof TRAIL_DESTINATIONS)[number];
 
 /** A way out of a compound that is not a road: a narrow path on the ground as it lies, ending where
@@ -104,9 +105,13 @@ export interface CompoundBuildingSpec {
  * - `road`: beside a road leading away from it, `distance` metres out along the road (a wayside
  *   sign) - one to a way at most, as a gate is;
  * - `rails`: on a mine's track (CompoundLayout.rails), along it, in the yard - its carts. Every other
- *   prop keeps off the track.
+ *   prop keeps off the track;
+ * - `shore`: on the water's edge of the open sea the compound looks to (`site.nearSea`), its origin
+ *   where the land ends, +z out over the water - a jetty. Nothing is levelled under or past it;
+ * - `beach`: on the ground between the yard and the water's edge, a few metres up from it - boats
+ *   drawn up.
  */
-export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails"] as const;
+export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails", "shore", "beach"] as const;
 export type PropAnchor = (typeof PROP_ANCHORS)[number];
 
 /** A prop, or a group of them, a compound sets down: `count` of it (rolled), each with `chance`,
@@ -184,10 +189,12 @@ export interface CompoundSpec {
   adit: string | null;
   /** The ground it wants: the grade across it within the range (rise over run); tree cover round
    *  it at least the first, the more the better up to the second (0-1, as the trees scatter by);
-   *  a river within `nearWater` counts in its favour (null: no matter); and at least
+   *  a river within `nearWater` counts in its favour (null: no matter); open sea (not a closed
+   *  pocket of it) whose edge is within `nearSea` metres past its yard - a cell without such a coast
+   *  never gets the kind, and a cliff coast fails the grade of the way down (null: no matter); and at least
    *  `fromSettlements` metres past every settlement's edge (null: no matter) - a roadside inn is
    *  for the road between towns, not beside one. */
-  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; fromSettlements: number | null; share: number };
+  site: { grade: [number, number]; cover: [number, number]; nearWater: number | null; nearSea: [number, number] | null; fromSettlements: number | null; share: number };
   /** The yard: a level round of trodden ground, this radius - or, `rows`, half its length, `width`
    *  across (null for the others). */
   yard: { radius: [number, number]; width: [number, number] | null; polygon: YardPolygonSpec | null };

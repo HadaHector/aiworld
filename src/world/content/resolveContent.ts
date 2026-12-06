@@ -1720,7 +1720,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
   };
   if (pads.blend[0] < 0) reader.fail("compound.pads.blend", "is at least 0");
   const site = reader.object(compound.site, "compound.site");
-  reader.onlyKeys(site, "compound.site", ["grade", "cover", "nearWater", "fromSettlements", "share"]);
+  reader.onlyKeys(site, "compound.site", ["grade", "cover", "nearWater", "nearSea", "fromSettlements", "share"]);
   const yard = reader.object(compound.yard, "compound.yard");
   reader.onlyKeys(yard, "compound.yard", ["radius", "width", "shape", "points", "weights"]);
   const yardShape = yard.shape === undefined ? "circle" : reader.oneOf(yard, "shape", "compound.yard", ["circle", "polygon"] as const);
@@ -1775,6 +1775,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
       grade: reader.range(site, "grade", "compound.site", { allowEqual: true }),
       cover,
       nearWater: site.nearWater === undefined ? null : reader.number(site, "nearWater", "compound.site", { min: 0 }),
+      nearSea: site.nearSea === undefined ? null : reader.range(site, "nearSea", "compound.site", { allowEqual: true }),
       fromSettlements: site.fromSettlements === undefined ? null : reader.number(site, "fromSettlements", "compound.site", { min: 0 }),
       share: reader.optionalNumber(site, "share", "compound.site", 0, { min: 0, max: 1 }),
     },
