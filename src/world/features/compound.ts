@@ -179,7 +179,9 @@ const TRAIL_DIRECTIONS = 72;
 /** Props on the shore: tried along it this far either side of the sea trail's foot, every step
  *  metres, the edge looked for this far along each line, the origin this far inland of the water's
  *  edge, a prop at least this long (metres) wanting water under it from this far out. */
-const SHORE_SPAN = 16;
+const SHORE_MIN_SPAN = 8;
+/** Piers share the yard's frontage between them, the outer ones this share of its half-length out. */
+const PIER_SPREAD = 0.75;
 const SHORE_STEP = 3;
 const SHORE_SEARCH = 12;
 const SHORE_INSET = 0.4;
@@ -342,6 +344,10 @@ const SEA_DIRECTIONS = 16;
 /** A sea-facing compound keeps its buildings off this much (radians, either side) of the way to the
  *  water: the yard opens on the shore, its buildings stand behind it. */
 const SEA_CONE = (80 * Math.PI) / 180;
+/** A polygon yard's seafront: its edges facing the sea within this angle, and any whose middle
+ *  is more than this many metres seaward of its centre, take no building. */
+const SEA_FRONT = (60 * Math.PI) / 180;
+const SEA_FRONT_DEPTH = 3;
 const SEA_STEP = 8;
 /** Open sea: water this far on past the edge, straight on and a little to either side. */
 const SEA_OPEN = [40, 80, 120, 160];
@@ -743,7 +749,8 @@ function layoutPolygonRing(
       const s = start + (step / RING_STEPS) * total;
       if (overlaps(taken, s, half, total)) continue;
       const edge = pointAt(rimRel, s);
-      if (seaWay !== null && angleBetween(Math.atan2(edge.z, edge.x), seaWay) < SEA_CONE) continue;
+      // Nothing on the seafront: no edge facing the sea, and none whose middle lies seaward of the yard's.
+      if (seaWay !== null && (angleBetween(Math.atan2(edge.nz, edge.nx), seaWay) < SEA_FRONT || edge.x * Math.cos(seaWay) + edge.z * Math.sin(seaWay) > SEA_FRONT_DEPTH)) continue;
       // Out from the yard (w) and along the edge (u).
       const wx = edge.nx;
       const wz = edge.nz;
@@ -1714,14 +1721,21 @@ function placeProps(
           }
         }
       } else if (entry.at === "shore") {
-        // On the water's edge of the sea it looks to: along the shore either side of where its sea
-        // trail comes down, nearest that first, its origin where the land ends, +z out over the water.
+        // On the water's edge of the sea it looks to, along the yard's frontage, its origin where the
+        // land ends, +z out over the water. A long one (a pier) is one of `count` spread evenly along
+        // the frontage - each tried nearest its own share first; the rest anywhere along it.
         const sea = site.sea;
         if (!sea) continue;
         const ux = Math.cos(sea.angle);
         const uz = Math.sin(sea.angle);
-        for (let o = 0; o <= SHORE_SPAN; o += SHORE_STEP) {
-          for (const side of o === 0 ? [1] : [1, -1]) {
+        // How far the yard reaches along the shore either side of the way down.
+        const frontage = Math.max(SHORE_MIN_SPAN, ...(at.shape ? at.shape.yard.map((p) => Math.abs(-p.x * uz + p.z * ux)) : [at.yardRadius]));
+        const share = long && count > 1 ? frontage * PIER_SPREAD * (((k + 0.5) / count) * 2 - 1) : 0;
+        const offsets: number[] = [];
+        for (let o = -frontage; o <= frontage; o += SHORE_STEP) offsets.push(o);
+        offsets.sort((a, b) => Math.abs(a - share) - Math.abs(b - share));
+        for (const o of offsets) {
+          for (const side of [1]) {
             const bx = sea.x - uz * o * side;
             const bz = sea.z + ux * o * side;
             // The edge along this line: the last dry step before the first water.
