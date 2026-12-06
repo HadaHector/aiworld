@@ -504,7 +504,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
   const settings: ViewSettings = { drawDistance: DEFAULT_DRAW_DISTANCE, trees: true, grass: true, shadows: true, wireframe: false, ambientOcclusion: { ...DEFAULT_AMBIENT_OCCLUSION }, fov: DEFAULT_FOV, timeOfDay: 12 };
 
   // Windows opening and closing, the action bar's drags (FEEDBACK.md).
-  queueMicrotask(() => feedback.watchScreens(hud.windows, hud.talk));
+  queueMicrotask(() => feedback.watchScreens(hud.windows, hud.talk, hud.dialogs));
   // Sounds, effects and hit feel for what happens (see FEEDBACK.md), from the combat events.
   const feedback = createGameFeedback({
     rules: feedbackRules,
@@ -582,7 +582,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       travel,
       packs: packSet.sources,
       look: playerLook,
-      hud: { graphics: hud.options.graphics, debugSettings: hud.debug.settings, debugStats: hud.debug.stats },
+      hud: { graphics: hud.options.graphics, addGraphicsReset: (reset) => hud.options.addReset("graphics", reset), debugSettings: hud.debug.settings, debugStats: hud.debug.stats },
     });
     connection.provide(transfer.dimension, next.shared);
     view = next;

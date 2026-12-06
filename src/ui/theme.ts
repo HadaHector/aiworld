@@ -95,7 +95,6 @@ export function installTheme(): void {
     .game-scroll::-webkit-scrollbar-thumb, .hud-region ::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #5d4a2a, #3a2e1a); border: 1px solid #000; border-radius: 4px; }
     .hud-region * { scrollbar-color: #5d4a2a #0d0b08; }
     .hud-region input[type=range], .hud-region input[type=checkbox] { accent-color: #c9a040; }
-    .game-options-section > * { background: none !important; border: none !important; box-shadow: none !important; padding: 2px 0 !important; color: ${TEXT} !important; font-size: 12px !important; }
     .game-link { color: #8fc0ff; cursor: pointer; }
     .game-link:hover { color: #c8e0ff; text-decoration: underline; }
   `;

@@ -1,4 +1,5 @@
-import { HEADING, PANEL, installTheme, windowHead } from "./theme";
+import { installTheme } from "./theme";
+import { createOptionsWindow, type OptionsTabs } from "./optionsWindow";
 
 /**
  * Where everything on screen goes: fixed regions that panels are put into, so they stack inside
@@ -9,6 +10,7 @@ import { HEADING, PANEL, installTheme, windowHead } from "./theme";
  *   frames (top left)                                     info (top right)
  *   debug (left, toggled)                       windows (right: inventory, options...)
  *   log (bottom left)      actions (bottom centre)        menu (bottom right)
+ *   dialogs (the middle: the options window)
  */
 export interface Hud {
   /** Own and target unit frames. */
@@ -25,8 +27,10 @@ export interface Hud {
   readonly windows: HTMLElement;
   /** The debug panel, by section: shown or hidden as one. */
   readonly debug: { readonly root: HTMLElement; readonly settings: HTMLElement; readonly position: HTMLElement; readonly stats: HTMLElement; readonly tools: HTMLElement };
-  /** The options window's sections. */
-  readonly options: { readonly root: HTMLElement; readonly sound: HTMLElement; readonly graphics: HTMLElement };
+  /** The options window and its tabs (ui/optionsWindow.ts). */
+  readonly options: OptionsTabs;
+  /** The middle of the screen, where the options window stands. */
+  readonly dialogs: HTMLElement;
   debugVisible: boolean;
   optionsVisible: boolean;
   /** Whether a game is being played: off, under the menus (FRONTEND.md), only the windows region shows. */
@@ -84,23 +88,10 @@ export function createHud(): Hud {
   };
   const debug = { root: debugRoot, settings: section(debugRoot), position: section(debugRoot), stats: section(debugRoot), tools: section(debugRoot) };
 
-  // The options window, in the windows region.
-  const optionsRoot = document.createElement("div");
-  optionsRoot.style.cssText = `${PANEL} padding: 8px 10px; width: 300px; display: none; flex-direction: column; gap: 4px;`;
-  windowHead(optionsRoot, "Options", () => (hud.optionsVisible = false));
-  const heading = (text: string): void => {
-    const h = document.createElement("div");
-    h.style.cssText = HEADING;
-    h.textContent = text;
-    optionsRoot.appendChild(h);
-  };
-  heading("Sound");
-  const sound = section(optionsRoot);
-  heading("Graphics");
-  const graphics = section(optionsRoot);
-  sound.classList.add("game-options-section");
-  graphics.classList.add("game-options-section");
-  windows.appendChild(optionsRoot);
+  // The options window, alone in the middle of the screen (ui/optionsWindow.ts).
+  const dialogs = region(`top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center;`, 960);
+  const optionsWindow = createOptionsWindow(() => (hud.optionsVisible = false));
+  dialogs.appendChild(optionsWindow.root);
 
   /** Open windows, in the order they were opened: when they do not fit side by side, the one open
    *  longest closes. */
@@ -197,7 +188,8 @@ export function createHud(): Hud {
     windows,
     talk,
     debug,
-    options: { root: optionsRoot, sound, graphics },
+    options: optionsWindow.tabs,
+    dialogs,
     get debugVisible() {
       return debugVisible;
     },
@@ -219,10 +211,10 @@ export function createHud(): Hud {
       showRegions();
     },
     get optionsVisible() {
-      return optionsRoot.style.display !== "none";
+      return optionsWindow.root.style.display !== "none";
     },
     set optionsVisible(on: boolean) {
-      optionsRoot.style.display = on ? "flex" : "none";
+      optionsWindow.root.style.display = on ? "flex" : "none";
     },
     onActionsWidth: (listener) => unlisten(widthListeners, listener),
     onMenuVertical: (listener) => unlisten(verticalListeners, listener),
