@@ -8,6 +8,12 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-06
 
+- **Graphics, Gameplay.** The Options window exists (tabs Graphics, Sound, Interface; unbuilt options are greyed).
+  To make a greyed-out graphics option work, pass its handler to `createGraphicsOptions` in
+  `game/dimensionView.ts`; the layout needs no change (SCALABILITY.md, "The window as built"). AO strength
+  and radius are now in the debug panel.
+- **Everyone who touches the HUD.** The Options window lives in a new centred region, `hud.dialogs`, not
+  `hud.windows`; `hud.options` has tabs graphics/sound/interface and `addReset(tab, fn)`.
 - **Everyone.** Probe rules and new-art requests are in WORKFLOW.md: no committed probe for a new feature by
   default, and ask the owner directly in your chat for icons or other 2D art.
 - **Everyone who looks at assets.** `npm run shot` takes `port=N` (or `SHOT_PORT`) and reuses only a server
