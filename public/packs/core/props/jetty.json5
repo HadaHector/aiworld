@@ -1,0 +1,24 @@
+// A jetty: a plank deck carried out over the water on pairs of round piles, a crosshead under each
+// pair, a brace now and then; its sea-end piles standing up past the deck as mooring posts, a ladder
+// down into the water there, a coil of rope. Its land end at the model's origin, running out along +z;
+// the deck at the shore's height, the piles reaching down into the bed.
+{
+  name: "Jetty",
+  type: "jetty",
+  // Its deck is its own ground: nothing under it is levelled, its piles just go down.
+  ground: "plumb",
+  variants: 4,
+  jetty: {
+    length: [16, 24],
+    width: [3.6, 4.4],
+    bay: [3.2, 3.8],
+    depth: [4, 5],
+  },
+  parts: {
+    deck: { material: "deckBoards", tints: [[0.82, 0.78, 0.72], [0.74, 0.71, 0.67], [0.88, 0.84, 0.78]] },
+    // Wet, darkened piles, green-grey with weed.
+    piles: { material: "roundLog", tints: [[0.55, 0.6, 0.55], [0.5, 0.52, 0.48]] },
+    beams: { material: "timber", tints: [[0.58, 0.55, 0.5]] },
+    rope: { material: "cloth", tints: [[0.78, 0.68, 0.5]] },
+  },
+}

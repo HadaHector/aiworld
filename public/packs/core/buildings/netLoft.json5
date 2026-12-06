@@ -1,0 +1,35 @@
+// A net loft: a tall, narrow shed of tarred black boards, two or three storeys on a footprint no
+// bigger than a room, where the nets are hung to dry out of the weather and the gear is kept - a row
+// of them along a beach is a fishing place's mark from far out at sea. A wide door, no windows, under a
+// low shingle roof. Shut - nothing is built behind its walls.
+{
+  name: "Net Loft",
+  type: "house",
+  house: {
+    tile: [2.6, 3.0],
+    width: [2, 2],
+    depth: [2, 3],
+    plan: {
+      type: "house",
+      house: { backWing: 0, sideWing: 0, wingLength: [1, 1], wingWidth: [2, 2] },
+    },
+    storeys: [2, 3],
+    wallHeight: [3.8, 4.2],
+    upperHeight: [3.4, 3.8],
+    plinth: [0.3, 0.45],
+    plinthOutset: 0.3,
+    framing: "timberFrame",
+    roof: "shedRoof",
+    doors: [{ part: "barnDoor", weight: 1 }],
+    wallExtras: [],
+    parts: {
+      walls: { material: "planks", tints: [[0.26, 0.25, 0.25], [0.3, 0.28, 0.27], [0.22, 0.22, 0.23]] },
+      timber: { material: "timber", tints: [[0.3, 0.28, 0.27]] },
+      stone: { material: "rubbleStone", tints: [[1, 1, 1]] },
+      roof: { material: "woodShingles", tints: [[0.6, 0.6, 0.62], [0.7, 0.7, 0.7]] },
+      plinth: { material: "rubbleStone", tints: [[1, 1, 1], [0.88, 0.88, 0.86]] },
+      door: { material: "doorBoards", tints: [[0.32, 0.3, 0.28], [0.45, 0.5, 0.52]] },
+      glass: { material: "glass", tints: [[1, 1, 1]] },
+    },
+  },
+}

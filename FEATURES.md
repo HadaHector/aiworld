@@ -60,7 +60,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Salt works: evaporation pans, salt heaps, a store | L | dead flat | salt flat, palm grove (sea salt) | 4 (pans), 5 | 4 | 2 |
 | Peat cuttings: cut banks, drying stacks | M | bog | heather moor, frozen bog | 4 (cut banks), 3 | 3 | 2 |
 | Ice house and ice-cutting on the pools | S | frozen pools | frozen bog, snowy taiga | 6 | 2 | 2 |
-| Fishing hamlet: jetty, drying racks, upturned boats | M | shore, river | palm grove, reed marsh, frost steppe coast | 1, 3, 6 | 4 | 3 |
+| Fishing hamlet: jetty, drying racks, upturned boats (first pass built: `features/fishingHamlet.json5`, a `ring` compound - fisher's huts, net lofts, boats, net and fish racks, pot stacks; jetty and mooring posts built as props. Not in any biome yet: waits on a sea-shore site rule and `shore`/`beach`/`afloat` prop anchors, see the file's head. The seed of a seashore settlement style) | M | shore, river | palm grove, reed marsh, frost steppe coast | 1, 3, 6 | 4 | 3 |
 | Fish weirs and eel traps across a channel | S | channels | reed marsh, cypress bayou | 6 | 2 | 1 |
 | Reed cutters: bundles, a drying floor | S | reeds | reed marsh | 3 | 2 | 1 |
 | Trapper's camp: hides on frames, a cache on posts | S | wood edge | snowy taiga, frost steppe, frozen bog | 3 | 3 | 1 |

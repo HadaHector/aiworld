@@ -1,0 +1,18 @@
+// A fisherman's gear store, in a lean-to or the end of the hut: bare boards, open up to the roof -
+// pots, barrels of salt and bait, crates, coils of net.
+{
+  name: "Net Store",
+  floor: { material: "floorboards", tints: [[0.74, 0.7, 0.66]] },
+  walls: { material: "planks", tints: [[0.78, 0.72, 0.66]] },
+  ceiling: { material: "planks", tints: [[0.62, 0.56, 0.5]] },
+  beams: { material: "timber", tints: [[0.5, 0.44, 0.4]] },
+  timber: { material: "timber", tints: [[0.45, 0.38, 0.34]] },
+  stair: "open",
+  underRoof: true,
+  furnish: [
+    { prop: "lobsterPot", count: [1, 1.5], per: 4, at: "wall", priority: 6 },
+    { prop: "barrel", count: [0.5, 1], per: 4, at: "corner", priority: 5 },
+    { prop: "crate", count: [0.5, 1], per: 4, at: "any", priority: 4 },
+    { prop: "sack", chance: 0.5, at: "corner", priority: 3 },
+  ],
+}

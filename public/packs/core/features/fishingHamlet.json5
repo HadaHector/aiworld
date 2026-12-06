@@ -1,0 +1,86 @@
+// A fishing hamlet: a few fishermen's huts and a tall net loft round a trodden yard just above the
+// shore, boats drawn up and turned over on the beach, nets and fish hung to dry on racks, pots stacked
+// by the huts - and, once a shore can be sited, a jetty out over the water.
+//
+// NOT YET IN ANY BIOME'S LIST. Compounds are sited by `site` alone, and today `nearWater` measures
+// only the distance to a river: this kind would land inland. It waits on World for:
+//   - a site rule for the open sea's shore - the yard on dry, gentle ground within a few tens of
+//     metres of the coast, its front toward the water;
+//   - a prop anchor `shore`: on the water's edge, facing out to sea, its origin on the edge - for the
+//     jetty (its deck at the shore's height, running out along its front) and mooring posts;
+//   - a prop anchor `beach`: on the ground between the yard and the water - for the boats drawn up;
+//   - (later) a prop anchor `afloat`: on the water beside the jetty, for a boat moored there.
+// Until then its jetty, mooring posts and moored boat are left out of `props` below (see the end).
+//
+// The first step toward a seashore settlement - a settlement style with docks - which can reuse
+// its buildings and props.
+{
+  name: "Fishing hamlet",
+  type: "compound",
+  compound: {
+    // Gentle, open ground: fishing places stand on the bare shore, not in a wood.
+    site: { grade: [0, 0.15], cover: [0, 0.4] },
+    // An open, irregular yard where the catch is landed and sorted, wide enough for three or four
+    // huts and a net loft round it.
+    yard: { shape: "polygon", points: [5, 7], radius: [13, 18] },
+    pads: { slope: 0.2, blend: [1.5, 10] },
+    arrangement: "ring",
+    // A path down to the water, the way the boats are hauled.
+    trails: [{ to: "clearing", length: [25, 50], chance: 0.9 }],
+    // Two to four fishermen's huts, a net loft always, a second one now and then (a row of them is
+    // the place's mark from the sea), and a tool shed for the tar and the oars.
+    buildings: [
+      { building: "fisherHut", count: [3, 4], required: true },
+      { building: "netLoft", count: [1, 1], required: true },
+      { building: "netLoft", count: [1, 1], chance: 0.4 },
+      { building: "toolShed", count: [1, 1], chance: 0.4 },
+    ],
+    // No wall: a fishing place is open to the shore.
+    props: [
+      // Racks along the yard's rim, hung with nets and fish.
+      { prop: "netRack", count: [1, 3], at: "yardEdge" },
+      { prop: "fishRack", count: [1, 2], at: "yardEdge" },
+      // A boat or two drawn up into the yard itself, turned over for tarring or the winter.
+      { prop: "upturnedBoat", count: [1, 2], at: "yard" },
+      { prop: "rowBoat", count: [0, 1], at: "yard", chance: 0.6 },
+      // Pots stacked, and barrels of salt and bait, by the huts.
+      { group: "potStack", count: [1, 3], at: "byBuilding", building: "fisherHut" },
+      { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.5 },
+      { prop: "barrel", count: [1, 2], at: "front", building: "netLoft", chance: 0.7 },
+      // Boats drawn up along the path down to the water.
+      { prop: "rowBoat", count: [1, 2], at: "trail", chance: 0.8 },
+      // Waiting on World's anchors (see the top):
+      // { prop: "jetty", count: [1, 1], at: "shore" },
+      // { prop: "mooringPost", count: [1, 3], at: "shore" },
+      // { prop: "rowBoat", count: [1, 2], at: "beach" },
+      // { prop: "rowBoat", count: [0, 1], at: "afloat" },
+    ],
+  },
+  // A small clearing: the shore is open anyway.
+  clearing: [20, 35],
+  // Its yard's ground: sand and shingle trodden hard, fraying out past the huts.
+  ground: {
+    material: "trackSand",
+    weight: {
+      noises: [{ name: "yardEdge", type: "fbm", octaves: 2, frequency: 0.08, amplitude: 1, persistence: 0.5, lacunarity: 2.0 }],
+      steps: [
+        { output: "gapRaw", op: "input", name: "featureGap" },
+        { output: "edgeRaw", op: "sample", noise: "yardEdge" },
+        { output: "edge", op: "scale", input: "edgeRaw", factor: 2 },
+        { output: "gap", op: "add", a: "gapRaw", b: "edge" },
+        { output: "raw", op: "remap", input: "gap", inMin: 10, inMax: 5, outMin: 0, outMax: 1 },
+        { output: "result", op: "clamp", input: "raw", min: 0, max: 1 },
+      ],
+    },
+  },
+  // A hamlet's worth of road: one or two, to a settlement by preference.
+  road: { importance: 1, links: [1, 2], wants: ["settlement"], maxLength: 2500 },
+  // Its place in quests (QUESTS.md, *Places*). Its people and objects are Narrative's to write; a
+  // fisher role does not exist yet, so its people are villagers for now.
+  quest: {
+    tags: ["work", "sea", "remote"],
+    objects: [],
+    people: ["villager"],
+    text: "{name}",
+  },
+}

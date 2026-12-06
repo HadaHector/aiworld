@@ -1,0 +1,21 @@
+// A rowing boat: a clinker hull, square transom aft, its bow drawn to a stem, a rubbing strake round
+// its gunwale, thwarts across it and its oars laid in. Drawn up on the beach or moored afloat.
+{
+  name: "Rowing boat",
+  type: "rowBoat",
+  // Lying on the beach as it slopes.
+  ground: "slope",
+  variants: 4,
+  rowBoat: {
+    length: [5, 6.4],
+    beam: [1.7, 2.1],
+    depth: [0.8, 0.95],
+  },
+  parts: {
+    // Tarred or painted planking outside, bare wood inside.
+    hull: { material: "planks", tints: [[0.32, 0.3, 0.28], [0.35, 0.45, 0.55], [0.6, 0.3, 0.22], [0.85, 0.82, 0.74]] },
+    inside: { material: "planks", tints: [[0.85, 0.78, 0.66], [0.78, 0.72, 0.62]] },
+    trim: { material: "timber", tints: [[0.7, 0.64, 0.56], [0.5, 0.45, 0.4]] },
+    oars: { material: "timber", tints: [[0.9, 0.82, 0.7]] },
+  },
+}

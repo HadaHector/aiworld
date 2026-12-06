@@ -1,0 +1,56 @@
+// A fisherman's hut by the shore: one storey of tarred weatherboard in a timber frame on a rubble
+// plinth, under a low shingle roof, small windows against the wind and a squat stone chimney - now
+// and then a lean-to out of a side for the gear. Inside, one room to live in round the hearth and a
+// store for the nets and pots.
+{
+  name: "Fisher's Hut",
+  type: "house",
+  house: {
+    tile: [2.6, 3.0],
+    width: [3, 4],
+    depth: [2, 3],
+    plan: {
+      type: "cabin",
+      cabin: {
+        leanTos: [{ walls: ["side"], chance: 0.5, depth: [2, 2], length: [2, 2], roof: "shingleLeanTo" }],
+        porches: [],
+      },
+    },
+    storeys: [1, 1],
+    wallHeight: [3.8, 4.2],
+    plinth: [0.4, 0.6],
+    plinthOutset: 0.4,
+    framing: "timberFrame",
+    roof: "shedRoof",
+    doors: [{ part: "timberDoor", weight: 1 }],
+    wallExtras: [
+      { part: "stoneChimney", priority: 2, chance: 0.8, maxCount: 1, walls: ["side", "back"] },
+      { part: "timberWindow", priority: 1, chance: 0.25 },
+    ],
+    // The room it is lived in, behind the door, round the hearth; the gear store beside it - in the
+    // lean-to, when it has one.
+    interior: {
+      type: "rooms",
+      rooms: {
+        exits: [1, 1],
+        fakeDoors: 0,
+        grow: 1,
+        rooms: [
+          { room: "fisherRoom", priority: 10, tiles: [4, 9], grow: 1.5, minSide: 2, at: "entrance", oneBlock: true },
+          { room: "netStore", priority: 6, tiles: [2, 4], minSide: 1, maxSide: 2, next: "fisherRoom", oneBlock: true },
+        ],
+      },
+    },
+    litWindows: 0.6,
+    parts: {
+      // Weatherboard, tarred near black or limewashed pale, now and then painted.
+      walls: { material: "planks", tints: [[0.32, 0.3, 0.29], [0.38, 0.36, 0.34], [0.95, 0.93, 0.88], [0.55, 0.62, 0.68]] },
+      timber: { material: "timber", tints: [[0.45, 0.42, 0.4], [0.6, 0.56, 0.52]] },
+      stone: { material: "rubbleStone", tints: [[1, 1, 1], [0.9, 0.9, 0.88]] },
+      roof: { material: "woodShingles", tints: [[0.72, 0.74, 0.76], [0.85, 0.85, 0.85]] },
+      plinth: { material: "rubbleStone", tints: [[1, 1, 1], [0.88, 0.88, 0.86]] },
+      door: { material: "doorBoards", tints: [[0.45, 0.55, 0.62], [0.65, 0.35, 0.3], [0.7, 0.62, 0.55]] },
+      glass: { material: "glass", tints: [[1, 1, 1]] },
+    },
+  },
+}

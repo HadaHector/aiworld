@@ -1,0 +1,12 @@
+// A stack of lobster pots by a hut or on the quay: a few side by side, one or two on top, and a
+// coil of rope in a barrel by them.
+{
+  name: "Pot Stack",
+  members: [
+    { prop: "lobsterPot", at: [0, 0], turn: [-6, 6] },
+    { prop: "lobsterPot", at: [1.0, 0.1], turn: [-10, 10], chance: 0.85 },
+    { prop: "lobsterPot", on: 0, at: [0.4, 0], turn: [-15, 15], chance: 0.7 },
+    { prop: "lobsterPot", at: [-1.0, -0.2], turn: [-20, 20], chance: 0.5 },
+    { prop: "barrel", at: [2.1, -0.6], chance: 0.6 },
+  ],
+}
