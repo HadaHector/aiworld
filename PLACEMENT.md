@@ -112,7 +112,7 @@ A first form, not the whole design: there is **no separate cell profile**; what 
 
 - **Zones** are the areas (`primaryAreaId` of each cell). Each has one random stream (`ZONE_SALT`).
 - **How much:** only the zone's total is fixed: the sum, over its open cells, of every placeable kind's odds as a
-  share of the cell's biome total, the odd part by chance. No count per kind, and no new content fields: the biomes'
+  share of the cell's placeable odds plus its `none` (settlements, caves and roadside kinds are left out of the total: the first two are full cells already), the odd part by chance. No count per kind, and no new content fields: the biomes'
   `odds` are the weights. A cell with a settlement, or that rolled a cave, is full; roadside kinds still go after the roads.
 - **What fits:** a kind's spots are looked up when it is first drawn: `tryKind` in every open cell whose biome lists it
   (same 24 candidates), giving its best site and a fit (the compound's or quarry's score).

@@ -395,7 +395,10 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     const full = settlements.some((s) => s.cellId === cell) || (rolls[cell] !== NO_ROLL && kinds[rolls[cell]].type === "cave");
     if (full) return out;
     const chances = sampleTerrain(site.x, site.z).primaryBiome.features;
-    const total = chances.reduce((sum, chance) => sum + chance.odds, 0);
+    // (Settlements and caves are cells already full, roadside kinds come after the roads: what is left to
+    // fill is the placeable kinds against nothing.)
+    const counts = (chance: { featureId: string; odds: number }): boolean => chance.featureId === NO_FEATURE || (kindIndex.has(chance.featureId) && placeable(kindIndex.get(chance.featureId)!));
+    const total = chances.filter(counts).reduce((sum, chance) => sum + chance.odds, 0);
     if (total <= 0) return out;
     for (const chance of chances) {
       const index = kindIndex.get(chance.featureId);
