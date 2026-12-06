@@ -485,13 +485,14 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
 
   // Then every other cell's feature, and their ground edits bound.
   const treeCover = createTreeCover(seed, content);
-  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
+  const placed = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
+  let features = placed.features;
   featureField = createFeatureField(features);
 
   // Roads need the settlements to connect and the finished terrain to route over, so they come
   // last of all - joining the settlements and the features that want roads, and keeping off the
   // rest of the features' ground.
-  const roads = timed("Routing tracks", () => planner.connect(features, caves.keepOuts));
+  const roads = timed("Routing tracks", () => planner.connect(features, caves.keepOuts, placed.replace));
   // Over the rivers they cross, carried on bridges rather than run under the water - before they are
   // graded into the ground.
   const propById = new Map(content.props.map((prop) => [prop.id, prop]));
@@ -506,7 +507,11 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // A compound no road could reach - its ground boxed in by slopes no road can climb - is not one:
   // its cell is left empty, its clearing with it.
   const roadless = new Set(
-    roads.places.filter((place) => place.feature?.compound && !roads.links.some((link) => link.from === place.id || link.to === place.id)).map((place) => place.feature!),
+    [
+      ...roads.places.filter((place) => place.feature?.compound && !roads.links.some((link) => link.from === place.id || link.to === place.id)).map((place) => place.feature!),
+      // (And those the roads turned down for others in their place.)
+      ...roads.turnedDown,
+    ],
   );
   if (roadless.size > 0) {
     // (Its cell is the one it rolled it in: the nearest site to where it stood.)
@@ -516,7 +521,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
         if (Math.hypot(site.x - feature.x, site.z - feature.z) < Math.hypot(landCellSites[cell].x - feature.x, landCellSites[cell].z - feature.z)) cell = i;
       });
       traces[cell].placed = false;
-      traces[cell].note = `${feature.kind.id} at (${feature.x.toFixed(0)}, ${feature.z.toFixed(0)}) placed, then dropped: no road could reach it`;
+      traces[cell].note = `${feature.kind.id} at (${feature.x.toFixed(0)}, ${feature.z.toFixed(0)}) placed, then dropped: no good road reached it`;
     }
     const kept = features.filter((feature) => !roadless.has(feature));
     const newId = new Map(kept.map((feature, id) => [feature.id, id]));

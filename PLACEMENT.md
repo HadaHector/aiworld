@@ -120,6 +120,17 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   over its weight), so no kind is added again while the others have far fewer, and a kind of small odds waits. It draws
   among its spots that still suit (cell open, 300 m from what is placed), weighted by fit squared, a third as much if
   one of its kind is within 900 m. A kind with no spot left drops out; the others fill its place.
+- **Tracks in priority order, with replacement (2026-12-06).** Placement is provisional: `placeFeatures` returns the
+  features and a `replace` function. `connect` lays the tracks sorted by road class width (widest first), then by
+  distance to the nearest settlement (nearest first). A feature's track is planned first; if none exists, or its new
+  stretch to where it first joins a road is over 1.5 times the straight way there plus 60 m (it winds), the feature is
+  turned down and `replace` gives another from its zone: the next spot of its kind, failing that another kind's, at most
+  3 times; the new one waits its turn in the queue. With none to put there, a winding track is laid anyway, and a feature
+  with no track at all is dropped as before. Turned-down features are in `RoadNetwork.turnedDown` and are removed.
+- **Yards turn to the road.** A polygon yard (not a sea-facing one) is turned, when its first track is laid, so the flat
+  side nearest the gate faces it. A ring yard has nothing to turn, and a gate is found on the ring whatever the polygon is.
+- **A compound whose every gate is within the river margin** (corridor 75 m plus 20 m) takes one outside the corridor.
+  Its gate may also face the nearest road, not only the settlement; the shorter track is taken.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.
 - **Gone:** the per-cell roll as a placement, and the stand-ins. Settlement and cave cells still come from `rollCellFeatures`.
 - **Effect (default world, 4 seeds):** terrain and places about 13 s to 18 s (every kind is looked at in every cell of

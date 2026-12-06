@@ -92,6 +92,8 @@ export interface RoadNetwork {
   /** Per place id (a settlement's own id), the gates its roads arrive at - where a settlement's main
    *  streets start. */
   gates: SettlementGate[][];
+  /** Features the roads turned down and `replace` put others in place of: no longer to stand. */
+  turnedDown: FeatureSite[];
   /** What the network joins - see places.ts. */
   places: Place[];
   /** Reported rather than logged: these are the numbers that say whether the cost function is
@@ -152,7 +154,7 @@ interface UnionFind {
 export interface RoadPlanner {
   mainLines: CellPoint[][];
   /** The whole network: the main roads and a track to each feature that wants one. Once only. */
-  connect(features: FeatureSite[], keepOuts?: { x: number; z: number; radius: number }[]): RoadNetwork;
+  connect(features: FeatureSite[], keepOuts?: { x: number; z: number; radius: number }[], replace?: (turnedDown: FeatureSite) => FeatureSite | null): RoadNetwork;
 }
 
 /** Union-find over settlement ids - for the spanning forest first, and then over the links that
@@ -200,6 +202,10 @@ function settlementBetween(a: Place, b: Place, places: Place[]): Place | null {
   return null;
 }
 
+/** A track winds when its new stretch, to where it first joins a road, is over this many times the straight way
+ *  there, and this many metres more. */
+const TRACK_WIND_FACTOR = 1.5;
+const TRACK_WIND_SLACK = 60;
 /** A track's gate stands this far past a river's corridor at the least. */
 const GATE_RIVER_MARGIN = 20;
 
@@ -1018,7 +1024,7 @@ export function createRoadPlanner(
 
   const mainLines = links.map((link) => link.points);
 
-  function connect(features: FeatureSite[], keepOuts: { x: number; z: number; radius: number }[] = []): RoadNetwork {
+  function connect(features: FeatureSite[], keepOuts: { x: number; z: number; radius: number }[] = [], replace?: (turnedDown: FeatureSite) => FeatureSite | null): RoadNetwork {
   footprints = [
     ...features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id })),
     // (An id no road is excused from.)
@@ -1132,6 +1138,33 @@ export function createRoadPlanner(
     return best;
   };
 
+  /** A polygon yard turned so the flat side nearest its first gate faces it square: a gate cut in the middle
+   *  of an edge, not at a corner. Not a sea-facing yard (its long side lies along the shore), and not a ring
+   *  (nothing to turn). */
+  const alignYard = (place: Place, gate: SettlementGate): void => {
+    const compound = place.feature?.compound;
+    if (!compound?.yardPolygon || compound.sea) return;
+    const polygon = compound.yardPolygon;
+    let delta = 0;
+    let nearest = Infinity;
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i];
+      const b = polygon[(i + 1) % polygon.length];
+      // The edge's outward normal (the polygon's winding is not known: the one pointing away from the middle).
+      let normal = Math.atan2(b.x - a.x, -(b.z - a.z));
+      if (Math.cos(normal) * (a.x + b.x) + Math.sin(normal) * (a.z + b.z) < 0) normal += Math.PI;
+      let turn = gate.angle - normal;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      if (Math.abs(turn) < nearest) {
+        nearest = Math.abs(turn);
+        delta = turn;
+      }
+    }
+    const cos = Math.cos(delta);
+    const sin = Math.sin(delta);
+    compound.yardPolygon = polygon.map((p) => ({ x: p.x * cos - p.z * sin, z: p.x * sin + p.z * cos }));
+  };
+
   const layTrack = (place: Place, track: NonNullable<ReturnType<typeof planTrack>>): boolean => {
     const { home, homeGate, entrance, from, to, nodes, avoid, zones } = track;
     const raw = nodes.map(nodePoint);
@@ -1159,6 +1192,7 @@ export function createRoadPlanner(
     for (const key of nodes) {
       nodeUses.set(key, (nodeUses.get(key) ?? 0) + 1);
     }
+    if (gates[place.id].length === 0) alignYard(place, entrance);
     links.push({
       id: links.length,
       kind: "spur",
@@ -1175,9 +1209,21 @@ export function createRoadPlanner(
     return true;
   };
 
+  /** Whether a planned track winds: its new length, from its way in to where it first joins a road, long
+   *  against the straight way there. */
+  const winds = (track: { nodes: number[]; from: CellPoint }): boolean => {
+    const points = track.nodes.map(nodePoint);
+    let join = track.nodes.findIndex((key) => roadNodes.has(key));
+    if (join < 0) join = track.nodes.length - 1;
+    let length = Math.hypot(points[0].x - track.from.x, points[0].z - track.from.z);
+    for (let i = 1; i <= join; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
+    return length > TRACK_WIND_FACTOR * Math.hypot(points[join].x - track.from.x, points[join].z - track.from.z) + TRACK_WIND_SLACK;
+  };
+
   /** A feature's track to whichever settlement it is shortest to, and for a kind that takes two roads
-   *  to the next as well where that is about as short. False where none could be planned. */
-  const trackHome = (place: Place): boolean => {
+   *  to the next as well where that is about as short. "none" where none could be planned; with `strict`,
+   *  "winding" where the shortest winds (nothing is laid then). */
+  const trackHome = (place: Place, strict: boolean): "laid" | "none" | "winding" => {
     const planned = places
       .filter((other) => other.settlement && Math.hypot(other.x - place.x, other.z - place.z) <= place.maxLength)
       .sort((a, b) => Math.hypot(a.x - place.x, a.z - place.z) - Math.hypot(b.x - place.x, b.z - place.z) || a.id - b.id)
@@ -1185,42 +1231,36 @@ export function createRoadPlanner(
       .flatMap((home) => planTrack(place, home) ?? [])
       .sort((a, b) => a.score - b.score || a.home.id - b.home.id);
     const best = planned[0];
-    if (!best || !layTrack(place, best)) return false;
+    if (!best) return "none";
+    if (strict && winds(best)) return "winding";
+    if (!layTrack(place, best)) return "none";
     const next = planned[1];
     if (next && place.links[1] >= 2 && next.score <= best.score * TRACK_SECOND_WITHIN) {
       // Planned again, over the first as it now lies.
       const second = planTrack(place, next.home);
       if (second) layTrack(place, second);
     }
-    return true;
+    return "laid";
   };
 
-  const waiting = places.filter((place) => place.feature).map((place) => ({ place, order: nearestNode(place.x, place.z).distance }));
-  waiting.sort((p, q) => p.order - q.order || p.place.id - q.place.id);
   const byRiver = (gate: SettlementGate): boolean => sampleTerrain(gate.x, gate.z).riverGap < ROAD_RIVER_CORRIDOR + GATE_RIVER_MARGIN;
-  for (const { place } of waiting) {
+  /** No settlement it can be routed to: a track to the nearest road instead. As a rescue is: it is this place's
+   *  only road, and an indirect one beats none. */
+  const trackToNearestRoad = (place: Place): boolean => {
     const feature = place.feature!;
-    if (trackHome(place)) {
-      spurs++;
-      continue;
-    }
-    // No settlement it can be routed to: to the nearest road instead.
     const near = nearestNode(place.x, place.z);
     if (near.key < 0 || near.distance > place.maxLength) {
-      spursFailed++;
-      continue;
+      return false;
     }
     const toward = nodePoint(near.key);
     const entrance = gateToward(place, toward);
     if (!entrance) {
-      spursFailed++;
-      continue;
+      return false;
     }
     const approach = { x: entrance.approachX, z: entrance.approachZ };
     const { key: target, distance: targetDistance } = nearestNode(approach.x, approach.z);
     if (target < 0) {
-      spursFailed++;
-      continue;
+      return false;
     }
     const targetPoint = nodePoint(target);
     const avoid = [
@@ -1234,8 +1274,7 @@ export function createRoadPlanner(
     const result = pathfinder.findPath({ from: approach, to: targetPoint, zones, roadNodes, roadStep, avoid, detourFactor: ROAD_RESCUE_DETOUR_FACTOR, bridgeWeight: ROAD_NEW_BRIDGE_WEIGHT, heuristicWeight: ROAD_TRACK_HEURISTIC_WEIGHT });
     expansions += result.expansions;
     if (!result.nodes) {
-      spursFailed++;
-      continue;
+      return false;
     }
     const nodes = result.nodes;
     const raw = nodes.map(nodePoint);
@@ -1247,10 +1286,7 @@ export function createRoadPlanner(
     const start = { x: entrance.x, z: entrance.z };
     const shaped = snapToNetwork(roundCorners([start, ...straighten(raw, chordIsClear, pathfinder.riverLengthAlong)], chordIsClear, groundHeight), snapIndex, ROAD_SNAP_SAMPLE);
     const base = removeLoops(simplify(shaped, ROAD_SIMPLIFY_TOLERANCE));
-    if (base.length < 2) {
-      spursFailed++;
-      continue;
-    }
+    if (base.length < 2) return false;
     // Level with the feature's floor where it starts (its gate's level is set), and with the road
     // where it ends - the junction lay finds there.
     lay(
@@ -1280,7 +1316,46 @@ export function createRoadPlanner(
       length: polylineLength(base),
     });
     if (!gates[place.id].includes(entrance)) gates[place.id].push(entrance);
-    spurs++;
+    return true;
+  };
+
+  // The order the tracks are laid in (PLACEMENT.md): the widest roads first, and among those the feature nearest
+  // a settlement first - so a lodge's good road is not taken from it by a camp's poor one.
+  const nearestSettlement = (place: Place): number => Math.min(Infinity, ...places.filter((other) => other.settlement).map((other) => Math.hypot(other.x - place.x, other.z - place.z)));
+  const sooner = (p: Place, q: Place): number => roadClassFor(q.importance).width - roadClassFor(p.importance).width || nearestSettlement(p) - nearestSettlement(q) || p.id - q.id;
+  const queue = places.filter((place) => place.feature).sort(sooner);
+  const turnedDown: FeatureSite[] = [];
+  while (queue.length > 0) {
+    const place = queue.shift()!;
+    const feature = place.feature!;
+    let result = trackHome(place, replace !== undefined);
+    if (result === "none" && trackToNearestRoad(place)) result = "laid";
+    if (result === "laid") {
+      spurs++;
+      continue;
+    }
+    // Turned down: another feature in its place, which waits its turn in the queue.
+    const other = replace?.(feature) ?? null;
+    if (other) {
+      turnedDown.push(feature);
+      footprints = footprints.filter((c) => c.id !== feature.id);
+      if (other.footprint > 0) footprints.push({ x: other.x, z: other.z, radius: other.footprint, id: other.id });
+      for (const fresh of collectPlaces(settlements, [other]).slice(settlements.length)) {
+        fresh.id = places.length;
+        places.push(fresh);
+        gates.push([]);
+        builtLinks.push(0);
+        queue.push(fresh);
+      }
+      queue.sort(sooner);
+      continue;
+    }
+    // None to put there: a track that winds, then, is still a road.
+    if (result === "winding" && trackHome(place, false) === "laid") {
+      spurs++;
+      continue;
+    }
+    spursFailed++;
   }
 
   let featureLinks = 0;
@@ -1310,6 +1385,7 @@ export function createRoadPlanner(
     stretches: graph.stretches,
     gates,
     places,
+    turnedDown,
     stats: {
       candidates: all.length,
       attempted: hubs.length + leaves.length,
