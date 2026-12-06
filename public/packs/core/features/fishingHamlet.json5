@@ -20,7 +20,7 @@
     // A long, rectangular yard lying along the shore (turned to it at siting), where the catch is landed
     // and sorted, wide enough for three or four huts and a net loft behind it.
     yard: { shape: "polygon", points: [4, 4], weights: [5, 5], radius: [12, 15], elongate: [1.8, 2.3] },
-    pads: { slope: 0.2, blend: [1.5, 10] },
+    pads: { slope: 0.08, blend: [4, 30] },
     arrangement: "ring",
     // A path straight down to the water, the way the boats are hauled (its length the shore's).
     trails: [{ to: "sea", length: [25, 50], chance: 1 }],
