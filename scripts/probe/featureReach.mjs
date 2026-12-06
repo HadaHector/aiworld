@@ -137,6 +137,9 @@ for (const { seed, content, name } of worlds) {
   for (const layout of t.compoundLayouts) {
     for (const prop of layout.looseProps ?? []) {
       if (prop.on) continue;
+      // (A jetty or a post on the shore stands on the bank by design, over the water's edge.)
+      const spec = content.featureKinds.find((k) => k.id === layout.kindId)?.compound;
+      if (spec?.props.some((e) => e.at === "shore" && e.placed.kind === "prop" && e.placed.prop.id === prop.prop.id)) continue;
       loose++;
       const slope = footprintSlope({ x: prop.x, z: prop.z, ax: prop.frontZ, az: -prop.frontX, hw: prop.halfWidth, hd: prop.halfDepth }, groundAt);
       steepest = Math.max(steepest, slope);

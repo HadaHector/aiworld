@@ -1,7 +1,7 @@
 # Features
 
-Ideas for what a cell (about 1 km across) can hold besides its land. Each cell rolls one major
-feature from its biome's `features` list; today that is a settlement or a quarry. This is a
+Ideas for what a cell (about 1 km across) can hold besides its land. Each zone draws its features from
+its biomes' `features` lists (PLACEMENT.md); today that is a settlement or a quarry. This is a
 brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking ones go first.
 
 ## Limits
