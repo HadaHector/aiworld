@@ -46,7 +46,9 @@ export const NO_ROLL = -1;
 // Candidates are scattered over most of the cell, not all of it: a feature at the very edge would
 // sit next to whatever the cell beside it rolled.
 /** How far a kind that looks to the sea searches from a candidate for the water. */
-const SEA_SEARCH = 300;
+const SEA_SEARCH = 400;
+const SEA_WAYS = 12;
+const SEA_STEP = 20;
 const CANDIDATES_PER_CELL = 24;
 const CANDIDATE_RADIUS = CELL_SPACING * 0.4;
 /** Kept this far clear of a settlement's edge, and of each other. */
@@ -296,17 +298,26 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         // water, and back from its edge to where its yard would lie.
         const nearSea = kind.compound.site.nearSea;
         if (nearSea) {
-          const way = rng() * Math.PI * 2;
           const gap = plan.yardReach + nearSea[0] + rng() * (nearSea[1] - nearSea[0]);
+          // The nearest water over a ring of ways out, from a drawn start: the coast is where this point is
+          // nearest it, not wherever one random way happens to run.
+          const start = rng() * Math.PI * 2;
+          let way = 0;
           let reach = -1;
-          for (let d = 10; d <= SEA_SEARCH; d += 10) {
-            if (!sampleTerrain(x + Math.cos(way) * d, z + Math.sin(way) * d).isLand) { reach = d; break; }
+          for (let k = 0; k < SEA_WAYS; k++) {
+            const a = start + (k / SEA_WAYS) * Math.PI * 2;
+            for (let d = SEA_STEP; d <= SEA_SEARCH && (reach < 0 || d < reach); d += SEA_STEP) {
+              if (!sampleTerrain(x + Math.cos(a) * d, z + Math.sin(a) * d).isLand) {
+                if (reach < 0 || d < reach) { reach = d; way = a; }
+                break;
+              }
+            }
           }
           if (reach < 0) continue;
-          // (The edge to a metre: the march above is ten at a time.)
-          let lo = reach - 10;
+          // (The edge to a metre: the march above is SEA_STEP at a time.)
+          let lo = reach - SEA_STEP;
           let hi = reach;
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 5; i++) {
             const mid = (lo + hi) / 2;
             if (sampleTerrain(x + Math.cos(way) * mid, z + Math.sin(way) * mid).isLand) lo = mid;
             else hi = mid;

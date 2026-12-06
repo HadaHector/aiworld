@@ -131,6 +131,11 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   side nearest the gate faces it. A ring yard has nothing to turn, and a gate is found on the ring whatever the polygon is.
 - **A compound whose every gate is within the river margin** (corridor 75 m plus 20 m) takes one outside the corridor.
   Its gate may also face the nearest road, not only the settlement; the shorter track is taken.
+- **A world always has a settlement** (2026-12-06): if the roll gave none, or none could be sited, cells whose biome lists
+  one are tried in a drawn order until one is. Without one nothing has a road and every feature that wants one is dropped
+  (the vale: 3 of 7 seeds, 1234-1240). Not per zone: a zone without one still has none.
+- **A kind that looks to the sea** scans 12 ways out from each candidate for the nearest water (not one random way), 400 m,
+  so coast cells give candidates: vale seeds 1234-1240 went from 1 hamlet to 6.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.
 - **Gone:** the per-cell roll as a placement, and the stand-ins. Settlement and cave cells still come from `rollCellFeatures`.
 - **Effect (default world, 4 seeds):** terrain and places about 13 s to 18 s (every kind is looked at in every cell of
