@@ -8,6 +8,11 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-06
 
+- **Graphics, UI, Gameplay.** Every row of Options > Graphics works now: saved in localStorage, Low/Medium/High
+  presets, Custom when the values match none. The settings live in `game/graphicsSettings.ts` (one page-wide
+  object, `ViewSettings.graphics`); setters are in `core/display.ts` and `world.quality` (SCALABILITY.md).
+  `ViewSettings` lost `drawDistance`, `trees`, `grass`, `shadows`, `fov` and `ambientOcclusion`, and
+  `DEFAULT_FOV` is gone. Canvas MSAA is off; FXAA/MSAA are post-process options.
 - **Graphics, Gameplay.** The Options window exists (tabs Graphics, Sound, Interface; unbuilt options are greyed).
   To make a greyed-out graphics option work, pass its handler to `createGraphicsOptions` in
   `game/dimensionView.ts`; the layout needs no change (SCALABILITY.md, "The window as built"). AO strength
