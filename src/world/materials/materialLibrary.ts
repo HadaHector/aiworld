@@ -11,6 +11,7 @@ import { TEXTURE_RESOLUTION, type TextureDef } from "./textureGen";
 import { applyColorMatrix, materialMatrix } from "./colorAdjust";
 import { WATER_ALPHA, WATER_DEEP_COLOR, WATER_SHALLOW_COLOR, WATER_TINT_FULL_DEPTH } from "../terrain/ocean";
 import { bakeMaterialTextures } from "./textureBakePool";
+import { filteredTexture, forUpload } from "./textureQuality";
 
 // World units per texture repeat. The terrain shader derives texture coordinates straight from
 // world-space position (see VERTEX_SHADER's vUV) rather than each chunk's own 0..1 mesh UV, so
@@ -503,12 +504,15 @@ export async function createTerrainMaterial(
   const { layerOf, layers } = terrainTextureLayers(materialDefs);
   const textures = prebaked ?? (await bakeTerrainTextures(seed, materialDefs, onProgress));
 
-  const materialAtlas = RawTexture2DArray.CreateRGBATexture(textures.colorBuffer, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, layers.length, scene, true, false);
+  // At the player's texture quality (textureQuality.ts): halved as it goes up, at Low.
+  const colorUpload = forUpload(textures.colorBuffer, TEXTURE_RESOLUTION, layers.length, false);
+  const normalUpload = forUpload(textures.normalBuffer, TEXTURE_RESOLUTION, layers.length, true);
+  const materialAtlas = filteredTexture(RawTexture2DArray.CreateRGBATexture(colorUpload.texels, colorUpload.size, colorUpload.size, layers.length, scene, true, false));
   materialAtlas.name = "terrainColors";
   materialAtlas.wrapU = Texture.WRAP_ADDRESSMODE;
   materialAtlas.wrapV = Texture.WRAP_ADDRESSMODE;
 
-  const normalAtlas = RawTexture2DArray.CreateRGBATexture(textures.normalBuffer, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, layers.length, scene, true, false);
+  const normalAtlas = filteredTexture(RawTexture2DArray.CreateRGBATexture(normalUpload.texels, normalUpload.size, normalUpload.size, layers.length, scene, true, false));
   normalAtlas.name = "terrainNormals";
   normalAtlas.wrapU = Texture.WRAP_ADDRESSMODE;
   normalAtlas.wrapV = Texture.WRAP_ADDRESSMODE;

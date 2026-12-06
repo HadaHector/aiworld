@@ -36,6 +36,9 @@ function placeHouse(house: House, ox: number, oz: number) {
 
 export interface BuildingRenderer extends PlacedBuildings {
   setDrawDistance: (distance: number) => void;
+  /** The player's Object detail: scales how far props are drawn by their size, and where houses
+   *  switch to their far model (1 is High). */
+  setDetail: (factor: number) => void;
   /** The houses' own lights (see LIGHTS.md) whose reach a point is in, in the world's space. */
   lightsNear: (x: number, y: number, z: number) => ModelLight[];
   /** Every house's flames (PROP_EFFECTS.md), in the world's space. */
@@ -68,9 +71,9 @@ const FADE_MIN = 4;
 
 /** How far something is drawn: as far as its size says (scaled by the draw distance, never past
  *  it) - or, with no size, to the draw distance. */
-function cullDistance(size: number | null, drawDistance: number): number {
+function cullDistance(size: number | null, drawDistance: number, detail: number): number {
   if (size === null) return drawDistance;
-  return Math.min(drawDistance, Math.max(MIN_SIZE_CULL, DISTANCE_PER_SIZE * size * (drawDistance / REFERENCE_DRAW_DISTANCE)));
+  return Math.min(drawDistance, Math.max(MIN_SIZE_CULL, DISTANCE_PER_SIZE * size * detail * (drawDistance / REFERENCE_DRAW_DISTANCE)));
 }
 
 /** The fade before a prop's cull distance. */
@@ -172,7 +175,7 @@ export function createBuildingRenderer(
       };
       const near = build(false);
       const size = house.bySize ? Math.max(near.reach, near.height) : null;
-      const cull = cullDistance(size, initialDrawDistance);
+      const cull = cullDistance(size, initialDrawDistance, 1);
       const makeFar = (): AbstractMesh[] => build(true).meshes;
       if (size !== null) for (const mesh of near.meshes) setMeshFade(mesh, fadeOf(cull));
       meshes.push({ near: near.meshes, far: size === null ? makeFar() : null, makeFar, x: house.x, z: house.z, reach: near.reach, size, cull, lights, bake });
@@ -187,6 +190,7 @@ export function createBuildingRenderer(
   const { enterable, holed } = placedBuildings;
 
   let drawDistance = initialDrawDistance;
+  let detail = 1;
   let lastCuts = "";
   scene.onBeforeRenderObservable.add(() => {
     const camera = scene.activeCamera;
@@ -206,7 +210,7 @@ export function createBuildingRenderer(
     for (const entry of meshes) {
       const distance = Math.hypot(entry.x - x, entry.z - z) - entry.reach;
       const shown = distance <= entry.cull;
-      const near = distance <= FAR_DETAIL_DISTANCE;
+      const near = distance <= FAR_DETAIL_DISTANCE * detail;
       for (const mesh of entry.near) mesh.setEnabled(shown && near);
       if (shown && !near && !entry.far) {
         entry.far = entry.makeFar();
@@ -235,6 +239,14 @@ export function createBuildingRenderer(
       .catch((error: unknown) => console.warn("A house's lights failed to bake:", error));
   }
 
+  function recull(): void {
+    for (const entry of meshes) {
+      entry.cull = cullDistance(entry.size, drawDistance, detail);
+      if (entry.size === null) continue;
+      for (const mesh of [...entry.near, ...(entry.far ?? [])]) setMeshFade(mesh, fadeOf(entry.cull));
+    }
+  }
+
   return {
     ...placedBuildings,
     models: modelled,
@@ -242,11 +254,11 @@ export function createBuildingRenderer(
     dispose: () => lightBakes.dispose(),
     setDrawDistance(distance) {
       drawDistance = distance;
-      for (const entry of meshes) {
-        entry.cull = cullDistance(entry.size, drawDistance);
-        if (entry.size === null) continue;
-        for (const mesh of [...entry.near, ...(entry.far ?? [])]) setMeshFade(mesh, fadeOf(entry.cull));
-      }
+      recull();
+    },
+    setDetail(factor) {
+      detail = factor;
+      recull();
     },
     lightsNear(x, y, z) {
       const found: ModelLight[] = [];

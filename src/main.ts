@@ -1,6 +1,7 @@
 // First, so it can wrap the buffer constructors before anything allocates (`?memory`).
 import "./debug/installMemoryTracking";
 import { createEngine } from "./core/engine";
+import { refreshRenderScale } from "./core/display";
 import { WORLD_SEED } from "./world/worldData";
 import { createPositionPanel } from "./debug/positionPanel";
 import { createLoadingScreen } from "./ui/loadingScreen";
@@ -167,5 +168,7 @@ if (play === "") {
 };
 
 window.addEventListener("resize", () => {
+  // The render resolution counts the screen's pixel density, which a move to another screen changes.
+  refreshRenderScale(engine);
   engine.resize();
 });

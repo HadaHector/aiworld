@@ -3,13 +3,16 @@ import { SSAO2RenderingPipeline, type Camera, type Scene } from "@babylonjs/core
 /** The player's ambient-occlusion options (the options window, game/dimensionView.ts). */
 export interface AmbientOcclusionSettings {
   enabled: boolean;
+  /** The player's choice (SCALABILITY.md): High is 16 samples and the wide blur, Low 8 and the cheap
+   *  one - the same look, a little noisier. */
+  quality: "low" | "high";
   /** How dark the creases get: 0 none, 1 the pipeline's own default look, up to 3 heavy. */
   strength: number;
   /** How far from a crease the darkening reaches, in metres. */
   radius: number;
 }
 
-export const DEFAULT_AMBIENT_OCCLUSION: AmbientOcclusionSettings = { enabled: true, strength: 1.5, radius: 2.5 };
+export const DEFAULT_AMBIENT_OCCLUSION: AmbientOcclusionSettings = { enabled: true, quality: "high", strength: 1.5, radius: 2.5 };
 
 export const AO_STRENGTH_RANGE = { min: 0, max: 3, step: 0.1 };
 export const AO_RADIUS_RANGE = { min: 0.5, max: 8, step: 0.5 };
@@ -17,6 +20,10 @@ export const AO_RADIUS_RANGE = { min: 0.5, max: 8, step: 0.5 };
 export interface AmbientOcclusion {
   /** Switches it on or off; off, the pipeline and its geometry pass are gone, costing nothing. */
   setEnabled: (on: boolean) => void;
+  setQuality: (quality: "low" | "high") => void;
+  /** Called after the pipeline is made or taken away - its post-processes change the camera's chain,
+   *  which the antialiasing has to follow (antialiasing.ts). */
+  onChange: (listener: () => void) => void;
   setStrength: (strength: number) => void;
   setRadius: (radius: number) => void;
   dispose: () => void;
@@ -31,11 +38,15 @@ export interface AmbientOcclusion {
 export function createAmbientOcclusion(scene: Scene, cameras: Camera[], initial: AmbientOcclusionSettings): AmbientOcclusion {
   let settings = { ...initial };
   let pipeline: SSAO2RenderingPipeline | null = null;
+  const listeners: (() => void)[] = [];
 
   function apply(): void {
     if (!pipeline) return;
     pipeline.totalStrength = settings.strength;
     pipeline.radius = settings.radius;
+    const high = settings.quality === "high";
+    if (pipeline.samples !== (high ? 16 : 8)) pipeline.samples = high ? 16 : 8;
+    pipeline.expensiveBlur = high;
   }
 
   function build(): void {
@@ -44,8 +55,6 @@ export function createAmbientOcclusion(scene: Scene, cameras: Camera[], initial:
     // shader. The default prepass only takes standard and PBR materials, leaving out the terrain,
     // trees and grass, whose materials are custom shaders.
     pipeline = new SSAO2RenderingPipeline("ambientOcclusion", scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, cameras, true);
-    pipeline.samples = 16;
-    pipeline.expensiveBlur = true;
     apply();
   }
 
@@ -61,7 +70,14 @@ export function createAmbientOcclusion(scene: Scene, cameras: Camera[], initial:
       settings.enabled = on;
       if (on && !pipeline) build();
       else if (!on && pipeline) destroy();
+      else return;
+      for (const listener of listeners) listener();
     },
+    setQuality(quality) {
+      settings.quality = quality;
+      apply();
+    },
+    onChange: (listener) => listeners.push(listener),
     setStrength(strength) {
       settings.strength = strength;
       apply();
