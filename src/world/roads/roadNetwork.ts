@@ -1087,8 +1087,8 @@ export function createRoadPlanner(
   /** A track from a feature to a settlement, planned and not yet laid: along the roads already there
    *  where it can. Its `score` is its length, a new bridge's reach counted ROAD_NEW_BRIDGE_WEIGHT
    *  times over. */
-  const planTrackTo = (place: Place, home: Place, homeGate: SettlementGate) => {
-    const entrance = gateToward(place, homeGate);
+  const planTrackTo = (place: Place, home: Place, homeGate: SettlementGate, toward: CellPoint = homeGate) => {
+    const entrance = gateToward(place, toward);
     if (!entrance) return null;
     const from = { x: entrance.approachX, z: entrance.approachZ };
     const to = { x: homeGate.approachX, z: homeGate.approachZ };
@@ -1118,9 +1118,16 @@ export function createRoadPlanner(
   const planTrack = (place: Place, home: Place) => {
     const fresh = gateFor(home, place.x, place.z);
     let best: ReturnType<typeof planTrackTo> = null;
+    // The yard's gate may face the settlement or the nearest road - the track often joins a road on its way
+    // rather than going the whole way, and a gate turned the wrong way sends it round the yard. Both are
+    // planned, the shorter taken.
+    const near = place.fixedGates ? null : nearestNode(place.x, place.z);
+    const roadSide = near && near.key >= 0 && near.distance <= place.maxLength ? nodePoint(near.key) : null;
     for (const gate of fresh && !gates[home.id].includes(fresh) ? [...gates[home.id], fresh] : gates[home.id]) {
-      const track = planTrackTo(place, home, gate);
-      if (track && (!best || track.score < best.score)) best = track;
+      for (const toward of roadSide ? [gate, roadSide] : [gate]) {
+        const track = planTrackTo(place, home, gate, toward);
+        if (track && (!best || track.score < best.score)) best = track;
+      }
     }
     return best;
   };
