@@ -116,7 +116,7 @@ function aditInto(sampleTerrain: TerrainSampler, x: number, z: number, yardRadiu
 
 const FEATURE_ROLL_SALT = 901;
 const FEATURE_PLACE_SALT = 902;
-const FALLBACK_SALT = 903_000;
+const ZONE_SALT = 903_000;
 const MOUND_SALT = 904_000;
 const ROADSIDE_SALT = 905_000;
 
@@ -258,7 +258,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
   };
 
   /** One kind tried in a cell: the best of its candidates, or null where nothing suits. */
-  const tryKind = (index: number, cell: number, rng: () => number, trace: Trace, begin: () => void): FeatureSite | null => {
+  const tryKind = (index: number, cell: number, rng: () => number, trace: Trace, begin: () => void): { site: FeatureSite; fit: number } | null => {
     const kind = kinds[index];
     const site = cellSites[cell];
     if (kind.type === "compound" && kind.compound?.adit) {
@@ -281,7 +281,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       const best = found.sort((a, b) => b.mouth.score - a.mouth.score)[0];
       if (!best) return null;
       const { score: _score, ...mouth } = best.mouth;
-      return mineSite(index, kind, plan, best.x, best.z, best.areaId, mouth);
+      return { site: mineSite(index, kind, plan, best.x, best.z, best.areaId, mouth), fit: 1 + best.mouth.score };
     }
     if (kind.type === "compound" && kind.compound && kind.compound.arrangement !== "roadside") {
       // Everything that decides its size first, so where it lands does not change how big it is.
@@ -329,17 +329,20 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         plan.yardPolygon = plan.yardPolygon.map((p) => ({ x: p.x * cos - p.z * sin, z: p.x * sin + p.z * cos }));
       }
       return {
-        id: 0,
-        kindIndex: index,
-        kind,
-        x: best.x,
-        z: best.z,
-        areaId: best.areaId,
-        footprint: plan.radius,
-        entrance: null,
-        quarry: null,
-        settlement: null,
-        compound: { ...plan, x: best.x, z: best.z, height: best.height, roadAngles: [], sea: best.sea },
+        fit: best.score,
+        site: {
+          id: 0,
+          kindIndex: index,
+          kind,
+          x: best.x,
+          z: best.z,
+          areaId: best.areaId,
+          footprint: plan.radius,
+          entrance: null,
+          quarry: null,
+          settlement: null,
+          compound: { ...plan, x: best.x, z: best.z, height: best.height, roadAngles: [], sea: best.sea },
+        },
       };
     }
 
@@ -365,7 +368,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     }
     if (!best) return null;
     const shape = best.shape;
-    return {
+    return { fit: best.score, site: {
       id: 0,
       kindIndex: index,
       kind,
@@ -377,43 +380,92 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       quarry: shape,
       settlement: null,
       compound: null,
-    };
+    } };
   };
 
+  // Placement by zone (PLACEMENT.md): each zone works out how many of each kind its cells' odds add up to,
+  // looks at what ground each open cell offers each kind, then places the pickiest kinds first, each turn
+  // drawing among the spots that suit, weighted by fit squared. Settlements' and caves' cells are full.
   const kindIndex = new Map(kinds.map((kind, i) => [kind.id, i]));
-  for (let cell = 0; cell < cellSites.length; cell++) {
-    const index = rolls[cell];
-    if (index === NO_ROLL) continue;
-    const kind = kinds[index];
-    // Settlements and cave mouths are sited before this; a settlement's cell that got none takes a
-    // stand-in like any other.
-    if (kind.type === "cave" || (kind.type === "settlement" && settlements.some((s) => s.cellId === cell))) continue;
-    const trace = traces?.[cell] ?? NO_TRACE;
-    let placed = kind.type === "settlement" ? null : tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell)), trace, () => traces?.[cell].begin());
-    if (!placed && kind.compound?.adit) {
-      placed = moundMine(index, cell);
-      if (placed && traces) traces[cell].note = "no slope suited: a mound raised";
+  const placeable = (index: number): boolean => kinds[index].type === "quarry" || (kinds[index].type === "compound" && kinds[index].compound?.arrangement !== "roadside");
+  const zoneOf = cellSites.map((site) => sampleTerrain(site.x, site.z).primaryAreaId);
+  /** Each cell's odds per placeable kind, as a share of its biome's total (a cave, a settlement, nothing take the rest). */
+  const shares = cellSites.map((site, cell) => {
+    const out = new Map<number, number>();
+    const full = settlements.some((s) => s.cellId === cell) || (rolls[cell] !== NO_ROLL && kinds[rolls[cell]].type === "cave");
+    if (full) return out;
+    const chances = sampleTerrain(site.x, site.z).primaryBiome.features;
+    const total = chances.reduce((sum, chance) => sum + chance.odds, 0);
+    if (total <= 0) return out;
+    for (const chance of chances) {
+      const index = kindIndex.get(chance.featureId);
+      if (index !== undefined && placeable(index) && chance.odds > 0) out.set(index, (out.get(index) ?? 0) + chance.odds / total);
     }
-    if (!placed) {
-      // What the ground here does suit: the cell's other kinds that this pass places, drawn by their
-      // odds without putting one back, on a stream of their own so the rolled kind's is untouched.
-      const rng = mulberry32(deriveSeed(seed, FALLBACK_SALT + cell));
-      const chances = sampleTerrain(cellSites[cell].x, cellSites[cell].z).primaryBiome.features.filter((chance) => {
-        const other = kindIndex.get(chance.featureId);
-        // (Not a mine: sited into almost any slope, it would stand in for everything that did not suit.)
-        return other !== undefined && other !== index && (kinds[other].type === "quarry" || (kinds[other].type === "compound" && kinds[other].compound?.arrangement !== "roadside" && !kinds[other].compound?.adit));
-      });
-      while (!placed && chances.length > 0) {
-        let pick = rng() * chances.reduce((sum, chance) => sum + chance.odds, 0);
-        const at = Math.max(0, chances.findIndex((chance) => (pick -= chance.odds) < 0));
-        const other = kindIndex.get(chances.splice(at, 1)[0].featureId)!;
-        placed = tryKind(other, cell, mulberry32(deriveSeed(seed, FALLBACK_SALT + cell + other * 1009)), NO_TRACE, () => undefined);
-        if (placed && traces) traces[cell].note = `${kind.id} did not suit; ${kinds[other].id} placed instead`;
+    return out;
+  });
+  for (const zone of [...new Set(zoneOf)].sort((p, q) => p - q)) {
+    const rng = mulberry32(deriveSeed(seed, ZONE_SALT + zone));
+    const cells = zoneOf.flatMap((z, cell) => (z === zone ? [cell] : []));
+    const open = new Set(cells.filter((cell) => shares[cell].size > 0));
+    // How many of each kind: the zone's expected number, the odd part by chance.
+    const wanted = new Map<number, number>();
+    for (let index = 0; index < kinds.length; index++) {
+      const expected = cells.reduce((sum, cell) => sum + (shares[cell].get(index) ?? 0), 0);
+      const count = Math.floor(expected + rng());
+      if (count > 0) wanted.set(index, count);
+    }
+    if (wanted.size === 0) continue;
+    // What each kind finds in each open cell where it is listed.
+    const spots = new Map<number, { cell: number; site: FeatureSite; fit: number }[]>();
+    for (const index of wanted.keys()) {
+      const found: { cell: number; site: FeatureSite; fit: number }[] = [];
+      for (const cell of cells) {
+        if (!open.has(cell) || !shares[cell].has(index)) continue;
+        const placed = tryKind(index, cell, mulberry32(deriveSeed(seed, FEATURE_PLACE_SALT + cell + index * 1009)), NO_TRACE, () => undefined);
+        if (placed) found.push({ cell, site: placed.site, fit: Math.max(0.05, Math.min(1, placed.fit)) });
+      }
+      spots.set(index, found);
+    }
+    const left = new Map(wanted);
+    // Pickiest first: the kind with the fewest spots goes first in each round.
+    const order = [...wanted.keys()].sort((p, q) => spots.get(p)!.length - spots.get(q)!.length || p - q);
+    const farFromPlaced = (site: FeatureSite): boolean => features.every((f) => f.settlement !== null || Math.hypot(f.x - site.x, f.z - site.z) >= MIN_FEATURE_SPACING);
+    const place = (cell: number, site: FeatureSite, note: string): void => {
+      open.delete(cell);
+      features.push(site);
+      if (traces) { traces[cell].placed = true; traces[cell].note = note; }
+    };
+    for (let round = 0, moved = true; moved; round++) {
+      moved = false;
+      for (const index of order) {
+        if ((left.get(index) ?? 0) <= 0) continue;
+        const choices = spots.get(index)!.filter((spot) => open.has(spot.cell) && farFromPlaced(spot.site));
+        if (choices.length === 0) continue;
+        // Two of a kind prefer to be far apart: a near one weighs a third.
+        const weights = choices.map((spot) => {
+          const near = features.some((f) => f.kindIndex === index && Math.hypot(f.x - spot.site.x, f.z - spot.site.z) < MIN_FEATURE_SPACING * 3);
+          return spot.fit * spot.fit * (near ? 0.33 : 1);
+        });
+        let pick = rng() * weights.reduce((sum, w) => sum + w, 0);
+        const at = Math.max(0, weights.findIndex((w) => (pick -= w) < 0));
+        place(choices[at].cell, choices[at].site, `${kinds[index].id} chosen by its zone (fit ${choices[at].fit.toFixed(2)} of ${choices.length} spots)`);
+        left.set(index, left.get(index)! - 1);
+        moved = true;
       }
     }
-    if (!placed) continue;
-    if (traces) traces[cell].placed = true;
-    features.push(placed);
+    // A mine with no slope to go into: a mound raised for it, in a cell still open.
+    for (const index of order) {
+      if (!kinds[index].compound?.adit) continue;
+      for (let k = left.get(index) ?? 0; k > 0; k--) {
+        const tryCells = cells.filter((cell) => open.has(cell) && shares[cell].has(index)).sort(() => rng() - 0.5);
+        for (const cell of tryCells) {
+          const mound = moundMine(index, cell);
+          if (!mound) continue;
+          place(cell, mound, "no slope suited: a mound raised");
+          break;
+        }
+      }
+    }
   }
   features.forEach((feature, id) => (feature.id = id));
   return features;

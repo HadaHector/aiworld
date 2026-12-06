@@ -1,6 +1,6 @@
 # Placement by zone (design, for review)
 
-Status: 2026-12-03, task #6. Built: step 1 (*Steps*), roads in two stages; the rest is not. It replaces "each cell rolls a kind, then looks for
+Status: 2026-12-06. Built: step 1 (*Steps*), roads in two stages, and steps 2-4 in a first, lean form (*As built (steps 2-4)*). It replaces "each cell rolls a kind, then looks for
 ground" with "each zone reads its ground, then puts kinds where they fit". Decided by the owner: roads in two
 stages, main roads before the features (*Roads*).
 
@@ -106,6 +106,28 @@ no longer do so.
 - A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 
+### As built (steps 2-4, 2026-12-06)
+
+A first form, not the whole design: there is **no separate cell profile**; what a kind finds in a cell is the profile.
+
+- **Zones** are the areas (`primaryAreaId` of each cell). Each has one random stream (`ZONE_SALT`).
+- **How much:** a kind's count in a zone is the sum, over the zone's open cells, of its odds as a share of the
+  cell's biome total (the same chance each cell used to roll), the odd part by chance. No new content fields:
+  the biomes' `odds` are the densities. A cell with a settlement, or that rolled a cave, is full; roadside kinds
+  still go after the roads.
+- **What fits:** for each kind with a count above 0, `tryKind` runs in every open cell whose biome lists it (the
+  same 24 candidates, cached per kind and cell) and gives its best site and a fit (the compound's or quarry's score).
+- **Turns:** the kinds with the fewest spots go first; each turn a kind draws one among its spots that still suit
+  (a cell still open, 300 m from what is placed), weighted by fit squared, a third as much if one of its kind
+  is within 900 m.
+- **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.
+- **Gone:** the per-cell roll as a placement, and the stand-ins. Settlement and cave cells still come from `rollCellFeatures`.
+- **Effect (default world, 4 seeds):** about 13 s to 9.7 s for terrain and places; quarries 201 to 45 (they
+  were everyone's stand-in), fishing hamlets 6 to 12, abandoned camps 17 to 10, lodges 35 to 8, the druid grove 8 to 0
+  (odds 0.3). Cells are now left empty where nothing suits.
+- **Not built:** a debug view of the profiles, `site` blocks scored by sort of ground, ease of access, densities
+  and minimums in the biome files. The vale gets what its odds give, not a fixed set.
+
 ## What is kept, what goes
 
 - Kept from the branch: mounds (`dungeons/mouthMound.ts`), cave mouths sited before roads, inns by their roads.
@@ -125,9 +147,9 @@ no longer do so.
 
 1. **Built.** Roads in two stages, with today's placement: main roads over settlements, then features (kept off them), then
    tracks. Compare routes and quest distances.
-2. Cell profiles and a debug view of them; measure the time.
-3. Choosing by zone, with densities in the biome files.
-4. Remove the roll and stand-ins; measure counts per kind over many seeds.
+2. **Built (lean).** Cell profiles: each kind's best site and fit per cell. No debug view.
+3. **Built (lean).** Choosing by zone, with the biomes' odds as densities.
+4. **Built.** The roll as placement and the stand-ins are gone; counts above.
 
 ## Decided (owner, 2026-12-03)
 
