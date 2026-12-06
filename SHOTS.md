@@ -26,6 +26,7 @@ Writes `shots/core_weapons_sword.png` (gitignored) and prints the report. The as
 | `tab=<view>` | the workbench's own view tab (`tiers`, `armoury`, `lineup`, `placed`, ...). |
 | `seed=N`, `herd=3`, `tint=#c08040`, ... | anything else goes to the workbench URL as its option. |
 | `out=path.png` | where to write. |
+| `port=N` | the dev server's port (see below). |
 | `again` | build it a second time and compare the hashes (same seed, same mesh). |
 
 Examples:
@@ -42,8 +43,10 @@ npm run shot -- beasts/boar view=side t=0:1/12
 npm run shot -- dungeonParts/cryptCorner view=3q,front mode=backface,overdraw
 ```
 
-It reuses the dev server on 5173 if it is up, else starts its own Vite (~25-35 s a shot then; less on a
-warm server). The same looks are in the workbench by hand: the **Mode** menu, or `&mode=backface` in its URL.
+It reuses a dev server of this checkout on 5173 or 5174 if one is up (told by `/__root`, so a worktree never
+looks at the main checkout's code), else starts its own Vite on a free port from 5190 and stops it afterwards
+(~25-35 s a shot then; less on a warm server). `port=N` (or `SHOT_PORT=N`) picks the port: the server on it is
+used if it is up, whatever checkout it serves, else a new one starts there. The same looks are in the workbench by hand: the **Mode** menu, or `&mode=backface` in its URL.
 From a console on `workbench.html?asset=...&shot`: `await __workbench.shoot({ views: ["front"], modes: ["uv"] })`
 returns a PNG data URL, `await __workbench.report()` the text. With `?shot` the page's render loop is
 stopped and time stands still; leave it off for normal use.
