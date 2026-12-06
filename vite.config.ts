@@ -36,6 +36,23 @@ function packIndex(): Plugin {
   };
 }
 
+/**
+ * Serves /__root - the folder this dev server serves - so a tool (scripts/shot) can tell a server of its
+ * own checkout from another checkout's on the same machine, whatever port it is on.
+ */
+function rootProbe(): Plugin {
+  return {
+    name: "aiworld-root-probe",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split("?")[0] !== "/__root") return next();
+        res.setHeader("Content-Type", "text/plain");
+        res.end(server.config.root);
+      });
+    },
+  };
+}
+
 /** Everything a baked texture's pixels depend on besides its definition and seed. */
 function textureCodeFiles(): string[] {
   const root = fileURLToPath(new URL(".", import.meta.url));
@@ -95,7 +112,7 @@ function codeHash(id: string, files: () => string[]): Plugin {
 }
 
 export default defineConfig({
-  plugins: [packIndex(), textureCodeHash(), lightBakeCodeHash()],
+  plugins: [packIndex(), rootProbe(), textureCodeHash(), lightBakeCodeHash()],
   // Workers are bundled on their own, with their own plugins: the light bake's keeps its cache.
   worker: {
     format: "es",

@@ -1,12 +1,13 @@
 // npm run shot -- <asset> [view=3q,front,side,back,top,under,head] [t=0.5 | t=0:1.2:0.1 | t=0:1.2/12]
 //                         [mode=...] [seed=N] [size=1600x1000] [tab=<workbench view>] [play=<clip>] [out=file.png]
-//                         [any other workbench option, e.g. tint=#c08040 herd=3]
+//                         [port=N] [any other workbench option, e.g. tint=#c08040 herd=3]
 // Headless Chrome opens the workbench with `?shot`, waits for the preview, and writes one PNG: a contact
 // sheet of views, or with a time range a filmstrip of the first view. See SHOTS.md.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:net";
 import { launchChrome } from "./cdp.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -43,7 +44,7 @@ const out = resolve(root, named.out ?? `shots/${asset.replaceAll("/", "_")}${nam
 // The workbench's own URL: its view (tab) and options.
 // Grass off unless asked for: it hides where a thing meets the ground.
 const page = new URLSearchParams({ asset, shot: "1", grass: "off" });
-const reserved = new Set(["view", "t", "size", "out", "tab", "play", "mode"]);
+const reserved = new Set(["view", "t", "size", "out", "tab", "play", "mode", "port"]);
 const modes = (named.mode ?? "").split(",").filter(Boolean);
 if (named.tab) page.set("view", named.tab);
 if (named.play) {
@@ -60,13 +61,49 @@ async function serving(port) {
   }
 }
 
+/** True when a dev server on this port serves this checkout (vite.config.ts's /__root); a server without it is not trusted. */
+async function ours(port) {
+  try {
+    const text = await (await fetch(`http://localhost:${port}/__root`)).text();
+    const same = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+    return same(text.trim(), root);
+  } catch {
+    return false;
+  }
+}
+
+/** The first port from 5190 up that nothing listens on. */
+async function freePort() {
+  for (let port = 5190; port < 5290; port++) {
+    const free = await new Promise((done) => {
+      const probe = createServer().once("error", () => done(false)).once("listening", () => probe.close(() => done(true)));
+      probe.listen(port);
+    });
+    if (free && !(await serving(port))) return port;
+  }
+  throw new Error("No free port from 5190 to 5289");
+}
+
+// Which dev server: `port=N` (or SHOT_PORT) is used as given - the one on it if it is up, whatever checkout it
+// serves, else a new one there. Without it: the server of this checkout on 5173 or 5174, if one is up (so the
+// owner's is reused from the main checkout, and a worktree never looks at the main checkout's code), else a
+// new Vite of our own on a free port from 5190, stopped afterwards.
 const started = Date.now();
 let server = null;
-let port = 5173;
-if (!(await serving(port))) {
-  port = 5190 + Math.floor(Math.random() * 8);
+const asked = Number(named.port ?? process.env.SHOT_PORT ?? 0);
+if (named.port !== undefined && !(asked > 0 && asked < 65536)) {
+  console.error(`Bad port=${named.port}`);
+  process.exit(1);
+}
+let port = asked || ((await ours(5173)) ? 5173 : (await ours(5174)) ? 5174 : 0);
+if (!port || !(await serving(port))) {
+  port = port || (await freePort());
   server = spawn(process.execPath, [resolve(root, "node_modules/vite/bin/vite.js"), "--port", String(port), "--strictPort"], { cwd: root, stdio: "ignore" });
   for (let i = 0; i < 150 && !(await serving(port)); i++) await new Promise((r) => setTimeout(r, 200));
+  if (!(await serving(port))) {
+    server.kill();
+    throw new Error(`The dev server did not come up on port ${port}`);
+  }
 }
 
 const chrome = await launchChrome(width, height);
