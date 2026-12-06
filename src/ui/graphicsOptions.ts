@@ -72,17 +72,17 @@ function layout(): { preset: Spec; groups: [string, Spec[]][] } {
           slider("resolution", "Render resolution", "How many pixels the world is drawn at; the interface stays sharp. The biggest saving on a slow graphics card.", 50, 100, 5, 100, (v) => `${v}%`),
           choice("antialiasing", "Antialiasing", "Smooths jagged edges. FXAA is cheap; MSAA is sharper and costs more.", [off, { value: "fxaa", label: "FXAA" }, { value: "msaa", label: "MSAA" }], "fxaa"),
           choice("frameLimit", "Frame rate limit", "Caps the frame rate, to keep a laptop cool and its battery longer.", [{ value: "30", label: "30" }, { value: "60", label: "60" }, { value: "unlimited", label: "Unlimited" }], "unlimited"),
-          slider("fov", "Field of view", "How wide the camera sees.", 30, 110, 1, 90, (v) => `${v}°`),
+          slider("fov", "Field of view", "How wide the camera sees.", 70, 100, 1, 90, (v) => `${v}°`),
           { id: "showFps", kind: "toggle", label: "Show FPS", help: "A small frame counter in the corner of the screen.", value: false, default: false },
         ],
       ],
       [
         "World",
         [
-          slider("drawDistance", "Draw distance", "How far the land, trees and buildings are drawn before the haze.", 100, 2000, 10, 800, (v) => `${v} m`, "rebuild"),
-          choice("terrainDetail", "Terrain detail", "How far the ground keeps its finest shape.", LOW_MED_HIGH, "medium", "rebuild"),
-          choice("trees", "Trees", "Trees and bushes, and how far they keep their full model.", [off, { value: "low", label: "Low" }, { value: "high", label: "High" }], "high", "rebuild"),
-          choice("grass", "Grass", "How far grass reaches and how thick it grows.", [off, ...LOW_MED_HIGH], "high", "rebuild"),
+          slider("drawDistance", "Draw distance", "How far the land, trees and buildings are drawn before the haze.", 100, 2000, 10, 800, (v) => `${v} m`),
+          choice("terrainDetail", "Terrain detail", "How far the ground keeps its finest shape.", LOW_MED_HIGH, "medium"),
+          choice("trees", "Trees", "Trees and bushes, and how far they keep their full model.", [{ value: "low", label: "Low" }, { value: "high", label: "High" }], "high"),
+          choice("grass", "Grass", "How far grass reaches and how thick it grows.", [off, ...LOW_MED_HIGH], "high"),
           choice("objectDetail", "Object detail", "How far buildings and props keep their detail before they fade.", LOW_MED_HIGH, "high"),
           choice("textureQuality", "Texture quality", "How sharp surfaces are up close. The main use of graphics memory.", LOW_MED_HIGH, "medium", "restart"),
           choice("textureFiltering", "Texture filtering", "How sharp the ground stays at a slant, far ahead of you.", [{ value: "trilinear", label: "Trilinear" }, { value: "4", label: "4×" }, { value: "8", label: "8×" }, { value: "16", label: "16×" }], "8"),
@@ -91,16 +91,16 @@ function layout(): { preset: Spec; groups: [string, Spec[]][] } {
       [
         "Lighting",
         [
-          choice("shadows", "Shadows", "How sharp shadows are and how far they reach.", [off, ...LOW_MED_HIGH], "high", "rebuild"),
+          choice("shadows", "Shadows", "How sharp shadows are and how far they reach.", [off, ...LOW_MED_HIGH], "high"),
           choice("ambientOcclusion", "Ambient occlusion", "Soft shade in creases and where things meet the ground. Low is cheaper and a little noisier.", [off, { value: "low", label: "Low" }, { value: "high", label: "High" }], "high"),
-          choice("dynamicLights", "Dynamic lights", "How many moving lights - torches, spells - light the world at once.", [off, { value: "low", label: "Low" }, { value: "high", label: "High" }], "high", "rebuild"),
+          choice("dynamicLights", "Dynamic lights", "How many moving lights - torches, spells - light the world at once.", [off, { value: "low", label: "Low" }, { value: "high", label: "High" }], "high"),
         ],
       ],
       [
         "Effects",
         [
           choice("particles", "Particles", "How many sparks, smoke and spell effects are shown, other players' included.", LOW_MED_HIGH, "high"),
-          choice("weatherDensity", "Weather density", "How thick rain, snow and falling leaves are.", LOW_MED_HIGH, "high", "rebuild"),
+          choice("weatherDensity", "Weather density", "How thick rain, snow and falling leaves are.", LOW_MED_HIGH, "high"),
           slider("flameDistance", "Flame distance", "How far away torches and fires on props still flicker.", 10, 80, 5, 45, (v) => `${v} m`),
           choice("creatureAnimation", "Creature animation", "How far creatures move smoothly; further off they animate at half rate.", [{ value: "low", label: "Low" }, { value: "high", label: "High" }], "high"),
         ],

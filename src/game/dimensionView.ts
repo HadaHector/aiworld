@@ -229,7 +229,7 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
       max: MAX_DRAW_DISTANCE,
       onChange: (value) => world.setDrawDistance((settings.drawDistance = value as number)),
     },
-    trees: { value: level(settings.trees), available: ["off", "high"], onChange: (v) => world.trees.setVisible((settings.trees = v !== "off")) },
+    trees: { value: level(settings.trees), available: ["high"], onChange: (v) => world.trees.setVisible((settings.trees = v !== "off")) },
     grass: { value: level(settings.grass), available: ["off", "high"], onChange: (v) => world.grass.setVisible((settings.grass = v !== "off")) },
     shadows: { value: level(settings.shadows), available: ["off", "high"], onChange: (v) => world.setShadowsEnabled((settings.shadows = v !== "off")) },
     ambientOcclusion: {

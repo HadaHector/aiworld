@@ -10,9 +10,8 @@ import { BRONZE, DIM, GOLD, TEXT, TITLE_FONT } from "./theme";
 
 export type OptionValue = number | string | boolean;
 
-/** When a change shows (SCALABILITY.md): at once, with a short hitch while things nearby are rebuilt,
- *  or on the next load of the world. */
-export type OptionEffect = "live" | "rebuild" | "restart";
+/** When a change shows (SCALABILITY.md): at once, or on the next load of the world. */
+export type OptionEffect = "live" | "restart";
 
 interface OptionBase<T extends OptionValue> {
   label: string;
@@ -117,10 +116,9 @@ function installCss(): void {
   document.head.appendChild(style);
 }
 
-const EFFECT_TAG: Record<OptionEffect, string | null> = { live: null, rebuild: "hitch", restart: "on reload" };
+const EFFECT_TAG: Record<OptionEffect, string | null> = { live: null, restart: "on reload" };
 const EFFECT_HELP: Record<OptionEffect, string> = {
   live: "",
-  rebuild: " Things nearby are rebuilt: a short hitch.",
   restart: " Takes effect when the world is next loaded.",
 };
 

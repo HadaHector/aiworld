@@ -56,7 +56,7 @@ the options' own ranges should reach above High.
 | Render resolution | 50-100% of the screen | live | `engine.setHardwareScalingLevel`. The biggest single lever on a slow GPU, since grass, AO and the sky are paid per pixel. See *Resolution and sharp screens* below |
 | Antialiasing | Off / FXAA / MSAA | FXAA live, MSAA restart | MSAA is fixed when the WebGL context is made (`core/engine.ts`). FXAA is a cheap post-process |
 | Frame rate limit | 30 / 60 / Unlimited | live | Skips frames in the render loop. For laptops and battery; the browser always syncs to the screen, so there is no vsync switch |
-| Field of view | 30-110° | live | Already there. Not a quality setting, but it belongs here |
+| Field of view | 70-100° | live | Already there. Not a quality setting, but it belongs here |
 | Show FPS | on/off | live | A small counter for players. The stats panel is debug only |
 
 ### World
@@ -65,7 +65,7 @@ the options' own ranges should reach above High.
 |---|---|---|---|
 | Draw distance | 100-2000 m | rebuild | Already there: chunk load radius, building reach, fog |
 | Terrain detail | Low / Medium / High | rebuild | Terrain LOD ring distances, 200 and 400 m today (`world.ts`), scaled ×0.6 / ×1 / ×1.5 |
-| Trees | Off / Low / High | rebuild | Off is the current switch. Low and High move where the near model gives way to the far one (200 m today, `treeField.ts`) and how far bushes reach (400 m) |
+| Trees | Low / High | rebuild | No Off (the owner's call). Low and High move where the near model gives way to the far one (200 m today, `treeField.ts`) and how far bushes reach (400 m) |
 | Grass | Off / Low / Medium / High | rebuild | Off is the current switch. The rest set reach (inside the 200 m full-detail ring) and density (`GRASS_CELL_SIZE`, `grassConfig.ts`) |
 | Object detail | Low / Medium / High | live | When buildings and props switch to their far model and fade out (`buildingRenderer.ts`, `CUT_DISTANCE`, `FAR_DETAIL_DISTANCE`). `cullDistance` already scales with draw distance; this adds a factor of its own |
 | Texture quality | Low / Medium / High | restart | `TEXTURE_RESOLUTION` 512 / 1024 / 2048 (High above today's). The main memory lever: Low quarters the GPU memory of every baked texture. Texture bakes are cached by size, so the IndexedDB cache grows per size used |
@@ -109,15 +109,16 @@ Reset button for the open tab (two clicks). Changes apply at once.
 - `ui/optionsWindow.ts`: the window and its tabs (`hud.options`); `addReset(tab, fn)` adds to a
   tab's Reset.
 - `ui/optionControls.ts`: the rows - slider, segmented choice, switch, the preset bar. A row says its
-  default, when it takes effect (a "hitch" tag for rebuild, "on reload" for restart) and its help.
+  default, when it takes effect (an "on reload" tag for restart) and its help.
 - `ui/graphicsOptions.ts`: every row of this plan, in the groups above, with the High preset as the
   defaults. `createGraphicsOptions(handlers)` takes a handler per option id (`value`, `onChange`, and
   for a choice the `available` values); **a row with no handler shows greyed out with a "not yet"
   tag**, and a choice value not in `available` is struck out. To light up an option, pass its handler
   in `game/dimensionView.ts`; the layout needs no change. `controls[id].show(value)` sets what a row
   shows without calling back, for the preset switching to Custom or values read from a save.
-- Today's options are handled: draw distance, field of view, flame distance, and Off/High of trees,
-  grass, shadows and ambient occlusion. AO strength and radius moved to the debug panel.
+- Today's options are handled: draw distance, field of view (70-100°, the owner's range), flame
+  distance, High of trees (no Off: the owner's call), and Off/High of grass, shadows and ambient
+  occlusion. AO strength and radius moved to the debug panel.
 
 ## Presets (first guesses)
 
@@ -187,4 +188,5 @@ the setters behind each option and the preset values.
 - No Ultra preset; the options go higher by hand.
 - AO: Off / Low / High for the player; its look (strength, radius) is ours and goes to debug.
 - No automatic preset for now.
+- Field of view 70-100°; trees cannot be turned off.
 - The minimum machine is not decided yet. Low's values wait for it before they are tuned.
