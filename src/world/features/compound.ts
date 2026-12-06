@@ -357,10 +357,10 @@ const SEA_OPEN = [40, 80, 120, 160];
 const SEA_OPEN_SIDE = 100;
 /** The most the ground may stand above the water at its edge, and fall from the yard to it per
  *  metre - a cliff coast has no way down to boats. */
-const SEA_MAX_EDGE_HEIGHT = 4;
+const SEA_MAX_EDGE_HEIGHT = 8;
 const SEA_MAX_FALL = 0.5;
 /** A yard of a fixed `site.level` may stand on ground this far from it (it is cut or filled to the level). */
-const LEVEL_TOLERANCE = 5;
+const LEVEL_TOLERANCE = 10;
 /** A jetty's deck stands this far over the water, whatever the bank beside it is. */
 const SHORE_DECK = 1.2;
 
