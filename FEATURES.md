@@ -443,7 +443,7 @@ Before the roads, as a position and a radius only. It works like `evaluateQuarry
   edge, found by marching 16 ways (`findSea`) and kept only where sea lies on beyond it (not a pocket);
   the way down to it must not be a cliff (edge height, fall from the yard). Candidates for such a kind
   are made along the coast, not scattered over the cell. The compound then knows its sea direction
-  (`CompoundSite.sea`): buildings keep out of 65 degrees either side of it, its roads' gates keep 75
+  (`CompoundSite.sea`): buildings keep out of 80 degrees either side of it, its roads' gates keep 75
   degrees off it (`chooseGate` `avoid`), a trail `to: "sea"` goes straight down, the `shore` anchor puts
   props (a jetty) on the water's edge and `beach` on the strip between yard and water.
 - **Tree cover** is read with `createTreeCover`, the same density the scatter uses. A camp in a

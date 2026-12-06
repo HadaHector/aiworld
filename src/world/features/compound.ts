@@ -254,7 +254,13 @@ export function planCompound(
   // A road running through takes the rim twice, as two gates would.
   const entrances = (spec.arrangement === "roadside" ? 2 : (kind.road?.links[1] ?? 0)) + trails.length;
   // A polygon yard: its corners rolled once on the unit circle, scaled to the yard's radius as it grows.
-  const unit = spec.yard.polygon ? rollYardUnit(spec.yard.polygon.points, spec.yard.polygon.weights, rng) : null;
+  let unit = spec.yard.polygon ? rollYardUnit(spec.yard.polygon.points, spec.yard.polygon.weights, rng) : null;
+  if (unit && spec.yard.polygon) {
+    // Stretched along x (and squeezed across, its area kept); a sea-facing compound is turned along its shore later.
+    const [lo, hi] = spec.yard.polygon.elongate;
+    const aspect = hi > lo ? lo + rng() * (hi - lo) : lo;
+    if (aspect > 1) unit = unit.map((p) => ({ x: p.x * Math.sqrt(aspect), z: p.z / Math.sqrt(aspect) }));
+  }
   if (unit) {
     // Its rim (the yard moved out by SETBACK) is what the buildings and entrances share, in metres.
     const rimLength = (): number => perimeter(offsetPolygon(scaled(unit, yardRadius), SETBACK));
@@ -335,7 +341,7 @@ const COVER_REACH = 1.8;
 const SEA_DIRECTIONS = 16;
 /** A sea-facing compound keeps its buildings off this much (radians, either side) of the way to the
  *  water: the yard opens on the shore, its buildings stand behind it. */
-const SEA_CONE = (65 * Math.PI) / 180;
+const SEA_CONE = (80 * Math.PI) / 180;
 const SEA_STEP = 8;
 /** Open sea: water this far on past the edge, straight on and a little to either side. */
 const SEA_OPEN = [40, 80, 120, 160];

@@ -968,6 +968,8 @@ already - as far from those as it can be, so they spread - and one that fits now
 What it takes up is its footprint: the rectangle its members fill, turned as it is set down.
 The ground under each is levelled to it.
 
+A polygon yard may also be stretched: `elongate: [1.8, 2.3]` rolls how many times longer than wide it is (area kept; `points: [4, 4]` with equal `weights` gives a rectangle). A compound with `site.nearSea` is turned so its long side lies along the shore.
+
 A `ring` compound's yard is a round by default. `yard: { shape: "polygon", points: [4, 6], weights: [4, 8],
 radius }` makes it a polygon instead, rolled per site: `points` corners (a whole number in the range) on a
 circle round its middle, the arcs between them in proportion to as many weights rolled in `weights` (both

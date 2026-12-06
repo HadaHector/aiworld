@@ -322,6 +322,12 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         if (scored && (!best || scored.score > best.score)) best = { x, z, ...scored };
       }
       if (!best) return null;
+      // A sea-facing yard is long: its long side (x) lies along the shore, across the way to the water.
+      if (best.sea && plan.yardPolygon) {
+        const turn = best.sea.angle + Math.PI / 2;
+        const cos = Math.cos(turn), sin = Math.sin(turn);
+        plan.yardPolygon = plan.yardPolygon.map((p) => ({ x: p.x * cos - p.z * sin, z: p.x * sin + p.z * cos }));
+      }
       return {
         id: 0,
         kindIndex: index,

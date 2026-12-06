@@ -1722,7 +1722,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
   const site = reader.object(compound.site, "compound.site");
   reader.onlyKeys(site, "compound.site", ["grade", "cover", "nearWater", "nearSea", "fromSettlements", "share"]);
   const yard = reader.object(compound.yard, "compound.yard");
-  reader.onlyKeys(yard, "compound.yard", ["radius", "width", "shape", "points", "weights"]);
+  reader.onlyKeys(yard, "compound.yard", ["radius", "width", "shape", "points", "weights", "elongate"]);
   const yardShape = yard.shape === undefined ? "circle" : reader.oneOf(yard, "shape", "compound.yard", ["circle", "polygon"] as const);
   let polygon: YardPolygonSpec | null = null;
   if (yardShape === "polygon") {
@@ -1732,8 +1732,10 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
     if (!Number.isInteger(points[0]) || !Number.isInteger(points[1]) || points[0] < 3 || points[1] > 12) reader.fail("compound.yard.points", `expected whole numbers from 3 to 12, got [${points[0]}, ${points[1]}]`);
     else if (weights[0] <= 0) reader.fail("compound.yard.weights", "are more than 0");
     else if (weights[1] / (weights[1] + (points[0] - 1) * weights[0]) > MAX_YARD_ARC) reader.fail("compound.yard.weights", `could roll an arc of more than ${Math.round(MAX_YARD_ARC * 360)} degrees of its circle - a lopsided yard (narrow the weights, or use more points)`);
-    polygon = { points, weights };
-  } else if (yard.points !== undefined || yard.weights !== undefined) reader.fail("compound.yard", "`points` and `weights` are for `shape: \"polygon\"`");
+    const elongate = yard.elongate === undefined ? ([1, 1] as [number, number]) : reader.range(yard, "elongate", "compound.yard", { allowEqual: true });
+    if (elongate[0] < 1) reader.fail("compound.yard.elongate", `is how many times longer than wide, at least 1, got ${elongate[0]}`);
+    polygon = { points, weights, elongate };
+  } else if (yard.points !== undefined || yard.weights !== undefined || yard.elongate !== undefined) reader.fail("compound.yard", "`points`, `weights` and `elongate` are for `shape: \"polygon\"`");
   if (polygon && compound.arrangement !== "ring") reader.fail("compound.yard.shape", "a polygon yard is for a `ring` compound");
   const cover = reader.range(site, "cover", "compound.site", { allowEqual: true });
   if (cover[0] < 0 || cover[1] > 1) reader.fail("compound.site.cover", `expected a range within 0-1, got [${cover[0]}, ${cover[1]}]`);

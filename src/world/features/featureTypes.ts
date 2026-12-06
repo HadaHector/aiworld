@@ -176,6 +176,10 @@ export interface CompoundBoundarySpec {
 export interface YardPolygonSpec {
   points: [number, number];
   weights: [number, number];
+  /** How much longer than wide it is stretched (rolled in the range; its area kept), [1, 1] for
+   *  none. A compound that looks to the sea (`site.nearSea`) lies with its long side along the
+   *  shore; any other is left as it was rolled. */
+  elongate: [number, number];
 }
 
 /**
