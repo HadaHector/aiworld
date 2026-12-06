@@ -1,0 +1,15 @@
+// A mooring post: a squat timber post sunk deep at the water's edge, rope turned round its neck.
+{
+  name: "Mooring post",
+  type: "mooringPost",
+  ground: "plumb",
+  variants: 3,
+  mooringPost: {
+    height: [1, 1.4],
+    radius: [0.24, 0.3],
+  },
+  parts: {
+    wood: { material: "roundLog", tints: [[0.65, 0.66, 0.6], [0.55, 0.55, 0.5]] },
+    rope: { material: "cloth", tints: [[0.78, 0.68, 0.5]] },
+  },
+}

@@ -1,0 +1,19 @@
+// A rack of nets hung to dry: round posts in a row, two rails, nets over the top rail sagging between
+// the posts, cork floats along their heads.
+{
+  name: "Net rack",
+  type: "dryingRack",
+  variants: 4,
+  dryingRack: {
+    bays: [2, 4],
+    height: [2.6, 3],
+    hang: ["net"],
+  },
+  parts: {
+    wood: { material: "roundLog", tints: [[1.1, 1.05, 1.0], [0.95, 0.92, 0.88]] },
+    // Tanned net, brown to near black.
+    net: { material: "cloth", tints: [[0.45, 0.32, 0.22], [0.3, 0.24, 0.2], [0.55, 0.42, 0.3]] },
+    floats: { material: "endGrain", tints: [[0.95, 0.8, 0.6]] },
+    fish: { material: "hide", tints: [[1.2, 1.1, 0.95]] },
+  },
+}

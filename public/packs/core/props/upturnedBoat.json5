@@ -1,0 +1,20 @@
+// A rowing boat turned over on the beach, its gunwale on the shingle and its keel up - laid up for
+// tarring, or for the winter.
+{
+  name: "Upturned boat",
+  type: "rowBoat",
+  ground: "slope",
+  variants: 3,
+  rowBoat: {
+    length: [4.6, 6],
+    beam: [1.7, 2.0],
+    depth: [0.8, 0.9],
+    upturned: 1,
+  },
+  parts: {
+    hull: { material: "planks", tints: [[0.3, 0.28, 0.26], [0.42, 0.4, 0.36], [0.55, 0.32, 0.25]] },
+    inside: { material: "planks", tints: [[0.8, 0.74, 0.64]] },
+    trim: { material: "timber", tints: [[0.5, 0.45, 0.4]] },
+    oars: { material: "timber", tints: [[0.9, 0.82, 0.7]] },
+  },
+}
