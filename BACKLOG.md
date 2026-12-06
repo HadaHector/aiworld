@@ -3,6 +3,17 @@
 Known work that was deliberately deferred, with enough measurement attached that picking one up
 does not mean re-deriving why it matters. Newest first within each section.
 
+## Before release
+
+Small gaps that only matter for saves made during development; not worth anyone's time until the options settle.
+
+### Old graphics saves can hold values the options no longer allow
+
+`game/graphicsSettings.ts` still accepts Trees "off" and does not clamp the field of view. A save from before
+2026-12-06 with Trees "off" or a field of view outside 70-100 loads as it is: no Trees button lit, or the slider
+at its end while the camera uses the old value. A clamp in `graphicsSettings()` (field of view to 70-100, a saved
+"off" trees to Low) would cover it.
+
 ## Performance
 
 ### The music samples are fetched one file at a time
