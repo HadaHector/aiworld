@@ -1071,12 +1071,17 @@ export function createRoadPlanner(
       return entrance;
     }
     const facing = Math.atan2(toward.z - place.z, toward.x - place.x);
+    // (Failing that, one outside the river's corridor without the margin: a yard 85 m from a river has no gate
+    // 95 m from it, and is not to go without a road for that.)
+    let beside: SettlementGate | null = null;
     for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
       const angle = facing + (turn * Math.PI) / 4;
       const gate = gateFor(place, place.x + Math.cos(angle) * 1000, place.z + Math.sin(angle) * 1000);
-      if (gate && !byRiver(gate)) return gate;
+      if (!gate) continue;
+      if (!byRiver(gate)) return gate;
+      if (!beside && sampleTerrain(gate.x, gate.z).riverGap >= ROAD_RIVER_CORRIDOR) beside = gate;
     }
-    return null;
+    return beside;
   };
 
   /** A track from a feature to a settlement, planned and not yet laid: along the roads already there
