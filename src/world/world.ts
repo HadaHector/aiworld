@@ -22,7 +22,7 @@ import type { SettlementLayout } from "./settlements/settlementLayout";
 import type { CompoundLayout } from "./features/compound";
 import type { CaveMouthSite } from "./dungeons/caveMouths";
 import type { CellPlacement } from "./features/placementWhy";
-import { createSunLighting, DEFAULT_DAY_NIGHT_CYCLE_MINUTES } from "./lighting/sunLighting";
+import { createSunLighting, DEFAULT_DAY_NIGHT_CYCLE_MINUTES, SHADOW_QUALITIES } from "./lighting/sunLighting";
 import { AROUND_REACH, createPlayerLights, type PlayerLights } from "./lighting/playerLights";
 import { createSkyDome } from "./sky/skyDome";
 import { createWeatherSystem, type WeatherSystem } from "./weather/weatherSystem";
@@ -90,6 +90,8 @@ export interface World {
   buildingModels: readonly ModelledGroup[];
   attachCamera: (camera: Camera) => void;
   setShadowsEnabled: (enabled: boolean) => void;
+  /** The player's graphics options that act on the world (SCALABILITY.md; game/dimensionView.ts). */
+  quality: WorldQuality;
   /** Draws the terrain as wireframe, to see mesh density and where each level of detail starts. */
   setWireframe: (enabled: boolean) => void;
   /** Re-blends the sky, fog colour and fog-start distance for wherever the player is now - see
@@ -152,6 +154,27 @@ const CHUNK_LOD_LEVELS: ChunkLodLevel[] = [
   { subdivisions: 6, maxDistance: Infinity },
 ];
 const UNLOAD_HYSTERESIS = CHUNK_SIZE; // unload radius = load radius + this, a 1-chunk buffer band
+
+/** The terrain detail option scales the level boundaries above: Medium is them. */
+const TERRAIN_DETAIL = { low: 0.6, medium: 1, high: 1.5 };
+/** The object detail option: how far props are drawn by their size, and houses in full. */
+const OBJECT_DETAIL = { low: 0.6, medium: 0.8, high: 1 };
+/** The grass option, Low to High: its reach and the share of tufts drawn. */
+const GRASS_DETAIL = { low: { reach: 0.5, density: 0.5 }, medium: { reach: 0.75, density: 0.75 }, high: { reach: 1, density: 1 } };
+
+type Level = "low" | "medium" | "high";
+
+/** The graphics options that act on the world, each set at once (some rebuild what is near). */
+export interface WorldQuality {
+  setShadowQuality: (level: Level) => void;
+  setTerrainDetail: (level: Level) => void;
+  /** Trees, bushes and boulders: Off hides them, Low draws bushes and boulders less far. */
+  setTrees: (level: "off" | "low" | "high") => void;
+  setGrass: (level: "off" | Level) => void;
+  setObjectDetail: (level: Level) => void;
+  /** The share of rain, snow and falling leaves drawn, 0-1. */
+  setWeatherDensity: (share: number) => void;
+}
 
 export const DEFAULT_DRAW_DISTANCE = 800;
 /** Where the fog starts and ends underground, metres. */
@@ -462,6 +485,20 @@ export async function createWorld(
     buildMapTile,
     attachCamera: sunLighting.attachCamera,
     setShadowsEnabled,
+    quality: {
+      setShadowQuality: (level) => sunLighting.setShadowQuality(SHADOW_QUALITIES[level]),
+      setTerrainDetail: (level) => chunkManager.setLodDistances(CHUNK_LOD_LEVELS.map((l) => l.maxDistance * TERRAIN_DETAIL[level])),
+      setTrees: (level) => {
+        trees.setVisible(level !== "off");
+        if (level !== "off") chunkManager.setFoliageDetail(level);
+      },
+      setGrass: (level) => {
+        grass.setVisible(level !== "off");
+        if (level !== "off") grass.setDetail(GRASS_DETAIL[level].reach, GRASS_DETAIL[level].density);
+      },
+      setObjectDetail: (level) => buildings.setDetail(OBJECT_DETAIL[level]),
+      setWeatherDensity: precipitation.setDensity,
+    },
     setWireframe: materialLibrary.setWireframe,
     updateAtmosphere,
     updateDayNight: sunLighting.updateDayNight,

@@ -186,6 +186,12 @@ function inCone(dx: number, dy: number, dz: number, spread: number, out: [number
   out[2] = dz * cos + (pz * Math.cos(phi) + uz * Math.sin(phi)) * sin;
 }
 
+/** The player's Particles option: the share of particles emitted, for every effect (1 all). */
+let density = 1;
+export function setParticleDensity(share: number): void {
+  density = share;
+}
+
 export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
   const emitters: EmitterDef[] = [];
   const effectEmitters = new Map<string, number[]>();
@@ -236,6 +242,7 @@ export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
     const pool = e.mesh ? meshes : sprites;
     const life = range(e.life);
     if (age >= life) return;
+    if (density < 1 && Math.random() >= density) return;
     const i = slot(pool, inst.own);
     if (i < 0) return;
     // Where it starts, around the origin, and which way it goes: within `spread` of its direction,

@@ -26,6 +26,7 @@ import { BARK_FRAGMENT_SHADER, BARK_VERTEX_SHADER, LEAF_FRAGMENT_SHADER, LEAF_VE
 import { generateBoulder } from "./boulderGenerator";
 import type { ColorMatrix } from "../materials/colorAdjust";
 import { generateTreeGeometry, hullPiece, kindSeed, stumpCut, type TreeCollider } from "./treeColliders";
+import { filteredTexture, forUpload } from "../materials/textureQuality";
 
 /**
  * One archetype's geometry, built in tree space: the base of the trunk sits at the origin and the
@@ -210,7 +211,8 @@ export interface BakedBark {
  * swaying in the wind - more the higher a card is up to `swayHeight`, so a plant's base stays put.
  */
 function createLeafMaterial(scene: Scene, id: string, atlasPixels: Uint8Array, swayHeight: number, litShading: LitShading): LeafMaterial {
-  const atlas = RawTexture.CreateRGBATexture(atlasPixels, FOLIAGE_TEXTURE_SIZE, FOLIAGE_TEXTURE_SIZE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  // Always full size: the leaf shader's cut-out keeps its edge by the atlas's own texel size.
+  const atlas = filteredTexture(RawTexture.CreateRGBATexture(atlasPixels, FOLIAGE_TEXTURE_SIZE, FOLIAGE_TEXTURE_SIZE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE));
   atlas.name = `leaves:${id}`;
   atlas.wrapU = Texture.CLAMP_ADDRESSMODE;
   atlas.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -246,8 +248,8 @@ function createWoodAndLeafMaterials(
   swayHeight: number,
   litShading: LitShading,
 ): { bark: ShaderMaterial; leaves: LeafMaterial | null } {
-  const barkColor = RawTexture.CreateRGBATexture(bakedBark.color, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
-  const barkNormal = RawTexture.CreateRGBATexture(bakedBark.normal, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const barkColor = uploadTexture(scene, bakedBark.color, false);
+  const barkNormal = uploadTexture(scene, bakedBark.normal, true);
   barkColor.name = "barkColor";
   barkNormal.name = "barkNormal";
   for (const texture of [barkColor, barkNormal]) {
@@ -425,9 +427,15 @@ function recoloured(pixels: Uint8Array, m: ColorMatrix): Uint8Array {
 }
 
 /** One model per variant - a near one and a far one each - all drawn with the kind's stone. */
+/** A baked bark or stone texture on the GPU, at the player's texture quality and filtering (textureQuality.ts). */
+function uploadTexture(scene: Scene, texels: Uint8Array, normal: boolean): RawTexture {
+  const upload = forUpload(texels, TEXTURE_RESOLUTION, 1, normal);
+  return filteredTexture(RawTexture.CreateRGBATexture(upload.texels, upload.size, upload.size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE));
+}
+
 function createBoulderModels(scene: Scene, def: TreeKindDef, shape: BoulderShape, seed: number, stone: BakedBark, litShading: LitShading): TreeModel[] {
-  const stoneColor = RawTexture.CreateRGBATexture(recoloured(stone.color, shape.stone.adjust), TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
-  const stoneNormal = RawTexture.CreateRGBATexture(stone.normal, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const stoneColor = uploadTexture(scene, recoloured(stone.color, shape.stone.adjust), false);
+  const stoneNormal = uploadTexture(scene, stone.normal, true);
   stoneColor.name = `stoneColor:${def.id}`;
   stoneNormal.name = `stoneNormal:${def.id}`;
   for (const texture of [stoneColor, stoneNormal]) {

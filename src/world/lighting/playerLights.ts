@@ -4,7 +4,7 @@ import type { CollisionWorld } from "../collision/index";
 import { falloff } from "./lightBake";
 import type { SunLighting } from "./sunLighting";
 
-/** How many of the houses' lights light the player at once. */
+/** How many of the houses' lights light the player at once, at most (High). */
 const COUNT = 3;
 /** How fast a light fades in or out as a wall comes between it and the player (per second). */
 const FADE = 6;
@@ -17,6 +17,14 @@ export const AROUND_REACH = 12;
 /** Babylon's point light fades straight to nothing at its range; at this share of the bake's radius
  *  it is half as strong a third of the way out, as the bake's is (lightBake.ts, falloff). */
 const AROUND_RANGE = 0.6;
+
+/** The player's Dynamic lights option: how many of each pool are used. Off still keeps the pools (a
+ *  light switched off is dropped from the materials' light count, so a change recompiles them once). */
+const IN_USE = { off: { own: 0, around: 0 }, low: { own: 1, around: 1 }, high: { own: COUNT, around: AROUND } };
+let inUse = IN_USE.high;
+export function setDynamicLights(level: "off" | "low" | "high"): void {
+  inUse = IN_USE[level];
+}
 
 export interface PlayerLights {
   /** Lights `mesh` (whose middle is at its position) by the houses' lights nearest it - each frame. */
@@ -67,9 +75,15 @@ export function createPlayerLights(
     return light;
   });
   const daylight = new Color3();
+  let using: typeof inUse | null = null;
 
   function update(deltaSeconds: number): void {
     const p = mesh.position;
+    if (using !== inUse) {
+      using = inUse;
+      pool.forEach((light, i) => light.setEnabled(i < inUse.own));
+      around.forEach((light, i) => light.setEnabled(i < inUse.around));
+    }
     // The daylight through a window, as the building shader has it.
     sun.ambientColor.scaleToRef(sun.ambientIntensity, daylight);
     daylight.r += sun.color.r * sun.intensity * 0.5;

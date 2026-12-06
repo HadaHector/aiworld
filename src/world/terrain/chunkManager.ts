@@ -60,6 +60,12 @@ export interface ChunkManager {
    *  workers - for a console session that wants a spot loaded now (see main.ts's gotoLoaded). */
   update: (x: number, z: number, immediate?: boolean) => void;
   setRadii: (loadRadius: number, unloadRadius: number) => void;
+  /** Moves the levels' boundaries (every level but the last, which runs to the draw distance): the
+   *  player's terrain detail. Chunks that no longer fit are rebuilt as they come up. */
+  setLodDistances: (distances: number[]) => void;
+  /** The player's Trees option: at Low, bushes only in the finest level and boulders out to the next,
+   *  rather than out to BUSH_MAX_DETAIL_RATIO and ROCK_MAX_DETAIL_RATIO. Applied to what is loaded. */
+  setFoliageDetail: (detail: "low" | "high") => void;
   dispose: () => void;
 }
 
@@ -71,6 +77,8 @@ interface ChunkCoord {
 interface LoadedChunk {
   meshes: TerrainChunkMeshes;
   level: number;
+  /** Its trees, bushes and boulders, kept to hand to the tree field again when the Trees option changes. */
+  foliage: Pick<ChunkGeometry, "trees" | "bushes" | "rocks">;
 }
 
 interface FinishedBuild extends ChunkCoord {
@@ -96,7 +104,17 @@ function chunkKey(cx: number, cz: number): string {
  * so it is checked against where the player is at that point, not where they were when it was sent.
  */
 export function createChunkManager(options: ChunkManagerOptions): ChunkManager {
-  const { scene, buildContext, materialLibrary, trees, grass, collision, shadowGenerator, chunkSize, lodLevels } = options;
+  const { scene, buildContext, materialLibrary, trees, grass, collision, shadowGenerator, chunkSize } = options;
+  // A copy: the terrain detail option moves its boundaries.
+  const lodLevels = options.lodLevels.map((level) => ({ ...level }));
+  let foliageDetail: "low" | "high" = "high";
+
+  /** What of a chunk's foliage the tree field draws, at its level and the Trees option. */
+  function foliageOf(foliage: LoadedChunk["foliage"], level: number): ChunkGeometry["trees"] {
+    const bushes = foliageDetail === "low" && level > 0 ? [] : foliage.bushes;
+    const rocks = foliageDetail === "low" && level > 1 ? [] : foliage.rocks;
+    return bushes.length + rocks.length > 0 ? foliage.trees.concat(bushes, rocks) : foliage.trees;
+  }
   const detailSubdivisions = lodLevels[0].subdivisions;
   let buildPool = options.buildPool;
 
@@ -178,9 +196,9 @@ export function createChunkManager(options: ChunkManagerOptions): ChunkManager {
       previous.meshes.mesh.dispose();
       shadowGenerator.removeShadowCaster(previous.meshes.shadowMesh);
     }
-    loaded.set(key, { meshes, level });
-    const extra = geometry.bushes.length + geometry.rocks.length;
-    trees.setChunk(key, extra > 0 ? geometry.trees.concat(geometry.bushes, geometry.rocks) : geometry.trees, level);
+    const foliage = { trees: geometry.trees, bushes: geometry.bushes, rocks: geometry.rocks };
+    loaded.set(key, { meshes, level, foliage });
+    trees.setChunk(key, foliageOf(foliage, level), level);
     grass.setChunk(key, geometry.grass, center.x, center.z, chunkSize);
     collision?.setChunk(key, geometry, center.x, center.z, level, lodLevels[level].subdivisions);
     shadowGenerator.addShadowCaster(meshes.shadowMesh);
@@ -386,6 +404,20 @@ export function createChunkManager(options: ChunkManagerOptions): ChunkManager {
     trees.flush();
   }
 
+  function setLodDistances(distances: number[]): void {
+    distances.forEach((distance, i) => {
+      if (i < lodLevels.length - 1) lodLevels[i].maxDistance = distance;
+    });
+    enqueueLevelChanges(lastX, lastZ);
+  }
+
+  function setFoliageDetail(detail: "low" | "high"): void {
+    if (detail === foliageDetail) return;
+    foliageDetail = detail;
+    for (const [key, chunk] of loaded) trees.setChunk(key, foliageOf(chunk.foliage, chunk.level), chunk.level);
+    trees.flush();
+  }
+
   function dispose(): void {
     disposed = true;
     for (const [key, { meshes }] of loaded) {
@@ -400,5 +432,5 @@ export function createChunkManager(options: ChunkManagerOptions): ChunkManager {
     finished.length = 0;
   }
 
-  return { loadInitial, update, setRadii, dispose };
+  return { loadInitial, update, setRadii, setLodDistances, setFoliageDetail, dispose };
 }

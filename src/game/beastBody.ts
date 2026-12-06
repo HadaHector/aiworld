@@ -43,9 +43,16 @@ const VARIETY = 6;
 const ATLAS = 256;
 const TURN_RATE = 10;
 const TELEPORT = 3;
-/** Beyond this the pose is worked out every other frame, and beyond FAR not at all (it is a dot). */
-const NEAR = 45;
-const FAR = 110;
+/** Beyond NEAR the pose is worked out every other frame, and beyond FAR not at all (it is a dot) -
+ *  set by the player's Creature animation option (High is these; Low about half). */
+const ANIMATION_RANGES = { low: { near: 20, far: 60 }, high: { near: 45, far: 110 } };
+let NEAR = ANIMATION_RANGES.high.near;
+let FAR = ANIMATION_RANGES.high.far;
+
+/** The player's Creature animation option, for every beast at once. */
+export function setCreatureAnimation(level: "low" | "high"): void {
+  ({ near: NEAR, far: FAR } = ANIMATION_RANGES[level]);
+}
 
 const scratch = new Vector3();
 const scratch2 = new Vector3();

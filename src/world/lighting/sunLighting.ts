@@ -7,6 +7,9 @@ import { computeDayNightFactors, SUNRISE_HOUR, SUNSET_HOUR } from "./dayNightMat
  *  layer at full resolution. More cascades buy sharper near shadows for the same total texel
  *  budget; four is the usual floor for a scene with any real draw distance. */
 export const SHADOW_CASCADE_COUNT = 3;
+/** The most cascades a shadow quality may ask for: the size of the shaders' cascade arrays
+ *  (litShading.ts), which then use as many of them as there are. */
+export const MAX_SHADOW_CASCADES = 4;
 
 /** Texels per cascade layer. Not measured yet - a first-pass number to look at and adjust once
  *  shadows are actually on screen, same as every other constant in this project. */
@@ -26,6 +29,20 @@ const SHADOW_CASCADE_LAMBDA = 0.5;
 // matter. 900 comfortably clears DEFAULT_DRAW_DISTANCE (400) with room to grow into.
 const SHADOW_NEAR_DISTANCE = 1;
 const SHADOW_FAR_DISTANCE = 800;
+
+/** What the player's Shadows option sets (SCALABILITY.md): map size, cascades and reach. */
+export interface ShadowQuality {
+  mapSize: number;
+  cascades: number;
+  /** Metres; at most SHADOW_FAR_DISTANCE, which the camera's far plane is set to clear. */
+  reach: number;
+}
+
+export const SHADOW_QUALITIES: Record<"low" | "medium" | "high", ShadowQuality> = {
+  low: { mapSize: 1024, cascades: 2, reach: 250 },
+  medium: { mapSize: 2048, cascades: 2, reach: 400 },
+  high: { mapSize: SHADOW_MAP_SIZE, cascades: SHADOW_CASCADE_COUNT, reach: SHADOW_FAR_DISTANCE },
+};
 
 /** Fraction of light a fully shadowed surface still receives. Zero would be a flat silhouette
  *  wherever the sun can't reach, which reads wrong next to a lit sky - the ambient light already
@@ -76,10 +93,16 @@ export interface SunLighting {
   /** The view-space Z distance at each cascade's far edge, in the same units and sense as
    *  DirectionalLight's shadow camera - the terrain shader picks a cascade the identical way,
    *  from the identical numbers, so the two can never disagree about which cascade covers a
-   *  given fragment. */
+   *  given fragment. MAX_SHADOW_CASCADES long, the unused ones the last one's; changed in place. */
   cascadeSplits: number[];
-  /** Per-cascade normal-offset bias, in world units - see SHADOW_BIAS_TEXELS. */
+  /** Per-cascade normal-offset bias, in world units - see SHADOW_BIAS_TEXELS. As cascadeSplits. */
   cascadeBias: number[];
+  /** The shadow quality now: how many cascades, how big a map, how far. */
+  readonly shadowQuality: ShadowQuality;
+  /** Changes it: the shadow map is made again (a hitch) and whatever reads it is told. */
+  setShadowQuality: (quality: ShadowQuality) => void;
+  /** Called after every setShadowQuality, once the new map exists (litShading.ts rebinds to it). */
+  onShadowMapChanged: (listener: () => void) => void;
   /** Camera near/far and the shadow generator's own frustum both depend on the real camera, which
    *  is created after the world is (see world.ts) - call this once it exists. */
   attachCamera: (camera: Camera) => void;
@@ -274,11 +297,36 @@ export function createSunLighting(scene: Scene): SunLighting {
   shadowGenerator.normalBias = 0.3;
   cullCastersPerCascade(shadowGenerator);
 
-  const cascadeSplits = computeCascadeSplits(SHADOW_NEAR_DISTANCE, SHADOW_FAR_DISTANCE, SHADOW_CASCADE_COUNT, SHADOW_CASCADE_LAMBDA);
-  const cascadeBias = cascadeSplits.map((split, i) => {
-    const span = split - (i > 0 ? cascadeSplits[i - 1] : SHADOW_NEAR_DISTANCE);
-    return (span / SHADOW_MAP_SIZE) * SHADOW_BIAS_TEXELS;
-  });
+  let quality: ShadowQuality = SHADOW_QUALITIES.high;
+  const cascadeSplits = new Array<number>(MAX_SHADOW_CASCADES).fill(0);
+  const cascadeBias = new Array<number>(MAX_SHADOW_CASCADES).fill(0);
+  function computeSplits(): void {
+    const splits = computeCascadeSplits(SHADOW_NEAR_DISTANCE, quality.reach, quality.cascades, SHADOW_CASCADE_LAMBDA);
+    for (let i = 0; i < MAX_SHADOW_CASCADES; i++) {
+      const at = Math.min(i, splits.length - 1);
+      const span = splits[at] - (at > 0 ? splits[at - 1] : SHADOW_NEAR_DISTANCE);
+      cascadeSplits[i] = splits[at];
+      cascadeBias[i] = (span / quality.mapSize) * SHADOW_BIAS_TEXELS;
+    }
+  }
+  computeSplits();
+  const shadowMapListeners: (() => void)[] = [];
+
+  function setShadowQuality(next: ShadowQuality): void {
+    if (next.mapSize === quality.mapSize && next.cascades === quality.cascades && next.reach === quality.reach) return;
+    quality = { ...next, reach: Math.min(next.reach, SHADOW_FAR_DISTANCE) };
+    // Each of these makes the shadow map again when it changes (Babylon keeps its casters).
+    shadowGenerator.numCascades = quality.cascades;
+    shadowGenerator.mapSize = quality.mapSize;
+    shadowGenerator.shadowMaxZ = quality.reach;
+    shadowGenerator.splitFrustum();
+    computeSplits();
+    // The new map needs the cascade culling and the paused state the old one had.
+    cullCastersPerCascade(shadowGenerator);
+    const map = shadowGenerator.getShadowMap();
+    if (map) map.refreshRate = shadowsPaused ? RenderTargetTexture.REFRESHRATE_RENDER_ONCE : RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
+    for (const listener of shadowMapListeners) listener();
+  }
 
   function attachCamera(camera: Camera): void {
     // Matches the near/far this module's own split math assumes - see computeCascadeSplits.
@@ -485,6 +533,11 @@ export function createSunLighting(scene: Scene): SunLighting {
     shadowGenerator,
     cascadeSplits,
     cascadeBias,
+    get shadowQuality() {
+      return quality;
+    },
+    setShadowQuality,
+    onShadowMapChanged: (listener) => shadowMapListeners.push(listener),
     attachCamera,
     setShadowsEnabled,
     updateDayNight,
