@@ -522,7 +522,7 @@ Each step leaves the game working: the dev server, `npm run probe`, `npm run ser
     - **The first visit** bakes bluebell wood's materials (27 s); later visits are cached.
 
     `createDimensionView` gained `body: false` (no player body, no capsule drawn), and the HUD gained
-    `playing` (off, only the windows region shows, so Options works over the menu).
+    `playing` (off, only the windows and dialogs regions show, so Options works over the menu).
   - **The menu's music.** Audio now starts at once wherever the browser allows sound without a
     click (`src/audio/context.ts` makes the context straight away and hands it out once it runs). The
     in-app browser pane allows it, and Chrome does for sites it has seen media played on. Elsewhere it
