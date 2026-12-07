@@ -3,8 +3,8 @@
 // by the huts, and two jetties out over the water.
 //
 // Sited on the open sea's coast (`site.nearSea`): its yard opens on the shore (the yard's edge 3-14 m
-// from the water), its buildings stand behind it, a path (`to: "sea"`) goes straight down to the water
-// and its roads come in from the landward side. The jetties and mooring posts stand on the edge
+// from the water), its buildings stand behind it and its roads come in from the landward side. No path
+// down to the water: the yard runs out onto the beach, and a trodden strip to the jetties looked odd. The jetties and mooring posts stand on the edge
 // (`at: "shore"`), the boats on the ground between (`at: "beach"`).
 // Still left out: a boat moored beside the jetty (`at: "afloat"`, an anchor not built yet).
 //
@@ -16,14 +16,12 @@
   compound: {
     // Gentle, open ground: fishing places stand on the bare shore, not in a wood.
     // The shore must be low enough to walk down to the boats.
-    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14] },
+    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14], level: 3 },
     // A long, rectangular yard lying along the shore (turned to it at siting), where the catch is landed
     // and sorted, wide enough for three or four huts and a net loft behind it.
     yard: { shape: "polygon", points: [4, 4], weights: [5, 5], radius: [12, 15], elongate: [1.8, 2.3] },
     pads: { slope: 0.08, blend: [4, 30] },
     arrangement: "ring",
-    // A path straight down to the water, the way the boats are hauled (its length the shore's).
-    trails: [{ to: "sea", length: [25, 50], chance: 1 }],
     // Two to four fishermen's huts, a net loft always, a second one now and then (a row of them is
     // the place's mark from the sea), and a tool shed for the tar and the oars.
     buildings: [
@@ -44,8 +42,6 @@
       { group: "potStack", count: [1, 3], at: "byBuilding", building: "fisherHut" },
       { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.5 },
       { prop: "barrel", count: [1, 2], at: "front", building: "netLoft", chance: 0.7 },
-      // Boats drawn up along the path down to the water.
-      { prop: "rowBoat", count: [1, 2], at: "trail", chance: 0.8 },
       // The jetty out over the water, and mooring posts along the edge.
       { prop: "jetty", count: [2, 3], at: "shore" },
       { prop: "mooringPost", count: [1, 3], at: "shore" },

@@ -111,20 +111,46 @@ no longer do so.
 A first form, not the whole design: there is **no separate cell profile**; what a kind finds in a cell is the profile.
 
 - **Zones** are the areas (`primaryAreaId` of each cell). Each has one random stream (`ZONE_SALT`).
-- **How much:** a kind's count in a zone is the sum, over the zone's open cells, of its odds as a share of the
-  cell's biome total (the same chance each cell used to roll), the odd part by chance. No new content fields:
-  the biomes' `odds` are the densities. A cell with a settlement, or that rolled a cave, is full; roadside kinds
-  still go after the roads.
-- **What fits:** for each kind with a count above 0, `tryKind` runs in every open cell whose biome lists it (the
-  same 24 candidates, cached per kind and cell) and gives its best site and a fit (the compound's or quarry's score).
-- **Turns:** the kinds with the fewest spots go first; each turn a kind draws one among its spots that still suit
-  (a cell still open, 300 m from what is placed), weighted by fit squared, a third as much if one of its kind
-  is within 900 m.
+- **How much:** only the zone's total is fixed: the sum, over its open cells, of every placeable kind's odds as a
+  share of the cell's placeable odds plus its `none` (settlements, caves and roadside kinds are left out of the total: the first two are full cells already), the odd part by chance. No count per kind, and no new content fields: the biomes'
+  `odds` are the weights. A cell with a settlement, or that rolled a cave, is full; roadside kinds still go after the roads.
+- **What fits:** a kind's spots are looked up when it is first drawn: `tryKind` in every open cell whose biome lists it
+  (same 24 candidates), giving its best site and a fit (the compound's or quarry's score).
+- **Turns, until the total is reached:** the kind furthest behind its share goes next (placed so far, plus a chance part,
+  over its weight), so no kind is added again while the others have far fewer, and a kind of small odds waits. It draws
+  among its spots that still suit (cell open, 300 m from what is placed), weighted by fit squared, a third as much if
+  one of its kind is within 900 m. A kind with no spot left drops out; the others fill its place.
+- **Tracks in priority order, with replacement (2026-12-06).** Placement is provisional: `placeFeatures` returns the
+  features and a `replace` function. `connect` lays the tracks sorted by road class width (widest first), then by
+  distance to the nearest settlement (nearest first). A feature's track is planned first; if none exists, or its new
+  stretch to where it first joins a road is over 1.5 times the straight way there plus 60 m (it winds), the feature is
+  turned down and `replace` gives another from its zone: the next spot of its kind, failing that another kind's, at most
+  3 times; the new one waits its turn in the queue. With none to put there, a winding track is laid anyway, and a feature
+  with no track at all is dropped as before. Turned-down features are in `RoadNetwork.turnedDown` and are removed.
+- **Yards turn to the road.** A polygon yard (not a sea-facing one) is turned, when its first track is laid, so the flat
+  side nearest the gate faces it. A ring yard has nothing to turn, and a gate is found on the ring whatever the polygon is.
+- **A compound whose every gate is within the river margin** (corridor 75 m plus 20 m) takes one outside the corridor.
+  Its gate may also face the nearest road, not only the settlement; the shorter track is taken.
+- **A world always has a settlement** (2026-12-06): if the roll gave none, or none could be sited, cells whose biome lists
+  one are tried in a drawn order until one is. Without one nothing has a road and every feature that wants one is dropped
+  (the vale: 3 of 7 seeds, 1234-1240). Not per zone: a zone without one still has none.
+- **A fixed yard height** (`site.level`, 2026-12-06): the fishing hamlet's yard is levelled to 3 m over the sea, on ground within 10 m
+  of that (the shore edge no higher than 8 m); a jetty's deck is 1.2 m over the water, not at the ground's height, which floated it
+  over a steep bank. Hamlets are fewer on cliff coasts (tolerance 5 m: vale seeds 1234-1243: 1, default 4 seeds: 3; at 10 m: 3 and 6).
+  A levelled yard may stand on any dry ground (0.5 m up), not only 3 m up as other compounds: a low beach is filled to its level.
+- **Biomes that name no features** use `defaults.json5`'s list, which now holds the hamlet (odds 0.3: it is the only kind there
+  placed by zone, so its odds alone set the zone's count; at 3 an isles world had 10-19). The isles' beach biomes (palm grove,
+  desert, savanna, red bush) had no hamlet at all: their passing coast spots were all outside maquis, the one isles biome listing it.
+  Now 0-14 per isles world (seeds 1234-1240) - still many, a count to tune.
+- **The vale's coast is bluffs** (its `shoreHills`): over the whole coast on a 20 m grid only 0-5 spots per seed (1234-1238) pass the
+  hamlet's checks, ~85% stopped by `levelGap` - the ground 25-45 m back from the water is 14-17 m up even on the lowest tenth of the
+  shore. The search is not what misses them; the shore gives none.
+- **A kind that looks to the sea** scans 12 ways out from each candidate for the nearest water (not one random way), 400 m,
+  so coast cells give candidates: vale seeds 1234-1240 went from 1 hamlet to 6.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.
 - **Gone:** the per-cell roll as a placement, and the stand-ins. Settlement and cave cells still come from `rollCellFeatures`.
-- **Effect (default world, 4 seeds):** about 13 s to 9.7 s for terrain and places; quarries 201 to 45 (they
-  were everyone's stand-in), fishing hamlets 6 to 12, abandoned camps 17 to 10, lodges 35 to 8, the druid grove 8 to 0
-  (odds 0.3). Cells are now left empty where nothing suits.
+- **Effect (default world, 4 seeds):** terrain and places about 13 s to 18 s (every kind is looked at in every cell of
+  its zone); quarries 201 to 180, fishing hamlets 6 to 11, lodges 35 to 24, mines 3 to 8.
 - **Not built:** a debug view of the profiles, `site` blocks scored by sort of ground, ease of access, densities
   and minimums in the biome files. The vale gets what its odds give, not a fixed set.
 

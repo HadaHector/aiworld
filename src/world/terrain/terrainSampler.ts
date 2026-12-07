@@ -1,5 +1,5 @@
 import { sampleCounter, timed } from "../loadTimings";
-import { deriveSeed } from "../rng";
+import { deriveSeed, mulberry32 } from "../rng";
 import { smoothstep, lerp } from "../mathUtils";
 import { createAreaSampler, SEA_LEVEL, type AreaWeight, type AreaBounds } from "../cells/areaField";
 import { createBedrockSampler } from "../bedrock";
@@ -139,6 +139,51 @@ const OCEAN_FLOOR_DEPTH = -14;
 const OCEAN_FLOOR_NOISE_FREQUENCY = 0.03;
 const OCEAN_FLOOR_NOISE_SCALE = 1.5;
 
+/**
+ * The land's fall into the sea. A blend from the seabed to the land across the coastline puts the
+ * waterline in its middle, where it is steepest: a cliff where the land behind stands high - kept so -
+ * but a bank some 10 m up at the water even where it is low. Where the land behind is low the blend is
+ * split at the coastline (landmass 0) instead: the ground meets the water at SHORE_HEIGHT, rises inland
+ * along a curve flat at the water (the beach) till it meets the land, and falls seaward the same way to
+ * the seabed (a shallow shelf) - the owner's sketch, 2026-12-07: a long, gentle ramp, then the land.
+ * Between BEACH_LAND's heights the two are mixed, and over the higher the bank narrows to a cliff
+ * (CLIFF_BLEND), its edge broken into headlands and coves (CLIFF_JAG). Neither pulls land below the
+ * sea that was not.
+ */
+const SHORE_HEIGHT = 0.5;
+/** How the beach curve bends: the landmass (0 at the coast, 1 inland) to this power. Higher, a wider,
+ *  flatter beach and a steeper rise behind it. */
+const SHORE_CURVE = 2;
+/** The land's height behind the coast at which the beach gives way to the old bank: all beach under the
+ *  first, all bank over the second. */
+const BEACH_LAND: [number, number] = [15, 35];
+/** Where the land behind is high the bank's blend is narrowed to this share of its width: a cliff
+ *  steeper than the walk limit (DEFAULT_MOTOR.maxSlope), not a slope to walk along the coast on. */
+const CLIFF_BLEND = 0.3;
+/** A cliff's edge is not the coastline's smooth curve: a small noise pushes it out to sea by up to this
+ *  many landmass units (CLIFF_BLEND's width is about as much) at full cliff - headlands, and coves between
+ *  them, some 10-30 m deep, broken up at CLIFF_JAG_FREQUENCY and finer octaves. Out only: pulled in, it
+ *  would cut coves below the sea into ground the area field calls land. None on a beach, and faded out
+ *  by a river as the hills are (RIVER_HILL_SUPPRESSION_*): a headland across a river's mouth stood as a
+ *  step over its water. */
+const CLIFF_JAG = 0.7;
+const CLIFF_JAG_FREQUENCY = 1 / 100;
+const CLIFF_JAG_OCTAVES = 3;
+const CLIFF_JAG_SALT = 403;
+/** The land's height at the coast: `jag()` is how far the cliff's edge is pushed out here (0..1 of
+ *  CLIFF_JAG), only read where it counts. */
+function coastHeight(seabed: number, land: number, landmass: number, jag: () => number): number {
+  const beachWeight = 1 - smoothstep(BEACH_LAND[0], BEACH_LAND[1], land);
+  const width = lerp(CLIFF_BLEND, 1, beachWeight);
+  const reach = width + CLIFF_JAG;
+  const jagged = beachWeight < 1 && landmass > -reach && landmass < reach ? landmass + jag() * CLIFF_JAG * (1 - beachWeight) : landmass;
+  const bank = lerp(seabed, land, smoothstep(-width, width, jagged));
+  if (beachWeight <= 0) return bank;
+  const foot = Math.min(SHORE_HEIGHT, land);
+  const beach = landmass >= 0 ? lerp(foot, land, Math.pow(Math.min(1, landmass), SHORE_CURVE)) : lerp(foot, seabed, smoothstep(0, 1, -landmass));
+  return lerp(bank, beach, beachWeight);
+}
+
 // Absolute target lake-surface height, applied via lerp (not a relative carve like rivers/boundary
 // hills) so a lake reads as a clean, flat, undisturbed body of water at its core and fringe
 // regardless of what the surrounding terrain is doing - real lakes are level, unlike hills.
@@ -213,6 +258,18 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   const { sampleArea, riverField, worldExtent, areaBounds, areaNames, landCellSites, nameGenerator, areaBiomes, areaNeighbours } =
     createAreaSampler(seed, content);
   const oceanNoise2D = createBaseNoise2D(deriveSeed(seed, OCEAN_SALT));
+  const cliffNoise2D = createBaseNoise2D(deriveSeed(seed, CLIFF_JAG_SALT));
+  /** The cliff-edge noise at a point (see CLIFF_JAG), -1..1 or near it. */
+  const cliffJag = (x: number, z: number): number => {
+    let sum = 0, amplitude = 1, frequency = CLIFF_JAG_FREQUENCY, total = 0;
+    for (let octave = 0; octave < CLIFF_JAG_OCTAVES; octave++) {
+      sum += cliffNoise2D(x * frequency, z * frequency) * amplitude;
+      total += amplitude;
+      amplitude *= 0.5;
+      frequency *= 2.1;
+    }
+    return sum / total;
+  };
   const zoneHeight = createZoneHeight(seed);
   const evaluateBoundaryHill = createBoundaryHillEvaluator(seed, content.boundaryHillStyles);
   const carveRiver = createRiverEvaluator(seed);
@@ -232,7 +289,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     const area = sampleArea(x, z);
     const hillFade = smoothstep(RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER, area.riverGap);
     const land = zoneHeight(x, z, area.areaWeights) + hillAt(area, x, z) * hillFade;
-    return lerp(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), smoothstep(-1, 1, area.landmass));
+    return coastHeight(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), area.landmass, () => (cliffJag(x, z) + 1) * 0.5 * hillFade);
   };
   const riverProfiles: RiverProfile[] = content.world.riverLevels ? timed("Levelling rivers", () => buildRiverProfiles(riverField.polylines, groundBeforeRiver, WATER_SURFACE, seed)) : [];
   const waters = createFlatWaters();
@@ -349,8 +406,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     // road cut through a coastal hill was pulled down by the blend after the cut, below the water
     // (WATER.md, *Roads*). A road over the water is bridged (bridges.ts), which grades nothing.
     const oceanFloorHeight = oceanFloorAt(worldX, worldZ);
-    const landBlend = smoothstep(-1, 1, area.landmass);
-    const blendedHeight = ownLevels ? carveOwnLevels(lerp(oceanFloorHeight, landHeight, landBlend)) : lerp(oceanFloorHeight, landHeight, landBlend);
+    const coast = coastHeight(oceanFloorHeight, landHeight, area.landmass, () => (cliffJag(worldX, worldZ) + 1) * 0.5 * riverHillFade);
+    const blendedHeight = ownLevels ? carveOwnLevels(coast) : coast;
     const valleyed = dryValleys ? dryValleys.carve(worldX, worldZ, blendedHeight) : blendedHeight;
     let height = valleyed;
     let roadGap = Infinity;
@@ -459,7 +516,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // The settlements first, in the cells that rolled one: they choose their ground by their own rules,
   // and everything else keeps clear of them.
   const settledCells = rolls.flatMap((roll, cell) => (roll !== NO_ROLL && kinds[roll].type === "settlement" ? [cell] : []));
-  const settlements = timed("Siting settlements", () =>
+  let settlements = timed("Siting settlements", () =>
     generateSettlementSites({
       seed,
       cellSites: settledCells.map((cell) => landCellSites[cell]),
@@ -469,6 +526,34 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
       traces,
     }),
   );
+
+  // A world must have a settlement: without one there is no road for anything to join, and every feature that
+  // wants one is dropped (the roll can come up empty in a small world, or the ground not suit). The cells whose
+  // biome lists a settlement are tried in a drawn order, each rolled one, until one is sited.
+  if (settlements.length === 0) {
+    const order = rolls
+      .flatMap((_, cell) => {
+        const chance = sampleTerrain(landCellSites[cell].x, landCellSites[cell].z).primaryBiome.features.find((c) => c.odds > 0 && kinds.some((k) => k.id === c.featureId && k.type === "settlement"));
+        return chance ? [{ cell, kind: kinds.findIndex((k) => k.id === chance.featureId), key: mulberry32(deriveSeed(seed, 906_000 + cell))() }] : [];
+      })
+      .sort((p, q) => p.key - q.key);
+    for (const { cell, kind } of order) {
+      const found = generateSettlementSites({
+        seed,
+        cellSites: [landCellSites[cell]],
+        cellIds: [cell],
+        sampleTerrain,
+        nameFor: (biome, id) => nameGenerator.settlementNameFor(biome.voiceId, id),
+        traces,
+      });
+      if (found.length > 0) {
+        rolls[cell] = kind;
+        traces[cell].note = "no settlement rolled anywhere: this cell was given one";
+        settlements = found;
+        break;
+      }
+    }
+  }
 
   // Then the main roads, between the settlements on the land alone: everything after is placed knowing
   // where they run (PLACEMENT.md, *Roads*).
@@ -485,13 +570,14 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
 
   // Then every other cell's feature, and their ground edits bound.
   const treeCover = createTreeCover(seed, content);
-  let features = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
+  const placed = timed("Placing features", () => placeFeatures({ seed, cellSites: landCellSites, sampleTerrain, kinds, rolls, settlements, settled, roadDistance, treeCover, traces, keepOuts: caves.keepOuts, worldExtent, raise }));
+  let features = placed.features;
   featureField = createFeatureField(features);
 
   // Roads need the settlements to connect and the finished terrain to route over, so they come
   // last of all - joining the settlements and the features that want roads, and keeping off the
   // rest of the features' ground.
-  const roads = timed("Routing tracks", () => planner.connect(features, caves.keepOuts));
+  const roads = timed("Routing tracks", () => planner.connect(features, caves.keepOuts, placed.replace));
   // Over the rivers they cross, carried on bridges rather than run under the water - before they are
   // graded into the ground.
   const propById = new Map(content.props.map((prop) => [prop.id, prop]));
@@ -506,7 +592,11 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   // A compound no road could reach - its ground boxed in by slopes no road can climb - is not one:
   // its cell is left empty, its clearing with it.
   const roadless = new Set(
-    roads.places.filter((place) => place.feature?.compound && !roads.links.some((link) => link.from === place.id || link.to === place.id)).map((place) => place.feature!),
+    [
+      ...roads.places.filter((place) => place.feature?.compound && !roads.links.some((link) => link.from === place.id || link.to === place.id)).map((place) => place.feature!),
+      // (And those the roads turned down for others in their place.)
+      ...roads.turnedDown,
+    ],
   );
   if (roadless.size > 0) {
     // (Its cell is the one it rolled it in: the nearest site to where it stood.)
@@ -516,7 +606,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
         if (Math.hypot(site.x - feature.x, site.z - feature.z) < Math.hypot(landCellSites[cell].x - feature.x, landCellSites[cell].z - feature.z)) cell = i;
       });
       traces[cell].placed = false;
-      traces[cell].note = "placed, then dropped: no road could reach it";
+      traces[cell].note = `${feature.kind.id} at (${feature.x.toFixed(0)}, ${feature.z.toFixed(0)}) placed, then dropped: no good road reached it`;
     }
     const kept = features.filter((feature) => !roadless.has(feature));
     const newId = new Map(kept.map((feature, id) => [feature.id, id]));
