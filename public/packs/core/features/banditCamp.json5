@@ -1,0 +1,78 @@
+// A bandit camp: a ring of tents round a trodden yard in the wood, up a narrow track - low ridge tents for
+// the band, the captain's big walk-in wall tent, now and then a round bell tent - a lookout on stilts
+// at the yard's edge, a cooking spit over the fire in the middle, racks of spears and axes, and the
+// loot piled by the captain's tent (FEATURES.md, *Bandit hideout*).
+//
+// The tents are the `tent` building generator (buildings/tent.ts): the walk-in ones (wall, bell) have
+// an open floor with furniture on bare ground, canvas walls in the way, a gap at the door.
+// Its people are the creature camp `banditCamp` (camps/banditCamp.json5) - a different folder, so
+// the two ids do not clash.
+// Still left out: hidden ground (a ravine, a hollow), and a palisade.
+{
+  name: "Bandit camp",
+  type: "compound",
+  compound: {
+    // Gentle ground with cover round it: bandits keep out of sight.
+    site: { grade: [0, 0.25], cover: [0.4, 0.95] },
+    yard: { shape: "polygon", points: [5, 7], radius: [15, 19] },
+    pads: { slope: 0.15, blend: [1.5, 10] },
+    arrangement: "ring",
+    // A narrow trail out of the clearing - the way they go out to the roads.
+    trails: [{ to: "clearing", length: [30, 70], chance: 0.8 }],
+    // The band's ridge tents, the captain's wall tent always, a bell tent now and then.
+    buildings: [
+      { building: "wallTent", count: [1, 1], required: true },
+      { building: "ridgeTent", count: [3, 5], required: true },
+      { building: "bellTent", count: [1, 1], chance: 0.5 },
+    ],
+    // No wall: tents and a lookout are the whole of it.
+    props: [
+      // Supper over the fire, in the middle.
+      { prop: "spit", count: [1, 1], at: "yard" },
+      // The lookout at the edge, over the trees' lower branches.
+      { prop: "lookout", count: [1, 1], at: "yardEdge" },
+      // Racks of weapons round the edge, ready to hand.
+      { prop: "weaponRack", count: [1, 2], at: "yardEdge" },
+      // The loot by the captain's tent, more of it here and there.
+      { group: "lootPile", count: [1, 1], at: "byBuilding", building: "wallTent" },
+      { group: "lootPile", count: [0, 1], at: "byBuilding", chance: 0.5 },
+      { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.5 },
+      { prop: "barrel", count: [1, 2], at: "front", building: "wallTent", chance: 0.6 },
+    ],
+  },
+  clearing: [16, 30],
+  stumps: 0.6,
+  // Its yard's ground: earth trodden bare, fraying into the grass past the tents.
+  ground: {
+    material: "track",
+    weight: {
+      noises: [{ name: "yardEdge", type: "fbm", octaves: 2, frequency: 0.08, amplitude: 1, persistence: 0.5, lacunarity: 2.0 }],
+      steps: [
+        { output: "gapRaw", op: "input", name: "featureGap" },
+        { output: "edgeRaw", op: "sample", noise: "yardEdge" },
+        { output: "edge", op: "scale", input: "edgeRaw", factor: 2 },
+        { output: "gap", op: "add", a: "gapRaw", b: "edge" },
+        { output: "raw", op: "remap", input: "gap", inMin: 8, inMax: 3, outMin: 0, outMax: 0.8 },
+        { output: "result", op: "clamp", input: "raw", min: 0, max: 0.8 },
+      ],
+    },
+  },
+  // Hardly on a road: one narrow overgrown track (roadConfig's abandoned class) to a settlement or a
+  // dead end - every compound needs a road reaching it, or it is dropped.
+  road: { importance: 0.3, links: [1, 1], wants: ["settlement"], maxLength: 2500, condition: "abandoned" },
+  quest: {
+    tags: ["bandits", "hostile", "remote", "wood"],
+    objects: [
+      { name: "Stolen Strongbox", tags: ["lost", "evidence"] },
+      { name: "Merchant's Ledger", tags: ["evidence", "lost"] },
+      { name: "Bandit Map", tags: ["evidence"] },
+    ],
+    people: ["traveller"],
+    text: "the bandit camp at {name}",
+  },
+  // The band, always: the creature camp's members (the captain at the centre).
+  occupants: {
+    chance: 1,
+    groups: [{ id: "bandits", name: "Bandits", camp: "banditCamp" }],
+  },
+}

@@ -1,0 +1,11 @@
+// A weapon stand: crossed legs at each end, a notched top bar, spears and axes leaning in it.
+{
+  name: "Weapon stand",
+  type: "weaponRack",
+  variants: 4,
+  parts: {
+    wood: { material: "roundLog", tints: [[0.9, 0.86, 0.8], [0.78, 0.74, 0.7]] },
+    handle: { material: "timber", tints: [[0.9, 0.82, 0.7], [0.7, 0.62, 0.54]] },
+    iron: { material: "iron", tints: [[1, 1, 1], [0.85, 0.82, 0.8]] },
+  },
+}

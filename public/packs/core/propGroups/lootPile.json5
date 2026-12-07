@@ -1,0 +1,13 @@
+// A pile of plunder: a chest, crates and barrels taken off the road, sacks slumped against them.
+{
+  name: "Loot Pile",
+  members: [
+    { prop: "chest", at: [0, 0], turn: [-10, 10] },
+    { prop: "crate", at: [1.6, -0.3], turn: [-15, 15] },
+    { prop: "crate", on: 1, at: [0.05, 0], turn: [-30, 30], chance: 0.6 },
+    { prop: "barrel", at: [-1.5, -0.4], chance: 0.85 },
+    { prop: "sack", at: [0.7, 1.0], turn: [-40, 40] },
+    { prop: "sack", at: [-0.8, 1.1], turn: [-40, 40], chance: 0.7 },
+    { prop: "crate", at: [-0.2, -1.5], turn: [-20, 20], chance: 0.6 },
+  ],
+}

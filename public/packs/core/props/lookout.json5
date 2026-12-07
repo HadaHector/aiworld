@@ -1,0 +1,18 @@
+// A lookout: a plank platform high on four braced log posts, a rail round it, a ladder up its front,
+// and now and then a roof of hides - a bandit camp's watch over the approach.
+{
+  name: "Lookout",
+  type: "lookout",
+  variants: 3,
+  lookout: {
+    height: [5, 6],
+    size: [3.4, 4],
+    roof: 0.5,
+  },
+  parts: {
+    posts: { material: "roundLog", tints: [[1, 1, 1], [0.88, 0.85, 0.8]] },
+    planks: { material: "deckBoards", tints: [[0.8, 0.75, 0.68], [0.7, 0.66, 0.6]] },
+    rails: { material: "roundLog", tints: [[0.95, 0.92, 0.88]] },
+    roof: { material: "hide", tints: [[1.2, 1.1, 1.0], [1.0, 0.92, 0.85]] },
+  },
+}

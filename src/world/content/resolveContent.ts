@@ -68,6 +68,9 @@ import {
 import { MAX_YARD_ARC } from "../features/yardShape";
 import {
   BUILDING_GENERATORS,
+  TENT_STYLES,
+  TENT_SPOTS,
+  type TentSpec,
   BUILDING_PART_GENERATORS,
   HOUSE_PARTS,
   OPTIONAL_HOUSE_PARTS,
@@ -385,7 +388,7 @@ export function resolveContent(packs: PackSource[], config: WorldConfig = DEFAUL
       }
     }
   }
-  const buildingReads = readAll("buildings", (e, o, r) => ({ file: e.file, def: readBuilding(e.id, o, r, partById, roomById) }));
+  const buildingReads = readAll("buildings", (e, o, r) => ({ file: e.file, def: readBuilding(e.id, o, r, partById, roomById, propById) }));
   const buildings = buildingReads.map((read) => read.def);
   for (const { file, def } of buildingReads) {
     for (const part of HOUSE_PARTS) {
@@ -1005,7 +1008,7 @@ function readRoomType(id: string, obj: RawObject, reader: Reader, props: Map<str
   };
 }
 
-function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<string, BuildingPartDef>, roomById: Map<string, RoomTypeDef>): BuildingDef {
+function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<string, BuildingPartDef>, roomById: Map<string, RoomTypeDef>, propById: Map<string, PropDef>): BuildingDef {
   const generator = reader.oneOf(obj, "type", "", BUILDING_GENERATORS);
   reader.onlyKeys(obj, "", ["name", "type", generator, "spill"]);
   const block = reader.object(obj[generator], generator);
@@ -1345,7 +1348,52 @@ function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<
       cold: block.cold === undefined ? false : reader.boolean(block, "cold", path, false),
     };
   }
-  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, spill: readSpill(obj, reader) };
+  let tent: BuildingDef["tent"] = null;
+  if (generator === "tent") {
+    const path = "tent";
+    reader.onlyKeys(block, path, ["style", "length", "width", "wall", "height", "door", "open", "sag", "furnish", "parts"]);
+    const range = (key: string, fallback?: [number, number]): [number, number] => (block[key] === undefined && fallback ? fallback : reader.range(block, key, path, { allowEqual: true }));
+    const style = reader.oneOf(block, "style", path, TENT_STYLES);
+    const partsRaw = reader.object(block.parts, `${path}.parts`);
+    reader.onlyKeys(partsRaw, `${path}.parts`, ["canvas", "inside", "poles", "rope"]);
+    const paintOf = (part: string): PropPaint => {
+      const at = `${path}.parts.${part}`;
+      if (partsRaw[part] === undefined) {
+        reader.fail(at, "is needed: what it is painted");
+        return { material: null, tints: [[1, 1, 1]] };
+      }
+      const raw = reader.object(partsRaw[part], at);
+      reader.onlyKeys(raw, at, ["material", "tints"]);
+      const tints = reader.array(raw, "tints", at).map((value, i) => reader.colorValue(value, `${at}.tints[${i}]`));
+      if (tints.length === 0) reader.fail(`${at}.tints`, "needs at least one colour");
+      return { material: raw.material === undefined || raw.material === null ? null : reader.string(raw, "material", at), tints: tints.length > 0 ? tints : [[1, 1, 1]] };
+    };
+    const furnish = (block.furnish === undefined ? [] : reader.array(block, "furnish", path)).flatMap((value, i): TentSpec["furnish"] => {
+      const at = `${path}.furnish[${i}]`;
+      const entry = reader.object(value, at);
+      reader.onlyKeys(entry, at, ["prop", "at", "count", "chance"]);
+      const propId = reader.string(entry, "prop", at);
+      const prop = propById.get(propId);
+      if (!prop) {
+        reader.fail(`${at}.prop`, `no prop "${propId}"`);
+        return [];
+      }
+      return [{ prop, at: reader.oneOf(entry, "at", at, TENT_SPOTS), count: entry.count === undefined ? [1, 1] : reader.range(entry, "count", at, { allowEqual: true }), chance: reader.optionalNumber(entry, "chance", at, 1, { min: 0, max: 1 }) }];
+    });
+    tent = {
+      style,
+      length: range("length", [0, 0]),
+      width: range("width"),
+      wall: range("wall", [0.25, 0.3]),
+      height: range("height"),
+      door: range("door", [1.4, 1.6]),
+      open: block.open === undefined ? false : reader.boolean(block, "open", path, false),
+      sag: range("sag", [0.1, 0.2]),
+      furnish,
+      parts: { canvas: paintOf("canvas"), inside: paintOf("inside"), poles: paintOf("poles"), rope: paintOf("rope") },
+    };
+  }
+  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader) };
 }
 
 /** A buildingParts/ file - see BuildingPartDef. Named by `type` like a building, its settings under
