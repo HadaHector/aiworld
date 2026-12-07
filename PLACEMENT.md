@@ -203,3 +203,6 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   unevenness 0.2 of its radius. Beach spots passing every check (vale 1235/1236/1238): 0-2 -> 16-31 per seed;
   hamlets in seeds 1234-1240: 2 -> 5. Most of the rest are placed and then dropped by the roads: no track found
   ("none") or only a winding one - for all kinds, not only hamlets (seed 1236: 22 features turned down, all "none").
+- **Fewer shore hills in the vale** (2026-12-07, the owner): `shoreHills.coverage` 0.6 -> 0.42, so massifs wall about
+  40% of the coast and the beaches between open up. Hamlets in seeds 1234-1238 and 1240: 11 (was 5 over 1234-1240).
+  Most hamlets still missing are placed and then dropped by the roads (no good road reached them).
