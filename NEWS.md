@@ -8,6 +8,9 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-07
 
+- **World, Assets, anyone adding features to biomes.** Polar desert, ice peaks, salt flat, sand sea, desert and
+  frozen bog now have their own feature list (the default list without the bandit camp), so a feature added to
+  `defaults.json5` no longer reaches them: add it to their lists too if it belongs there.
 - **Gameplay, Assets, Audio, anyone making effects or outdoor props.** Dynamic lights exist: a particle effect can
   carry a `light` field (FEEDBACK.md) and lights everything around it; lights of outdoor props (campfire,
   lanterns, torches) now light the ground, grass, trees and rocks. No shadows; the player and beasts are not lit
