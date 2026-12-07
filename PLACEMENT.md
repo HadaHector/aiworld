@@ -196,3 +196,10 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   candidates over those; a sea-facing kind only over the region's coast points. Vale seeds 1234-1240: 2 hamlets (were 0).
   Most vale seeds still have none: their coast has almost no ground low enough (`levelGap`; seed 1235: 1 spot on the
   whole coast, 1240: none) - the shore hills cover 60% of it and the open shore behind is mostly over `BEACH_LAND`.
+- **A smaller hamlet, judged over an oval** (2026-12-07, the owner): the vale's beaches are 30-40 m deep before the
+  ground climbs, too narrow for a hamlet whose circle reached 60 m inland. Yard radius 12-15 -> 9-12 m, stretched
+  2.5-3.2x along the shore, 2-3 huts and one net loft; a sea-facing compound's ground is judged over an oval -
+  its `radius` along the shore, its `across` (yard, huts and margin) inland; a levelled yard may have grade 0.3 and
+  unevenness 0.2 of its radius. Beach spots passing every check (vale 1235/1236/1238): 0-2 -> 16-31 per seed;
+  hamlets in seeds 1234-1240: 2 -> 5. Most of the rest are placed and then dropped by the roads: no track found
+  ("none") or only a winding one - for all kinds, not only hamlets (seed 1236: 22 features turned down, all "none").

@@ -391,7 +391,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
         }
         begin();
         if (!clearOfOthers(x, z, trace) || !byRoads(x, z, plan.radius, kind, trace)) continue;
-        const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace, plan.yardReach);
+        const scored = evaluateCompound(x, z, kind.compound, plan.radius, sampleTerrain, treeCover, trace, plan.yardReach, plan.across);
         if (scored && (!best || scored.score > best.score)) best = { x, z, ...scored };
       }
       if (!best) return null;

@@ -75,6 +75,9 @@ export interface CompoundSite {
   yardWidth: number;
   /** The circle it stands within: its gates are on it, and other roads keep out of it. */
   radius: number;
+  /** A polygon yard's reach across its long side (its local z, before it is turned), its buildings and
+   *  margin included: how far a sea-facing one reaches inland, where `radius` is its reach along the shore. */
+  across?: number;
   /** Required first, then largest - the order they are placed in. */
   buildings: CompoundBuilding[];
   trails: { to: TrailDestination; length: number }[];
@@ -298,7 +301,8 @@ export function planCompound(
         furthest = Math.max(furthest, Math.hypot(Math.abs(out) + building.depth, edge));
       }
     }
-    return { yardRadius, yardPolygon, yardReach: reachOf(yardPolygon), yardWidth: 0, radius: furthest + RING_MARGIN, buildings, trails, sea: null, seed: Math.floor(rng() * 0x7fffffff) };
+    const across = Math.max(...rim.map((p) => Math.abs(p.z))) + Math.max(0, ...buildings.map((b) => b.depth)) + RING_MARGIN;
+    return { yardRadius, yardPolygon, yardReach: reachOf(yardPolygon), yardWidth: 0, radius: furthest + RING_MARGIN, across: Math.min(across, furthest + RING_MARGIN), buildings, trails, sea: null, seed: Math.floor(rng() * 0x7fffffff) };
   }
   const needed = (): number => {
     const r = yardRadius + SETBACK;
@@ -342,6 +346,7 @@ const BORDER_CLEARANCE = 30;
 /** How far the ground under it may stand off a plane through it - a ridge or a dip across it - as a
  *  share of its radius: a big camp's circle may be as uneven as a small one's, in proportion. */
 const MAX_UNEVENNESS = 0.1;
+const MAX_UNEVENNESS_LEVELLED = 0.2;
 /** Tree cover is judged out to this times its radius: the wood it stands in, not the clearing. */
 const COVER_REACH = 1.8;
 
@@ -409,6 +414,9 @@ export function evaluateCompound(
   trace: Trace = NO_TRACE,
   /** How far its yard reaches (`site.nearSea` is measured from the yard's edge). */
   yardReach = radius,
+  /** A sea-facing one's reach inland (CompoundSite.across): its ground is judged over an oval, `radius`
+   *  along the shore and this across it, not the whole circle. */
+  across = radius,
 ): { height: number; areaId: number; score: number; sea: SeaShore | null } | null {
   const here = sampleTerrain(x, z);
   const minHeight = spec.site.level !== null ? SEA_LEVEL + MIN_LEVELLED_HEIGHT : MIN_HEIGHT;
@@ -435,11 +443,18 @@ export function evaluateCompound(
   // The ground across its circle: its grade (the plane through it) and how far it stands off that.
   // Every point of it must be dry land (stopping at the first that is not).
   const ring: { dx: number; dz: number; h: number }[] = [];
+  // (A sea-facing one lies along the shore: an oval, its long axis across the way to the water.)
+  const oval = sea && across < radius;
+  const reachAt = (a: number): number => {
+    if (!oval) return radius;
+    const along = a - (sea!.angle + Math.PI / 2);
+    return 1 / Math.hypot(Math.cos(along) / radius, Math.sin(along) / across);
+  };
   for (const share of [0.5, 1]) {
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      const dx = Math.cos(a) * radius * share;
-      const dz = Math.sin(a) * radius * share;
+      const dx = Math.cos(a) * reachAt(a) * share;
+      const dz = Math.sin(a) * reachAt(a) * share;
       // (Toward the sea its circle reaches over the water: only the ground of the yard counts there.)
       if (sea && share * radius > yardReach && angleBetween(Math.atan2(dz, dx), sea.angle) < SEA_CONE) {
         ring.push({ dx, dz, h: here.height });
@@ -453,12 +468,14 @@ export function evaluateCompound(
     }
   }
   const outer = ring.slice(8);
-  const gx = (outer[0].h - outer[4].h) / (2 * radius);
-  const gz = (outer[2].h - outer[6].h) / (2 * radius);
+  // The plane through it: across opposite points of the outer ring (their distances differ on an oval).
+  const gx = (outer[0].h - outer[4].h) / (outer[0].dx - outer[4].dx);
+  const gz = (outer[2].h - outer[6].h) / (outer[2].dz - outer[6].dz);
   const grade = Math.hypot(gx, gz);
   if (!trace.test("grade", grade, spec.site.grade[0], spec.site.grade[1])) return null;
   const unevenness = Math.max(...ring.map((p) => Math.abs(p.h - (here.height + gx * p.dx + gz * p.dz))));
-  const maxUnevenness = MAX_UNEVENNESS * radius;
+  // A yard cut and filled to its level (`site.level`) may stand on rougher ground than one laid on it.
+  const maxUnevenness = (spec.site.level !== null ? MAX_UNEVENNESS_LEVELLED : MAX_UNEVENNESS) * radius;
   if (!trace.test("unevenness", unevenness, -Infinity, maxUnevenness)) return null;
 
   // The wood round it.

@@ -16,18 +16,19 @@
   compound: {
     // Gentle, open ground: fishing places stand on the bare shore, not in a wood.
     // The shore must be low enough to walk down to the boats.
-    site: { grade: [0, 0.15], cover: [0, 0.4], nearSea: [3, 14], level: 3 },
+    // Its yard is cut and filled to its level, so the ground may be steeper and rougher than for a camp laid on it.
+    site: { grade: [0, 0.3], cover: [0, 0.4], nearSea: [3, 14], level: 3 },
     // A long, rectangular yard lying along the shore (turned to it at siting), where the catch is landed
     // and sorted, wide enough for three or four huts and a net loft behind it.
-    yard: { shape: "polygon", points: [4, 4], weights: [5, 5], radius: [12, 15], elongate: [1.8, 2.3] },
+    // Small and long, to sit on a narrow strand (the owner, 2026-12-07): the vale's beaches are 30-40 m deep.
+    yard: { shape: "polygon", points: [4, 4], weights: [5, 5], radius: [9, 12], elongate: [2.5, 3.2] },
     pads: { slope: 0.08, blend: [4, 30] },
     arrangement: "ring",
-    // Two to four fishermen's huts, a net loft always, a second one now and then (a row of them is
-    // the place's mark from the sea), and a tool shed for the tar and the oars.
+    // Two or three fishermen's huts, a net loft always, and now and then a tool shed for the tar and the
+    // oars - few, to fit a narrow strand.
     buildings: [
-      { building: "fisherHut", count: [3, 4], required: true },
+      { building: "fisherHut", count: [2, 3], required: true },
       { building: "netLoft", count: [1, 1], required: true },
-      { building: "netLoft", count: [1, 1], chance: 0.4 },
       { building: "toolShed", count: [1, 1], chance: 0.4 },
     ],
     // No wall: a fishing place is open to the shore.
