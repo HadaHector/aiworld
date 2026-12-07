@@ -6,6 +6,13 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
+## 2026-12-07
+
+- **Gameplay, Assets, Audio, anyone making effects or outdoor props.** Dynamic lights exist: a particle effect can
+  carry a `light` field (FEEDBACK.md) and lights everything around it; lights of outdoor props (campfire,
+  lanterns, torches) now light the ground, grass, trees and rocks. No shadows; the player and beasts are not lit
+  by them (LIGHTS.md).
+
 ## 2026-12-06
 
 - **Graphics, UI, Gameplay.** Every row of Options > Graphics works now: saved in localStorage, Low/Medium/High
