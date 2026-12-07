@@ -89,6 +89,18 @@ export interface ParticleEffectDef {
   file: string;
   loop: boolean;
   emitters: EmitterDef[];
+  /** The light it gives while it plays (LIGHTS.md, *Outdoors*), lighting the ground and what stands
+   *  round it; null for none. */
+  light: EffectLight | null;
+}
+
+/** An effect's light: colour (linear, 0-1), strength, reach in metres, and for a flash the seconds it
+ *  fades over (0: full while the effect runs, fading out briefly once it stops). */
+export interface EffectLight {
+  colour: [number, number, number];
+  intensity: number;
+  radius: number;
+  time: number;
 }
 
 export const CUE_PARTS = ["sound", "particles", "flash", "flinch", "shake", "pause", "struggle", "screen", "text"] as const;
@@ -443,11 +455,23 @@ function readEmitter(reader: Reader, value: unknown, path: string, loop: boolean
 function readEffect(entry: Entry, issues: ContentIssue[], textureIndex: ReadonlyMap<string, number>): ParticleEffectDef {
   const reader = new Reader(issues, entry.file);
   const obj = reader.object(entry.data, "");
-  reader.onlyKeys(obj, "", ["loop", "emitters"]);
+  reader.onlyKeys(obj, "", ["loop", "emitters", "light"]);
   const loop = reader.boolean(obj, "loop", "", false);
   const emitters = reader.array(obj, "emitters", "").map((e, i) => readEmitter(reader, e, `emitters[${i}]`, loop, textureIndex));
   if (emitters.length === 0) reader.fail("emitters", "an effect needs at least one emitter");
-  return { id: entry.id, file: entry.file, loop, emitters };
+  let light: EffectLight | null = null;
+  if (obj.light !== undefined) {
+    const raw = reader.object(obj.light, "light");
+    reader.onlyKeys(raw, "light", ["colour", "intensity", "radius", "time"]);
+    const [r, g, b] = colourValue(reader, raw.colour, "light.colour");
+    light = {
+      colour: [r, g, b],
+      intensity: reader.number(raw, "intensity", "light", { min: 0, max: 20 }),
+      radius: reader.number(raw, "radius", "light", { min: 0.5, max: 40 }),
+      time: reader.optionalNumber(raw, "time", "light", 0, { min: 0, max: 10 }),
+    };
+  }
+  return { id: entry.id, file: entry.file, loop, emitters, light };
 }
 
 const PART_KEYS = [...CUE_PARTS, "at", "bone", "when", "delay", "scale", "time", "colour", "strength"];

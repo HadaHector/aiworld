@@ -6,6 +6,7 @@ import {
   SHADOW_EDGE_FADE,
   type SunLighting,
 } from "../lighting/sunLighting";
+import { createDynamicLights, MAX_DYNAMIC_LIGHTS, type DynamicLights } from "../lighting/dynamicLights";
 
 /**
  * The lighting every custom world shader shares: the sun/moon and ambient light, the cascaded
@@ -16,6 +17,8 @@ import {
  * The block declares its own uniforms and precision, so a shader includes it after its `#version`
  * line and before main(), and calls:
  *  - computeShadow(worldPos, worldNormal, viewDepth): 1 fully lit .. SHADOW_DARKNESS fully shadowed
+ *  - dynamicLight(worldPos, normal, wrap, gameplayOnly): the dynamic lights' light falling there,
+ *    to multiply by the albedo and add (lighting/dynamicLights.ts)
  *  - applyFog(color, distanceFromCamera)
  */
 export const LIT_SHADING_GLSL = `
@@ -41,6 +44,13 @@ uniform float cascadeSplits[NUM_CASCADES];
 uniform float cascadeBias[NUM_CASCADES];
 uniform float shadowTexelSize;
 uniform int cascadeCount;
+
+// Dynamic lights (lighting/dynamicLights.ts): xyz and radius; linear colour times strength and 1 for
+// a gameplay light.
+#define MAX_DYNAMIC_LIGHTS ${MAX_DYNAMIC_LIGHTS}
+uniform int dynamicLightCount;
+uniform vec4 dynamicLightPosition[MAX_DYNAMIC_LIGHTS];
+uniform vec4 dynamicLightColor[MAX_DYNAMIC_LIGHTS];
 
 uniform int fogMode;
 uniform vec3 fogColor;
@@ -123,6 +133,31 @@ float computeShadow(vec3 worldPos, vec3 worldNormal, float viewDepth) {
   return mix(1.0, shadow, edgeFade);
 }
 
+/**
+ * The dynamic lights' light at a point, unshadowed, with the bake's falloff (lightBake.ts, falloff):
+ * full at the light, half a third of the way out, nothing at its radius. \`wrap\` lets light round a
+ * surface's edge (0 plain Lambert; grass and leaves, lit through, more); \`gameplayOnly\` for what has
+ * its placed lights baked already (houses, props, caves).
+ */
+vec3 dynamicLight(vec3 worldPos, vec3 normal, float wrap, bool gameplayOnly) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < MAX_DYNAMIC_LIGHTS; i++) {
+    if (i >= dynamicLightCount) break;
+    vec4 color = dynamicLightColor[i];
+    if (gameplayOnly && color.w < 0.5) continue;
+    vec4 light = dynamicLightPosition[i];
+    vec3 toLight = light.xyz - worldPos;
+    float distance = length(toLight);
+    if (distance >= light.w) continue;
+    float t = distance / light.w;
+    float reach = max(0.0, 1.0 - t * t * t * t);
+    float far = 3.0 * t;
+    float facing = clamp((dot(normal, toLight / max(distance, 0.0001)) + wrap) / (1.0 + wrap), 0.0, 1.0);
+    sum += color.rgb * (reach * reach / (1.0 + far * far)) * facing;
+  }
+  return sum;
+}
+
 vec3 applyFog(vec3 color, float fogDistance) {
   float fogFactor = 1.0;
   if (fogMode == 3) {
@@ -150,6 +185,9 @@ export const LIT_SHADING_UNIFORMS = [
   "cascadeBias",
   "shadowTexelSize",
   "cascadeCount",
+  "dynamicLightCount",
+  "dynamicLightPosition",
+  "dynamicLightColor",
   "fogMode",
   "fogColor",
   "fogStart",
@@ -165,11 +203,15 @@ export interface LitShading {
   /** Stops every registered shader from sampling the shadow map at all - the companion half of
    *  SunLighting.setShadowsEnabled, which stops the map being rendered into in the first place. */
   setShadowsEnabled: (enabled: boolean) => void;
+  /** The lights every registered shader is lit by besides the sun, picked round the camera each frame. */
+  readonly dynamicLights: DynamicLights;
 }
 
 export function createLitShading(scene: Scene, sunLighting: SunLighting): LitShading {
   const materials: ShaderMaterial[] = [];
   let shadowsEnabled = true;
+  const dynamicLights = createDynamicLights();
+  const startTime = performance.now();
 
   // cameraPosition isn't one of ShaderMaterial's automatically-bound uniform names (only the
   // world/view/projection matrix family is), so it needs a manual per-frame update - and
@@ -178,7 +220,14 @@ export function createLitShading(scene: Scene, sunLighting: SunLighting): LitSha
   // every frame, and direction and colours are mutated in place (see SunLighting's own fields), so
   // reading them fresh here every frame is what actually picks up each frame's value.
   scene.onBeforeRenderObservable.add(() => {
+    const camera = scene.activeCamera;
+    if (camera) dynamicLights.update(camera.globalPosition.x, camera.globalPosition.y, camera.globalPosition.z, (performance.now() - startTime) / 1000);
     for (const material of materials) {
+      material.setInt("dynamicLightCount", dynamicLights.count);
+      if (dynamicLights.count > 0) {
+        material.setArray4("dynamicLightPosition", dynamicLights.positions as unknown as number[]);
+        material.setArray4("dynamicLightColor", dynamicLights.colors as unknown as number[]);
+      }
       if (scene.activeCamera) material.setVector3("cameraPosition", scene.activeCamera.position);
       material.setInt("fogMode", scene.fogMode);
       material.setColor3("fogColor", scene.fogColor);
@@ -262,5 +311,5 @@ export function createLitShading(scene: Scene, sunLighting: SunLighting): LitSha
     for (const material of materials) material.setInt("shadowsEnabled", enabled ? 1 : 0);
   }
 
-  return { register, setShadowsEnabled };
+  return { register, setShadowsEnabled, dynamicLights };
 }

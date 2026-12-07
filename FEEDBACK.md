@@ -294,6 +294,13 @@ replaces a sound by giving the same id, as with any pack file. Nothing that name
 | `local` | Particles move with the attachment (a ring around a body) instead of staying where they were born (a trail) |
 | `inherit` | How much of the attachment's own motion particles take on |
 
+An effect may also carry a **`light`** (`{ colour, intensity, radius, time }`): a dynamic light at
+the effect, lighting the ground, grass, trees, houses, props and caves round it while it plays
+(LIGHTS.md, *Outdoors*). `time` is a flash's fade in seconds; without it the light is full while the
+effect runs and goes out over 0.3 s once it stops. Its reach grows with the effect's `size`. The fire
+effects have one (`bolt.fire`, `cast.fire`, `impact.fire`, `burning`, `fireLash`); prop flames
+(`flame.*`) must not, as their prop's own `light` already lights the place.
+
 **Generated textures** are baked once into one atlas (1024², greyscale with alpha, tinted by the
 colour curve):
 

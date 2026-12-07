@@ -244,7 +244,10 @@ export async function createDimensionView(options: DimensionViewOptions): Promis
       if (level !== "off") ambientOcclusion.setQuality(level);
       ambientOcclusion.setEnabled(level !== "off");
     },
-    dynamicLights: setDynamicLights,
+    dynamicLights: (level) => {
+      setDynamicLights(level);
+      world.quality.setDynamicLights(level);
+    },
     particles: (level) => setParticleDensity(SHARE[level]),
     weatherDensity: (level) => world.quality.setWeatherDensity(SHARE[level]),
     flameDistance: (metres) => (world.flameSettings.distance = metres),

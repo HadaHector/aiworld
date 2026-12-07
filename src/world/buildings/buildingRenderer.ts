@@ -41,6 +41,10 @@ export interface BuildingRenderer extends PlacedBuildings {
   setDetail: (factor: number) => void;
   /** The houses' own lights (see LIGHTS.md) whose reach a point is in, in the world's space. */
   lightsNear: (x: number, y: number, z: number) => ModelLight[];
+  /** The lights of the props that stand outdoors (a campfire, a lantern post, a torch on its stand),
+   *  in the world's space: what lights the ground round them (lighting/dynamicLights.ts). Houses'
+   *  own lights are not in it - they are inside, and baked. */
+  readonly outdoorLights: readonly ModelLight[];
   /** Every house's flames (PROP_EFFECTS.md), in the world's space. */
   readonly effectGroups: readonly EffectGroup[];
   /** Every group with its near models - what a server in the same page takes rather than making
@@ -121,6 +125,7 @@ export function createBuildingRenderer(
   const propGeometry: PropGeometryCache = new Map();
   /** Every house's lights in the world's own space, for what moves among them (the player). */
   const worldLights: { x: number; z: number; reach: number; lights: ModelLight[] }[] = [];
+  const outdoorLights: ModelLight[] = [];
   /** Every house's flames in the world's space, and whether its near mesh is drawn (PROP_EFFECTS.md). */
   const effectGroups: EffectGroup[] = [];
   /** Each group's near models, which its collision, floors and cellars are made from. */
@@ -182,7 +187,12 @@ export function createBuildingRenderer(
       const first = near.meshes[0];
       if (nearEffects.length > 0 && first) effectGroups.push({ effects: nearEffects.map((e) => ({ ...e, position: [e.position[0] + house.x, e.position[1], e.position[2] + house.z] })), shown: () => first.isEnabled() });
       const placed = lights as ModelLight[] | null;
-      if (placed) worldLights.push({ x: house.x, z: house.z, reach: near.reach, lights: placed.map((light) => ({ ...light, position: [light.position[0] + house.x, light.position[1], light.position[2] + house.z] })) });
+      if (placed) {
+        const inWorld = placed.map((light): ModelLight => ({ ...light, position: [light.position[0] + house.x, light.position[1], light.position[2] + house.z] }));
+        worldLights.push({ x: house.x, z: house.z, reach: near.reach, lights: inWorld });
+        // A prop's lights are outdoors; a house's own (its hearth, its windows' daylight) are inside.
+        if (typeof house.propKey === "string") outdoorLights.push(...inWorld.filter((light) => !light.sky));
+      }
     });
     modelled.push({ key: group.key, x: group.x, z: group.z, houses });
   }
@@ -260,6 +270,7 @@ export function createBuildingRenderer(
       detail = factor;
       recull();
     },
+    outdoorLights,
     lightsNear(x, y, z) {
       const found: ModelLight[] = [];
       for (const house of worldLights) {

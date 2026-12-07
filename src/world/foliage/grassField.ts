@@ -160,7 +160,8 @@ void main() {
   float throughBlade = max(-dot(face, lightDir), 0.0) * 0.18;
   float diffuse = (direct + throughBlade) * lightIntensity;
   float shadow = computeShadow(vWorldPosition, up, vPositionFromCamera.z);
-  vec3 lit = albedo * diffuse * lightColor * shadow + albedo * ambientColor * ambientIntensity;
+  // Lit through the blades, as the sun's light is: a lamp lights a tuft from either side.
+  vec3 lit = albedo * diffuse * lightColor * shadow + albedo * (ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.6, false));
 
   // The bottom of the blades fades into the ground they grow from, lit the way the terrain lights
   // it (plain Lambert, upward normal), so a tuft does not end in a hard line against bare earth or

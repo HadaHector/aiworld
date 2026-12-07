@@ -1,5 +1,6 @@
 // Fire bursting on its target: a flash, a ball of flame, flying embers and a lingering smoke.
 {
+  light: { colour: "#ff9040", intensity: 4, radius: 8, time: 0.6 },
   emitters: [
     { sprite: "softDot", blend: "add", burst: 1, life: 0.15, size: [[0, 1.2], [1, 1.6]], colour: [[0, "#fff4c0c0"], [1, "#ff902000"]] },
     { sprite: "flame", blend: "add", burst: 22, life: [0.25, 0.5], shape: { sphere: 0.2 }, speed: [1.5, 3.5], drag: 4, gravity: -2,

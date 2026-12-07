@@ -362,7 +362,7 @@ void main() {
   // frequently in the 0-intensity instant right at moonrise/moonset) would read as pure black,
   // since - unlike trees and ocean's StandardMaterial, which pick up the scene's HemisphericLight
   // automatically - this shader has no light of its own besides lightColor/lightIntensity.
-  vec3 ambient = albedo.rgb * ambientColor * ambientIntensity;
+  vec3 ambient = albedo.rgb * (ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.0, false));
   vec3 lit = albedo.rgb * diffuse * lightColor * shadow + vec3(specular) * lightColor * lightIntensity * shadow + ambient;
 
   // The water's body colour, painted onto ground below the waterline rather than by the water plane
@@ -416,7 +416,7 @@ const FLOATING_FRAGMENT_SHADER =
   float gloss = 1.0 - albedo.a;
   float specular = pow(max(dot(worldNormal, normalize(viewDir + lightDir)), 0.0), 60.0) * gloss * 0.6 * max(lightDir.y, 0.0);
   float shadow = computeShadow(vWorldPosition, n, vPositionFromCamera.z);
-  vec3 lit = albedo.rgb * diffuse * lightColor * shadow + vec3(specular) * lightColor * lightIntensity * shadow + albedo.rgb * ambientColor * ambientIntensity;
+  vec3 lit = albedo.rgb * diffuse * lightColor * shadow + vec3(specular) * lightColor * lightIntensity * shadow + albedo.rgb * (ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.0, false));
   outColor = vec4(applyFog(lit, length(vPositionFromCamera)), 1.0);
 }
 `;

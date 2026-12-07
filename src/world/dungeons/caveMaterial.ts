@@ -141,7 +141,8 @@ void main() {
   float shade = 0.75 + 0.25 * max(dot(bumped, n), 0.0);
   vec3 baked = vLight * (0.55 + 0.45 * max(dot(bumped, normalize(n + vec3(0.0, 0.35, 0.0))), 0.0));
   float sun = max(dot(bumped, normalize(lightDirection)), 0.0) * lightIntensity;
-  vec3 lit = albedo * (ambientColor * ambientIntensity * shade + baked + lightColor * sun * computeShadow(p, n, vPositionFromCamera.z));
+  // The torches are baked (vLight); only gameplay's moving lights are added.
+  vec3 lit = albedo * (ambientColor * ambientIntensity * shade + baked + dynamicLight(p, bumped, 0.0, true) + lightColor * sun * computeShadow(p, n, vPositionFromCamera.z));
   fragColor = vec4(applyFog(lit, length(vPositionFromCamera)), 1.0);
 }
 `;

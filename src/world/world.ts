@@ -23,6 +23,7 @@ import type { CompoundLayout } from "./features/compound";
 import type { CaveMouthSite } from "./dungeons/caveMouths";
 import type { CellPlacement } from "./features/placementWhy";
 import { createSunLighting, DEFAULT_DAY_NIGHT_CYCLE_MINUTES, SHADOW_QUALITIES } from "./lighting/sunLighting";
+import { DYNAMIC_LIGHT_COUNTS, type DynamicLightSource } from "./lighting/dynamicLights";
 import { AROUND_REACH, createPlayerLights, type PlayerLights } from "./lighting/playerLights";
 import { createSkyDome } from "./sky/skyDome";
 import { createWeatherSystem, type WeatherSystem } from "./weather/weatherSystem";
@@ -90,6 +91,9 @@ export interface World {
   buildingModels: readonly ModelledGroup[];
   attachCamera: (camera: Camera) => void;
   setShadowsEnabled: (enabled: boolean) => void;
+  /** Where the lights gameplay makes come from (a fireball's, a burning target's): asked each frame,
+   *  in the world's space (lighting/dynamicLights.ts). Null for none. */
+  setEffectLights: (source: (() => readonly DynamicLightSource[]) | null) => void;
   /** The player's graphics options that act on the world (SCALABILITY.md; game/dimensionView.ts). */
   quality: WorldQuality;
   /** Draws the terrain as wireframe, to see mesh density and where each level of detail starts. */
@@ -174,6 +178,8 @@ export interface WorldQuality {
   setObjectDetail: (level: Level) => void;
   /** The share of rain, snow and falling leaves drawn, 0-1. */
   setWeatherDensity: (share: number) => void;
+  /** How many dynamic lights light the world at once (lighting/dynamicLights.ts). */
+  setDynamicLights: (level: "off" | "low" | "high") => void;
 }
 
 export const DEFAULT_DRAW_DISTANCE = 800;
@@ -284,6 +290,14 @@ export async function createWorld(
     sunLighting.shadowGenerator,
     DEFAULT_DRAW_DISTANCE,
     materialLibrary.setTerrainCuts,
+  );
+  // The outdoor props' lights light the ground, grass and trees round them.
+  const dynamicLights = materialLibrary.litShading.dynamicLights;
+  dynamicLights.setPlaced(
+    buildings.outdoorLights.map((light) => {
+      const [x, y, z] = light.position;
+      return { x, y, z, r: light.color[0] * light.intensity, g: light.color[1] * light.intensity, b: light.color[2] * light.intensity, radius: light.radius, gameplay: false, seed: (x * 12.9898 + z * 78.233) % 6.283 };
+    }),
   );
   await phase("Raising the sky");
   const sky = createSkyDome(scene);
@@ -498,7 +512,9 @@ export async function createWorld(
       },
       setObjectDetail: (level) => buildings.setDetail(OBJECT_DETAIL[level]),
       setWeatherDensity: precipitation.setDensity,
+      setDynamicLights: (level) => dynamicLights.setLimit(DYNAMIC_LIGHT_COUNTS[level]),
     },
+    setEffectLights: dynamicLights.setGameplay,
     setWireframe: materialLibrary.setWireframe,
     updateAtmosphere,
     updateDayNight: sunLighting.updateDayNight,
