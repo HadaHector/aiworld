@@ -176,6 +176,8 @@ void main() {
     own = baked.rgb + baked.a * daylightColor;
   }
 #endif
+  // Gameplay's moving lights (a fireball going by); the placed ones round it are in the bake.
+  own += dynamicLight(vWorldPosition, n, 0.0, true);
   vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity + own)
     + vec3(specular) * lightColor * lightIntensity * shadow
     + sky * fresnel * shine;

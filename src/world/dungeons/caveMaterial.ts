@@ -10,6 +10,7 @@ import { TEXTURE_RESOLUTION } from "../materials/textureGen";
 import { bakeTerrainTextures } from "../materials/materialLibrary";
 import { LIT_SHADING_GLSL, LIT_SHADING_SAMPLERS, LIT_SHADING_UNIFORMS, type LitShading } from "../materials/litShading";
 import type { CaveLook } from "./dungeonDefs";
+import { filteredTexture, forUpload } from "../materials/textureQuality";
 
 /** The three a cave is drawn with, in this order in its texture arrays. */
 const SLOTS = ["floor", "wall", "ceiling", "low"] as const;
@@ -140,7 +141,8 @@ void main() {
   float shade = 0.75 + 0.25 * max(dot(bumped, n), 0.0);
   vec3 baked = vLight * (0.55 + 0.45 * max(dot(bumped, normalize(n + vec3(0.0, 0.35, 0.0))), 0.0));
   float sun = max(dot(bumped, normalize(lightDirection)), 0.0) * lightIntensity;
-  vec3 lit = albedo * (ambientColor * ambientIntensity * shade + baked + lightColor * sun * computeShadow(p, n, vPositionFromCamera.z));
+  // The torches are baked (vLight); only gameplay's moving lights are added.
+  vec3 lit = albedo * (ambientColor * ambientIntensity * shade + baked + dynamicLight(p, bumped, 0.0, true) + lightColor * sun * computeShadow(p, n, vPositionFromCamera.z));
   fragColor = vec4(applyFog(lit, length(vPositionFromCamera)), 1.0);
 }
 `;
@@ -162,8 +164,10 @@ export async function createCaveMaterial(scene: Scene, seed: number, look: CaveL
     return null;
   }
   const textures = await bakeTerrainTextures(seed, defs as MaterialDef[]);
-  const color = RawTexture2DArray.CreateRGBATexture(textures.colorBuffer, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, SLOTS.length, scene, true, false);
-  const normal = RawTexture2DArray.CreateRGBATexture(textures.normalBuffer, TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, SLOTS.length, scene, true, false);
+  const colorUpload = forUpload(textures.colorBuffer, TEXTURE_RESOLUTION, SLOTS.length, false);
+  const normalUpload = forUpload(textures.normalBuffer, TEXTURE_RESOLUTION, SLOTS.length, true);
+  const color = filteredTexture(RawTexture2DArray.CreateRGBATexture(colorUpload.texels, colorUpload.size, colorUpload.size, SLOTS.length, scene, true, false));
+  const normal = filteredTexture(RawTexture2DArray.CreateRGBATexture(normalUpload.texels, normalUpload.size, normalUpload.size, SLOTS.length, scene, true, false));
   for (const t of [color, normal]) {
     t.wrapU = Texture.WRAP_ADDRESSMODE;
     t.wrapV = Texture.WRAP_ADDRESSMODE;

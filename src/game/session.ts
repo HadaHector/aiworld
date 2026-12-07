@@ -9,14 +9,15 @@ import { createNpcWindow } from "../ui/npcWindow";
 import { castForSettlement } from "../sim/npcs/cast";
 import { tierOf } from "../sim/factions";
 import type { Engine } from "@babylonjs/core";
-import { DEFAULT_DRAW_DISTANCE, nextPaint } from "../world/world";
+import { nextPaint } from "../world/world";
 import { PROTOCOL_VERSION, type ClientMessage, type EntityMotion, type Transfer } from "../sim/protocol";
 import { createEntityMirror } from "./entityMirror";
 import { createEntityMeshes, type EntityMeshes } from "./entityMeshes";
 import { createEntityPanel } from "../debug/entityPanel";
 import { regionRadius, spawnMarks } from "../debug/spawnLayer";
 import { describeEntity } from "../sim/entityText";
-import { createDimensionView, DEFAULT_FOV, type DimensionView, type ViewSettings } from "./dimensionView";
+import { createDimensionView, type DimensionView, type ViewSettings } from "./dimensionView";
+import { graphicsSettings } from "./graphicsSettings";
 import { DEFAULT_AMBIENT_OCCLUSION } from "../world/lighting/ambientOcclusion";
 import type { Minimap, MinimapSettings } from "../ui/minimap";
 import { describeMemory, memoryReport } from "../debug/memoryPanel";
@@ -501,10 +502,10 @@ export async function startSession(page: Page, options: SessionOptions): Promise
   }
 
   // What the settings panel sets, kept from one dimension to the next.
-  const settings: ViewSettings = { drawDistance: DEFAULT_DRAW_DISTANCE, trees: true, grass: true, shadows: true, wireframe: false, ambientOcclusion: { ...DEFAULT_AMBIENT_OCCLUSION }, fov: DEFAULT_FOV, timeOfDay: 12 };
+  const settings: ViewSettings = { graphics: graphicsSettings(), wireframe: false, aoLook: { strength: DEFAULT_AMBIENT_OCCLUSION.strength, radius: DEFAULT_AMBIENT_OCCLUSION.radius }, timeOfDay: 12 };
 
   // Windows opening and closing, the action bar's drags (FEEDBACK.md).
-  queueMicrotask(() => feedback.watchScreens(hud.windows, hud.talk));
+  queueMicrotask(() => feedback.watchScreens(hud.windows, hud.talk, hud.dialogs));
   // Sounds, effects and hit feel for what happens (see FEEDBACK.md), from the combat events.
   const feedback = createGameFeedback({
     rules: feedbackRules,
@@ -582,7 +583,7 @@ export async function startSession(page: Page, options: SessionOptions): Promise
       travel,
       packs: packSet.sources,
       look: playerLook,
-      hud: { graphics: hud.options.graphics, debugSettings: hud.debug.settings, debugStats: hud.debug.stats },
+      hud: { graphics: hud.options.graphics, addGraphicsReset: (reset) => hud.options.addReset("graphics", reset), debugSettings: hud.debug.settings, debugStats: hud.debug.stats },
     });
     connection.provide(transfer.dimension, next.shared);
     view = next;

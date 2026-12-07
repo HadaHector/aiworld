@@ -206,3 +206,7 @@ A first form, not the whole design: there is **no separate cell profile**; what 
 - **Fewer shore hills in the vale** (2026-12-07, the owner): `shoreHills.coverage` 0.6 -> 0.42, so massifs wall about
   40% of the coast and the beaches between open up. Hamlets in seeds 1234-1238 and 1240: 11 (was 5 over 1234-1240).
   Most hamlets still missing are placed and then dropped by the roads (no good road reached them).
+- **A replacement keeps off the roads laid before it** (2026-12-07): a feature put in place of one the roads turned
+  down was drawn from its zone's spots without looking at the roads already laid, so one could stand across a road
+  (vale seed 16838: a druid grove with a road 9 m from its middle, its standing stone gone). `replace` now gets a
+  `clear` test from the planner: the spot must be its footprint + 5 m from every road laid so far.

@@ -1,6 +1,7 @@
 // First, so it can wrap the buffer constructors before anything allocates (`?memory`).
 import "./debug/installMemoryTracking";
 import { createEngine } from "./core/engine";
+import { refreshRenderScale } from "./core/display";
 import { WORLD_SEED } from "./world/worldData";
 import { createPositionPanel } from "./debug/positionPanel";
 import { createLoadingScreen } from "./ui/loadingScreen";
@@ -56,6 +57,7 @@ const musicControl = createMusicControl(
 );
 // The volumes and the shake are options (O), beside the graphics the dimension view adds.
 dock(musicControl.element, hud.options.sound);
+hud.options.addReset("sound", musicControl.reset);
 const music = createGameMusic(musicControl.volume);
 // While the loading screen is up the page generates worlds, holding its main thread for seconds -
 // where the music's scheduler runs: it schedules far ahead then, so the music plays through. The
@@ -166,5 +168,7 @@ if (play === "") {
 };
 
 window.addEventListener("resize", () => {
+  // The render resolution counts the screen's pixel density, which a move to another screen changes.
+  refreshRenderScale(engine);
   engine.resize();
 });

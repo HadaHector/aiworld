@@ -6,8 +6,29 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
+## 2026-12-07
+
+- **World, Assets, anyone adding features to biomes.** Polar desert, ice peaks, salt flat, sand sea, desert and
+  frozen bog now have their own feature list (the default list without the bandit camp), so a feature added to
+  `defaults.json5` no longer reaches them: add it to their lists too if it belongs there.
+- **Gameplay, Assets, Audio, anyone making effects or outdoor props.** Dynamic lights exist: a particle effect can
+  carry a `light` field (FEEDBACK.md) and lights everything around it; lights of outdoor props (campfire,
+  lanterns, torches) now light the ground, grass, trees and rocks. No shadows; the player and beasts are not lit
+  by them (LIGHTS.md).
+
 ## 2026-12-06
 
+- **Graphics, UI, Gameplay.** Every row of Options > Graphics works now: saved in localStorage, Low/Medium/High
+  presets, Custom when the values match none. The settings live in `game/graphicsSettings.ts` (one page-wide
+  object, `ViewSettings.graphics`); setters are in `core/display.ts` and `world.quality` (SCALABILITY.md).
+  `ViewSettings` lost `drawDistance`, `trees`, `grass`, `shadows`, `fov` and `ambientOcclusion`, and
+  `DEFAULT_FOV` is gone. Canvas MSAA is off; FXAA/MSAA are post-process options.
+- **Graphics, Gameplay.** The Options window exists (tabs Graphics, Sound, Interface; unbuilt options are greyed).
+  To make a greyed-out graphics option work, pass its handler to `createGraphicsOptions` in
+  `game/dimensionView.ts`; the layout needs no change (SCALABILITY.md, "The window as built"). AO strength
+  and radius are now in the debug panel.
+- **Everyone who touches the HUD.** The Options window lives in a new centred region, `hud.dialogs`, not
+  `hud.windows`; `hud.options` has tabs graphics/sound/interface and `addReset(tab, fn)`.
 - **Everyone.** Probe rules and new-art requests are in WORKFLOW.md: no committed probe for a new feature by
   default, and ask the owner directly in your chat for icons or other 2D art.
 - **Everyone who looks at assets.** `npm run shot` takes `port=N` (or `SHOT_PORT`) and reuses only a server

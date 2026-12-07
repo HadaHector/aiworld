@@ -120,7 +120,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Old battlefield: earthworks, wrecked carts, a grave mound | L | open ground | meadow, frost steppe, heather moor | 3, 4 | 3 | 2 |
 | Pass gatehouse / wall across a valley | M | a valley's narrowest point | green alps, desert range | 4, wall generator | 5 | 3 |
 | Coastal battery / sea fort | M | a headland | palm grove | 6, 7 | 3 | 3 |
-| Bandit hideout: a camp in a ravine, lookouts | M | hidden ground | bluebell wood, maquis, red bush | 3 | 4 | 2 |
+| Bandit hideout: a camp in a ravine, lookouts (first pass built: `features/banditCamp.json5`, a `ring` compound of tents - see *Bandit camp and tents* below; in most biomes; not yet in a ravine) | M | hidden ground | bluebell wood, maquis, red bush | 3 | 4 | 2 |
 
 ## Magical
 
@@ -1026,3 +1026,38 @@ of settlements was fine as it was. The order the world is filled in:
   The site is the one that moves least earth; each is raised and checked on the real ground (back wall, rock over the
   way in, walkable approach), and taken down if it fails (a river's valley cuts a hill beside it).
 - The placement records (`cellPlacements`) count a stand-in as the cell placed; the note says what happened.
+
+## Bandit camp and tents (2026-12-07, task #16)
+
+The owner's calls: three tent shapes (a small ridge tent, a big wall tent, a round bell tent); the walk-in ones
+an open floor with solid canvas (no room system); a lookout, the fire, loot and racks; no palisade, no hidden
+ground yet.
+
+- **The `tent` building generator** (`buildings/tent.ts`, `TentSpec` in buildingTypes.ts, read in resolveContent's
+  `readBuilding`): a building file with `generator: "tent"` and a `tent` block - `style` (`ridge`, `wall`, `bell`),
+  `length`, `width`, `wall` (wall height), `height` (ridge or apex), `door` (the doorway's width), `open`, `sag`
+  (how far the canvas sags between poles and seams), `furnish` (props laid in: `{ prop, at: back|side|centre,
+  count, chance }`) and `parts` (`canvas`, `inside`, `poles`, `rope`: material and tints).
+  - Canvas sags between poles, ridge and seams; guy ropes and pegs round it (low tents: pegs only).
+  - An open tent draws its canvas both sides (the inside 0.04 in, never fighting). Its walls collide up to their
+    tops, gable hulls above them, with a gap at the door. A shut tent is one hull.
+  - Furniture goes on the bare ground as in a house (`appendFurniture`), placed round the walls clear of the poles
+    and the doorway; each piece collides.
+- **Tents:** `ridgeTent` (shut, about 4 x 3 m, a man's height - the band's), `wallTent` (open, about 8.5 x 6.5 m,
+  walls 2.4 m, the captain's: chest, beds, table, stools, crates, sacks, a barrel), `bellTent` (open, round, 8 m,
+  a centre pole: chest, beds, sacks, a crate).
+- **Props** (`props/generators/camp.ts`): `lookout` (four leaning posts braced across, a plank platform with a rail
+  open at the ladder, sometimes a hide roof on king posts), `spit` (the campfire with forked stakes, a spit and a
+  joint of meat), `weaponRack` (crossed legs, spears and axes leaning); the group `lootPile` (a chest, crates, a
+  barrel, sacks).
+- **The feature** (`features/banditCamp.json5`): a polygon yard of 15-19 m, ground with cover round it; the wall
+  tent always, 3-5 ridge tents, a bell tent half the time; the spit in the yard, the lookout and 1-2 weapon racks at
+  its edge, loot by the captain's tent. One narrow overgrown track (`condition: "abandoned"`) - a compound with no
+  road is dropped. Its occupants are the creature camp `banditCamp` (a different folder: the ids do not clash).
+  In most biomes (the owner's call): the default list (odds 0.3, so every biome naming none) and the woods' and
+  hills' own lists (0.2-0.4; the high fells and alps lowest). Its site wants some cover (0.15-0.95: a wood, scrub, a
+  few trees). Not on bare ground: polar desert, ice peaks, salt flat, sand sea, desert and frozen bog now have
+  their own list, the default one without it.
+- Checked: 40 layout seeds, nothing dropped. Over 3 default-config worlds, 24 placed in 14 biomes (about 4 in 10
+  rolls find a spot). The default world has 38, each with its band, and the vale 1 (occupants probe).
+- Not yet: hidden ground (a ravine or a hollow), a palisade, tents in an army camp or a fair (the generator would serve).

@@ -1,0 +1,24 @@
+// A small ridge tent: a low A of canvas over a ridge pole between two uprights, staked down by guy
+// ropes, its door flap laced shut at the front end with a corner turned back. A bedroll's worth of
+// shelter - a camp's common tent. Shut: not walked into, in the way whole.
+{
+  name: "Ridge Tent",
+  type: "tent",
+  tent: {
+    style: "ridge",
+    length: [3.8, 4.6],
+    width: [2.6, 3.0],
+    // The little it stands upright (a sod cloth) before it slopes in, and its ridge.
+    wall: [0.25, 0.35],
+    height: [2.0, 2.4],
+    door: [1.2, 1.5],
+    sag: [0.08, 0.16],
+    parts: {
+      // Old, weathered canvas: oatmeal, dun, a dirty olive.
+      canvas: { material: "cloth", tints: [[0.82, 0.76, 0.62], [0.7, 0.64, 0.5], [0.6, 0.6, 0.46], [0.75, 0.68, 0.56]] },
+      inside: { material: "cloth", tints: [[0.9, 0.84, 0.7]] },
+      poles: { material: "roundLog", tints: [[0.9, 0.85, 0.78], [0.75, 0.7, 0.64]] },
+      rope: { material: "cloth", tints: [[0.78, 0.7, 0.55]] },
+    },
+  },
+}

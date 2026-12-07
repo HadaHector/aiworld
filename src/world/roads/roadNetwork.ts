@@ -154,7 +154,7 @@ interface UnionFind {
 export interface RoadPlanner {
   mainLines: CellPoint[][];
   /** The whole network: the main roads and a track to each feature that wants one. Once only. */
-  connect(features: FeatureSite[], keepOuts?: { x: number; z: number; radius: number }[], replace?: (turnedDown: FeatureSite) => FeatureSite | null): RoadNetwork;
+  connect(features: FeatureSite[], keepOuts?: { x: number; z: number; radius: number }[], replace?: (turnedDown: FeatureSite, clear: (site: FeatureSite) => boolean) => FeatureSite | null): RoadNetwork;
 }
 
 /** Union-find over settlement ids - for the spanning forest first, and then over the links that
@@ -418,6 +418,9 @@ function blendEnd(heights: number[], points: CellPoint[], level: number, atStart
     heights[i] = level + (heights[i] - level) * keep;
   }
 }
+
+/** How far past its footprint a replacement feature keeps from a road laid before it (`connect`). */
+const REPLACEMENT_ROAD_GAP = 5;
 
 /** How far a point is from a polyline. */
 function distanceToLine(points: CellPoint[], x: number, z: number): number {
@@ -1024,7 +1027,7 @@ export function createRoadPlanner(
 
   const mainLines = links.map((link) => link.points);
 
-  function connect(features: FeatureSite[], keepOuts: { x: number; z: number; radius: number }[] = [], replace?: (turnedDown: FeatureSite) => FeatureSite | null): RoadNetwork {
+  function connect(features: FeatureSite[], keepOuts: { x: number; z: number; radius: number }[] = [], replace?: (turnedDown: FeatureSite, clear: (site: FeatureSite) => boolean) => FeatureSite | null): RoadNetwork {
   footprints = [
     ...features.filter((f) => f.footprint > 0).map((f) => ({ x: f.x, z: f.z, radius: f.footprint, id: f.id })),
     // (An id no road is excused from.)
@@ -1335,7 +1338,9 @@ export function createRoadPlanner(
       continue;
     }
     // Turned down: another feature in its place, which waits its turn in the queue.
-    const other = replace?.(feature) ?? null;
+    // Not on a road laid already: one through its yard would take the middle of it.
+    const clear = (site: FeatureSite): boolean => links.every((link) => distanceToLine(link.points, site.x, site.z) >= site.footprint + REPLACEMENT_ROAD_GAP);
+    const other = replace?.(feature, clear) ?? null;
     if (other) {
       turnedDown.push(feature);
       footprints = footprints.filter((c) => c.id !== feature.id);

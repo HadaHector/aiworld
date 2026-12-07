@@ -1,6 +1,7 @@
 // A fireball in flight: a bright core carried along, and embers and smoke left behind it. Loops.
 {
   loop: true,
+  light: { colour: "#ff9a40", intensity: 2.5, radius: 7 },
   emitters: [
     { sprite: "softDot", blend: "add", rate: 30, life: 0.12, local: true, size: [[0, 0.8], [1, 0.6]], colour: [[0, "#fff2c0d0"], [1, "#ff902000"]] },
     { sprite: "flame", blend: "add", rate: 60, life: [0.15, 0.3], shape: { sphere: 0.1 }, speed: [0.2, 0.6], size: [[0, 0.42], [1, 0.1]], colour: [[0, "#ffe090"], [0.4, "#ff7a20"], [1, "#a0100000"]] },

@@ -178,7 +178,7 @@ void main() {
   vec3 lightDir = normalize(lightDirection);
   float diffuse = clamp(dot(n, lightDir) * 0.75 + 0.25, 0.0, 1.0) * lightIntensity;
   float shadow = computeShadow(vWorldPosition, surface, vViewDepth);
-  vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity) * occlusion;
+  vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.0, false)) * occlusion;
   outColor = vec4(applyFog(lit, length(vWorldPosition - cameraPosition)), 1.0);
 }
 `;
@@ -294,7 +294,8 @@ void main() {
   float occlusion = mix(0.6, 1.0, n.y * 0.5 + 0.5) * (1.0 - underside * 0.25);
   if (underside > 0.5) n = -n;
   float shadow = computeShadow(vWorldPosition, n, vViewDepth);
-  vec3 lit = albedo * ((diffuse + through) * lightColor * shadow + ambientColor * ambientIntensity * occlusion);
+  // Leaves let light through: a lamp below a crown lights it from either side.
+  vec3 lit = albedo * ((diffuse + through) * lightColor * shadow + (ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.6, false)) * occlusion);
   // A broad leaf's waxy top catches the sun.
   if (vFrond > 0.5 && underside < 0.5) {
     float gloss = pow(max(dot(n, normalize(lightDir + toCamera)), 0.0), 40.0) * 0.35 * lightIntensity;
@@ -404,7 +405,7 @@ void main() {
   // in the same light as the rock it lies on.
   float diffuse = max(dot(n, lightDir), 0.0) * lightIntensity;
   float shadow = computeShadow(vWorldPosition, geometric, vViewDepth);
-  vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity) * occlusion;
+  vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.0, false)) * occlusion;
   outColor = vec4(applyFog(lit, length(vWorldPosition - cameraPosition)), 1.0);
 }
 `;

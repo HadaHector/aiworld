@@ -1,8 +1,8 @@
 import { Vector3, type Engine } from "@babylonjs/core";
-import { createDimensionView, DEFAULT_FOV, type DimensionView, type ViewSettings } from "../game/dimensionView";
+import { createDimensionView, type DimensionView, type ViewSettings } from "../game/dimensionView";
+import { graphicsSettings } from "../game/graphicsSettings";
 import { DEFAULT_AMBIENT_OCCLUSION } from "../world/lighting/ambientOcclusion";
 import { createBodyKit, createCharacterBody, type BodyKit, type BodyLook, type CharacterBody } from "../game/characterBody";
-import { DEFAULT_DRAW_DISTANCE } from "../world/world";
 import type { PackSet } from "../world/content/loadContent";
 import type { FrontendRules } from "./frontendRules";
 import type { Hud } from "../ui/hud";
@@ -52,7 +52,7 @@ export async function createShowcase(options: {
   const { engine, canvas, rules } = options;
   const content = options.packSet.resolve(rules.dimension || null);
   const [cx, cz] = rules.camera.around;
-  const settings: ViewSettings = { drawDistance: DEFAULT_DRAW_DISTANCE, trees: true, grass: true, shadows: true, wireframe: false, ambientOcclusion: { ...DEFAULT_AMBIENT_OCCLUSION }, fov: DEFAULT_FOV, timeOfDay: rules.hour };
+  const settings: ViewSettings = { graphics: graphicsSettings(), wireframe: false, aoLook: { strength: DEFAULT_AMBIENT_OCCLUSION.strength, radius: DEFAULT_AMBIENT_OCCLUSION.radius }, timeOfDay: rules.hour };
   const view = await createDimensionView({
     engine,
     canvas,
@@ -66,7 +66,7 @@ export async function createShowcase(options: {
     packs: options.packSet.sources,
     look: { race: "human", outfit: "scout", seed: 1 },
     body: false,
-    hud: { graphics: options.hud.options.graphics, debugSettings: options.hud.debug.settings, debugStats: options.hud.debug.stats },
+    hud: { graphics: options.hud.options.graphics, addGraphicsReset: (reset) => options.hud.options.addReset("graphics", reset), debugSettings: options.hud.debug.settings, debugStats: options.hud.debug.stats },
   });
   const { scene, world, camera } = view;
   // The camera is the menu's, not the player's: no drag, no lock on the capsule.

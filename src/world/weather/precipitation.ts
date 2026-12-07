@@ -193,6 +193,8 @@ export interface Precipitation {
   update: (rain: number, snow: number, light: Color3, leaves?: number) => void;
   /** Where the splashes land round: the player's feet. */
   setCentre: (x: number, z: number) => void;
+  /** The player's Weather density: the share of rain, snow, splashes and leaves drawn (1 all). */
+  setDensity: (share: number) => void;
   dispose: () => void;
 }
 
@@ -223,9 +225,14 @@ export function createPrecipitation(scene: Scene, heightAt: (x: number, z: numbe
   const leafLight = new Color3();
   let lastTime = 0;
 
+  let density = 1;
   function update(rain: number, snow: number, light: Color3, leafAmount = 0): void {
     const camera = scene.activeCamera;
     if (!camera) return;
+    // Thinner, not lighter: the amount says how many are drawn (see above), so the density scales it.
+    rain *= density;
+    snow *= density;
+    leafAmount *= density;
     const view = camera.getViewMatrix();
     // The camera's right and up, out of its view matrix's rows.
     const right = new Vector3(view.m[0], view.m[4], view.m[8]);
@@ -337,7 +344,14 @@ export function createPrecipitation(scene: Scene, heightAt: (x: number, z: numbe
     splashes.dispose();
   }
 
-  return { update, setCentre: splashes.setCentre, dispose };
+  return {
+    update,
+    setCentre: splashes.setCentre,
+    setDensity: (share) => {
+      density = share;
+    },
+    dispose,
+  };
 }
 
 /**

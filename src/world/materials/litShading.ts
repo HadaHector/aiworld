@@ -1,12 +1,12 @@
 import { Matrix, type Scene, type ShaderMaterial } from "@babylonjs/core";
 import {
-  SHADOW_CASCADE_COUNT,
+  MAX_SHADOW_CASCADES,
   SHADOW_CASCADE_BLEND,
   SHADOW_DARKNESS,
   SHADOW_EDGE_FADE,
-  SHADOW_MAP_SIZE,
   type SunLighting,
 } from "../lighting/sunLighting";
+import { createDynamicLights, MAX_DYNAMIC_LIGHTS, type DynamicLights } from "../lighting/dynamicLights";
 
 /**
  * The lighting every custom world shader shares: the sun/moon and ambient light, the cascaded
@@ -17,12 +17,15 @@ import {
  * The block declares its own uniforms and precision, so a shader includes it after its `#version`
  * line and before main(), and calls:
  *  - computeShadow(worldPos, worldNormal, viewDepth): 1 fully lit .. SHADOW_DARKNESS fully shadowed
+ *  - dynamicLight(worldPos, normal, wrap, gameplayOnly): the dynamic lights' light falling there,
+ *    to multiply by the albedo and add (lighting/dynamicLights.ts)
  *  - applyFog(color, distanceFromCamera)
  */
 export const LIT_SHADING_GLSL = `
 precision highp sampler2DArrayShadow;
 
-#define NUM_CASCADES ${SHADOW_CASCADE_COUNT}
+// The arrays' size; cascadeCount of them are in use (the player's shadow quality, sunLighting.ts).
+#define NUM_CASCADES ${MAX_SHADOW_CASCADES}
 #define CASCADE_BLEND ${SHADOW_CASCADE_BLEND.toFixed(4)}
 #define SHADOW_DARKNESS ${SHADOW_DARKNESS.toFixed(4)}
 #define SHADOW_EDGE_FADE ${SHADOW_EDGE_FADE.toFixed(4)}
@@ -40,6 +43,14 @@ uniform mat4 lightMatrix[NUM_CASCADES];
 uniform float cascadeSplits[NUM_CASCADES];
 uniform float cascadeBias[NUM_CASCADES];
 uniform float shadowTexelSize;
+uniform int cascadeCount;
+
+// Dynamic lights (lighting/dynamicLights.ts): xyz and radius; linear colour times strength and 1 for
+// a gameplay light.
+#define MAX_DYNAMIC_LIGHTS ${MAX_DYNAMIC_LIGHTS}
+uniform int dynamicLightCount;
+uniform vec4 dynamicLightPosition[MAX_DYNAMIC_LIGHTS];
+uniform vec4 dynamicLightColor[MAX_DYNAMIC_LIGHTS];
 
 uniform int fogMode;
 uniform vec3 fogColor;
@@ -88,10 +99,12 @@ float sampleCascade(int cascade, vec3 worldPos) {
  */
 float computeShadow(vec3 worldPos, vec3 worldNormal, float viewDepth) {
   if (!shadowsEnabled) return 1.0;
-  if (viewDepth > cascadeSplits[NUM_CASCADES - 1]) return 1.0;
+  int lastCascade = cascadeCount - 1;
+  if (viewDepth > cascadeSplits[lastCascade]) return 1.0;
 
-  int cascade = NUM_CASCADES - 1;
+  int cascade = lastCascade;
   for (int i = 0; i < NUM_CASCADES; i++) {
+    if (i >= cascadeCount) break;
     if (viewDepth <= cascadeSplits[i]) { cascade = i; break; }
   }
 
@@ -103,7 +116,7 @@ float computeShadow(vec3 worldPos, vec3 worldNormal, float viewDepth) {
   vec3 biasedPos = worldPos + worldNormal * cascadeBias[cascade];
   float lit = sampleCascade(cascade, biasedPos);
 
-  if (cascade < NUM_CASCADES - 1) {
+  if (cascade < lastCascade) {
     float prevSplit = cascade == 0 ? 0.0 : cascadeSplits[cascade - 1];
     float span = cascadeSplits[cascade] - prevSplit;
     float t = clamp((viewDepth - prevSplit) / span - (1.0 - CASCADE_BLEND), 0.0, CASCADE_BLEND) / CASCADE_BLEND;
@@ -114,10 +127,35 @@ float computeShadow(vec3 worldPos, vec3 worldNormal, float viewDepth) {
     }
   }
 
-  float edgeT = clamp((cascadeSplits[NUM_CASCADES - 1] - viewDepth) / SHADOW_EDGE_FADE, 0.0, 1.0);
+  float edgeT = clamp((cascadeSplits[lastCascade] - viewDepth) / SHADOW_EDGE_FADE, 0.0, 1.0);
   float edgeFade = edgeT * edgeT * (3.0 - 2.0 * edgeT);
   float shadow = mix(SHADOW_DARKNESS, 1.0, lit);
   return mix(1.0, shadow, edgeFade);
+}
+
+/**
+ * The dynamic lights' light at a point, unshadowed, with the bake's falloff (lightBake.ts, falloff):
+ * full at the light, half a third of the way out, nothing at its radius. \`wrap\` lets light round a
+ * surface's edge (0 plain Lambert; grass and leaves, lit through, more); \`gameplayOnly\` for what has
+ * its placed lights baked already (houses, props, caves).
+ */
+vec3 dynamicLight(vec3 worldPos, vec3 normal, float wrap, bool gameplayOnly) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < MAX_DYNAMIC_LIGHTS; i++) {
+    if (i >= dynamicLightCount) break;
+    vec4 color = dynamicLightColor[i];
+    if (gameplayOnly && color.w < 0.5) continue;
+    vec4 light = dynamicLightPosition[i];
+    vec3 toLight = light.xyz - worldPos;
+    float distance = length(toLight);
+    if (distance >= light.w) continue;
+    float t = distance / light.w;
+    float reach = max(0.0, 1.0 - t * t * t * t);
+    float far = 3.0 * t;
+    float facing = clamp((dot(normal, toLight / max(distance, 0.0001)) + wrap) / (1.0 + wrap), 0.0, 1.0);
+    sum += color.rgb * (reach * reach / (1.0 + far * far)) * facing;
+  }
+  return sum;
 }
 
 vec3 applyFog(vec3 color, float fogDistance) {
@@ -146,6 +184,10 @@ export const LIT_SHADING_UNIFORMS = [
   "cascadeSplits",
   "cascadeBias",
   "shadowTexelSize",
+  "cascadeCount",
+  "dynamicLightCount",
+  "dynamicLightPosition",
+  "dynamicLightColor",
   "fogMode",
   "fogColor",
   "fogStart",
@@ -161,11 +203,15 @@ export interface LitShading {
   /** Stops every registered shader from sampling the shadow map at all - the companion half of
    *  SunLighting.setShadowsEnabled, which stops the map being rendered into in the first place. */
   setShadowsEnabled: (enabled: boolean) => void;
+  /** The lights every registered shader is lit by besides the sun, picked round the camera each frame. */
+  readonly dynamicLights: DynamicLights;
 }
 
 export function createLitShading(scene: Scene, sunLighting: SunLighting): LitShading {
   const materials: ShaderMaterial[] = [];
   let shadowsEnabled = true;
+  const dynamicLights = createDynamicLights();
+  const startTime = performance.now();
 
   // cameraPosition isn't one of ShaderMaterial's automatically-bound uniform names (only the
   // world/view/projection matrix family is), so it needs a manual per-frame update - and
@@ -174,7 +220,14 @@ export function createLitShading(scene: Scene, sunLighting: SunLighting): LitSha
   // every frame, and direction and colours are mutated in place (see SunLighting's own fields), so
   // reading them fresh here every frame is what actually picks up each frame's value.
   scene.onBeforeRenderObservable.add(() => {
+    const camera = scene.activeCamera;
+    if (camera) dynamicLights.update(camera.globalPosition.x, camera.globalPosition.y, camera.globalPosition.z, (performance.now() - startTime) / 1000);
     for (const material of materials) {
+      material.setInt("dynamicLightCount", dynamicLights.count);
+      if (dynamicLights.count > 0) {
+        material.setArray4("dynamicLightPosition", dynamicLights.positions as unknown as number[]);
+        material.setArray4("dynamicLightColor", dynamicLights.colors as unknown as number[]);
+      }
       if (scene.activeCamera) material.setVector3("cameraPosition", scene.activeCamera.position);
       material.setInt("fogMode", scene.fogMode);
       material.setColor3("fogColor", scene.fogColor);
@@ -203,38 +256,54 @@ export function createLitShading(scene: Scene, sunLighting: SunLighting): LitSha
    * generator's own onBeforeBindObservable), so any one layer finishing is already enough to read
    * all of them; the gate below just keeps the actual update to once per frame.
    */
-  const shadowMap = sunLighting.shadowGenerator.getShadowMap();
   let shadowMatricesStale = true;
   scene.onBeforeRenderObservable.add(() => {
     shadowMatricesStale = true;
   });
-  shadowMap?.onAfterRenderObservable.add(() => {
-    if (!shadowMatricesStale || !shadowsEnabled) return;
-    shadowMatricesStale = false;
+  const matrices: Matrix[] = Array.from({ length: MAX_SHADOW_CASCADES }, () => Matrix.Identity());
+  // Hooked to the shadow map there is now, and again to each new one the shadow quality makes.
+  function hookShadowMap(): void {
+    const shadowMap = sunLighting.shadowGenerator.getShadowMap();
+    shadowMatricesStale = true;
+    shadowMap?.onAfterRenderObservable.add(() => {
+      if (!shadowMatricesStale || !shadowsEnabled) return;
+      shadowMatricesStale = false;
 
-    // The RenderTargetTexture itself is a colour attachment; the depth-stencil texture the
-    // generator creates alongside it is the one WebGL actually built as a comparison texture, which
-    // is what a sampler2DArrayShadow uniform requires - binding the colour one there is a real
-    // GL_INVALID_OPERATION, not a silently-wrong-looking result.
-    const depthTexture = shadowMap.depthStencilTexture;
-    if (!depthTexture) return;
+      // The RenderTargetTexture itself is a colour attachment; the depth-stencil texture the
+      // generator creates alongside it is the one WebGL actually built as a comparison texture, which
+      // is what a sampler2DArrayShadow uniform requires - binding the colour one there is a real
+      // GL_INVALID_OPERATION, not a silently-wrong-looking result.
+      const depthTexture = shadowMap.depthStencilTexture;
+      if (!depthTexture) return;
 
-    const matrices: Matrix[] = [];
-    for (let i = 0; i < SHADOW_CASCADE_COUNT; i++) {
-      matrices.push(sunLighting.shadowGenerator.getCascadeTransformMatrix(i) ?? Matrix.Identity());
-    }
-    for (const material of materials) {
-      material.setInternalTexture("shadowMap", depthTexture);
-      material.setMatrices("lightMatrix", matrices);
-    }
+      const count = sunLighting.shadowQuality.cascades;
+      for (let i = 0; i < count; i++) {
+        const matrix = sunLighting.shadowGenerator.getCascadeTransformMatrix(i);
+        if (matrix) matrices[i].copyFrom(matrix);
+      }
+      for (const material of materials) {
+        material.setInternalTexture("shadowMap", depthTexture);
+        material.setMatrices("lightMatrix", matrices);
+      }
+    });
+  }
+  hookShadowMap();
+
+  function setCascades(material: ShaderMaterial): void {
+    material.setFloats("cascadeSplits", sunLighting.cascadeSplits);
+    material.setFloats("cascadeBias", sunLighting.cascadeBias);
+    material.setFloat("shadowTexelSize", 1 / sunLighting.shadowQuality.mapSize);
+    material.setInt("cascadeCount", sunLighting.shadowQuality.cascades);
+  }
+  sunLighting.onShadowMapChanged(() => {
+    hookShadowMap();
+    for (const material of materials) setCascades(material);
   });
 
   function register(material: ShaderMaterial): void {
     materials.push(material);
     material.setInt("shadowsEnabled", shadowsEnabled ? 1 : 0);
-    material.setFloats("cascadeSplits", sunLighting.cascadeSplits);
-    material.setFloats("cascadeBias", sunLighting.cascadeBias);
-    material.setFloat("shadowTexelSize", 1 / SHADOW_MAP_SIZE);
+    setCascades(material);
   }
 
   function setShadowsEnabled(enabled: boolean): void {
@@ -242,5 +311,5 @@ export function createLitShading(scene: Scene, sunLighting: SunLighting): LitSha
     for (const material of materials) material.setInt("shadowsEnabled", enabled ? 1 : 0);
   }
 
-  return { register, setShadowsEnabled };
+  return { register, setShadowsEnabled, dynamicLights };
 }

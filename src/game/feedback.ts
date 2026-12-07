@@ -580,7 +580,10 @@ export function createGameFeedback(options: GameFeedbackOptions): GameFeedback {
       look = null;
       underwater = false;
       muffle?.frequency.setTargetAtTime(22000, muffle.context.currentTime, 0.05);
+      worldNow?.setEffectLights(null);
       worldNow = world ?? null;
+      // Effects that carry a light (a fireball, a burning target) light the world round them.
+      worldNow?.setEffectLights(() => particles.lights().map((light) => ({ ...light, gameplay: true })));
       surroundAt = -Infinity;
       waterDistance = Infinity;
       seaDistance = Infinity;

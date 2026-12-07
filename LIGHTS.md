@@ -174,12 +174,25 @@ Phase 1 is in, and the drawing half of phase 2, in the workbench only:
   material's `lit` (glass: `litGlass`), whose `lamp` colour it is drawn in as the daylight fails
   (dusk to dawn, or a dark enough day) - glowing, not lighting anything round it.
 
-Checked in code for the slice (G8, 2026-11-21; the pane was hidden, so no look at the game itself): lamps,
-fireplaces, the campfire and wall torches are props with a `light`, so a camp's or village's fire is baked
-into its own mesh and lights the player through `lightsNear`; lived-in houses have `litWindows`. **Not built:
-phase 6, outdoors** - nothing lights the ground, grass or trees, so a campfire at night lights only the player
-and its own stones, not the clearing round it. That is the one real gap for the camp at night; a look in the
-game (`?play`, evening) is still owed.
+Phase 6, outdoors (Graphics #3, `lighting/dynamicLights.ts`): a list of dynamic lights in
+`LIT_SHADING_GLSL` (`dynamicLight`), unshadowed, with `lightBake`'s falloff. Each frame the nearest
+to the camera (by distance less reach, within 90 m) are picked, up to the Dynamic lights option's
+count (Off / Low / High: 0 / 4 / 12), a light fading out over 6 m as it drops out of the nearest
+few, so none pops. Two kinds:
+
+- **Placed**: the lights of outdoor props (a campfire, a wall torch on its stand, a lantern on a
+  post; `buildingRenderer.outdoorLights`, not a house's own), flickering a little each. They light
+  the ground, grass, trees and rocks only: houses, props and caves have them baked already.
+- **Gameplay**: a particle effect's `light` (FEEDBACK.md, *Particles*) - a fireball, its burst, a
+  burning target. They light everything, houses, props and caves too.
+
+Grass and leaves take the light wrapped round (lit a little from behind). Not lit by them: the
+player and the beasts (the player still takes house lights, `playerLights.ts`). Unshadowed, so a
+light can show a little through a wall.
+
+Checked in code for the slice (G8, 2026-11-21): lamps, fireplaces, the campfire and wall torches are
+props with a `light`, so a camp's or village's fire is baked into its own mesh and lights the player
+through `lightsNear`; lived-in houses have `litWindows`.
 
 Open: indoors the sky's ambient light is as strong as outdoors, everywhere - so a window's light
 hardly shows by day. Not yet: the workbench's own Lights view.

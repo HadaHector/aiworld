@@ -36,8 +36,15 @@ function placeHouse(house: House, ox: number, oz: number) {
 
 export interface BuildingRenderer extends PlacedBuildings {
   setDrawDistance: (distance: number) => void;
+  /** The player's Object detail: scales how far props are drawn by their size, and where houses
+   *  switch to their far model (1 is High). */
+  setDetail: (factor: number) => void;
   /** The houses' own lights (see LIGHTS.md) whose reach a point is in, in the world's space. */
   lightsNear: (x: number, y: number, z: number) => ModelLight[];
+  /** The lights of the props that stand outdoors (a campfire, a lantern post, a torch on its stand),
+   *  in the world's space: what lights the ground round them (lighting/dynamicLights.ts). Houses'
+   *  own lights are not in it - they are inside, and baked. */
+  readonly outdoorLights: readonly ModelLight[];
   /** Every house's flames (PROP_EFFECTS.md), in the world's space. */
   readonly effectGroups: readonly EffectGroup[];
   /** Every group with its near models - what a server in the same page takes rather than making
@@ -68,9 +75,9 @@ const FADE_MIN = 4;
 
 /** How far something is drawn: as far as its size says (scaled by the draw distance, never past
  *  it) - or, with no size, to the draw distance. */
-function cullDistance(size: number | null, drawDistance: number): number {
+function cullDistance(size: number | null, drawDistance: number, detail: number): number {
   if (size === null) return drawDistance;
-  return Math.min(drawDistance, Math.max(MIN_SIZE_CULL, DISTANCE_PER_SIZE * size * (drawDistance / REFERENCE_DRAW_DISTANCE)));
+  return Math.min(drawDistance, Math.max(MIN_SIZE_CULL, DISTANCE_PER_SIZE * size * detail * (drawDistance / REFERENCE_DRAW_DISTANCE)));
 }
 
 /** The fade before a prop's cull distance. */
@@ -118,6 +125,7 @@ export function createBuildingRenderer(
   const propGeometry: PropGeometryCache = new Map();
   /** Every house's lights in the world's own space, for what moves among them (the player). */
   const worldLights: { x: number; z: number; reach: number; lights: ModelLight[] }[] = [];
+  const outdoorLights: ModelLight[] = [];
   /** Every house's flames in the world's space, and whether its near mesh is drawn (PROP_EFFECTS.md). */
   const effectGroups: EffectGroup[] = [];
   /** Each group's near models, which its collision, floors and cellars are made from. */
@@ -172,14 +180,19 @@ export function createBuildingRenderer(
       };
       const near = build(false);
       const size = house.bySize ? Math.max(near.reach, near.height) : null;
-      const cull = cullDistance(size, initialDrawDistance);
+      const cull = cullDistance(size, initialDrawDistance, 1);
       const makeFar = (): AbstractMesh[] => build(true).meshes;
       if (size !== null) for (const mesh of near.meshes) setMeshFade(mesh, fadeOf(cull));
       meshes.push({ near: near.meshes, far: size === null ? makeFar() : null, makeFar, x: house.x, z: house.z, reach: near.reach, size, cull, lights, bake });
       const first = near.meshes[0];
       if (nearEffects.length > 0 && first) effectGroups.push({ effects: nearEffects.map((e) => ({ ...e, position: [e.position[0] + house.x, e.position[1], e.position[2] + house.z] })), shown: () => first.isEnabled() });
       const placed = lights as ModelLight[] | null;
-      if (placed) worldLights.push({ x: house.x, z: house.z, reach: near.reach, lights: placed.map((light) => ({ ...light, position: [light.position[0] + house.x, light.position[1], light.position[2] + house.z] })) });
+      if (placed) {
+        const inWorld = placed.map((light): ModelLight => ({ ...light, position: [light.position[0] + house.x, light.position[1], light.position[2] + house.z] }));
+        worldLights.push({ x: house.x, z: house.z, reach: near.reach, lights: inWorld });
+        // A prop's lights are outdoors; a house's own (its hearth, its windows' daylight) are inside.
+        if (typeof house.propKey === "string") outdoorLights.push(...inWorld.filter((light) => !light.sky));
+      }
     });
     modelled.push({ key: group.key, x: group.x, z: group.z, houses });
   }
@@ -187,6 +200,7 @@ export function createBuildingRenderer(
   const { enterable, holed } = placedBuildings;
 
   let drawDistance = initialDrawDistance;
+  let detail = 1;
   let lastCuts = "";
   scene.onBeforeRenderObservable.add(() => {
     const camera = scene.activeCamera;
@@ -206,7 +220,7 @@ export function createBuildingRenderer(
     for (const entry of meshes) {
       const distance = Math.hypot(entry.x - x, entry.z - z) - entry.reach;
       const shown = distance <= entry.cull;
-      const near = distance <= FAR_DETAIL_DISTANCE;
+      const near = distance <= FAR_DETAIL_DISTANCE * detail;
       for (const mesh of entry.near) mesh.setEnabled(shown && near);
       if (shown && !near && !entry.far) {
         entry.far = entry.makeFar();
@@ -235,6 +249,14 @@ export function createBuildingRenderer(
       .catch((error: unknown) => console.warn("A house's lights failed to bake:", error));
   }
 
+  function recull(): void {
+    for (const entry of meshes) {
+      entry.cull = cullDistance(entry.size, drawDistance, detail);
+      if (entry.size === null) continue;
+      for (const mesh of [...entry.near, ...(entry.far ?? [])]) setMeshFade(mesh, fadeOf(entry.cull));
+    }
+  }
+
   return {
     ...placedBuildings,
     models: modelled,
@@ -242,12 +264,13 @@ export function createBuildingRenderer(
     dispose: () => lightBakes.dispose(),
     setDrawDistance(distance) {
       drawDistance = distance;
-      for (const entry of meshes) {
-        entry.cull = cullDistance(entry.size, drawDistance);
-        if (entry.size === null) continue;
-        for (const mesh of [...entry.near, ...(entry.far ?? [])]) setMeshFade(mesh, fadeOf(entry.cull));
-      }
+      recull();
     },
+    setDetail(factor) {
+      detail = factor;
+      recull();
+    },
+    outdoorLights,
     lightsNear(x, y, z) {
       const found: ModelLight[] = [];
       for (const house of worldLights) {

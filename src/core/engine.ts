@@ -4,7 +4,9 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   // doNotHandleContextLost: otherwise Babylon keeps a CPU copy of every raw texture it uploads, to
   // upload again should the GPU context be lost - over a gigabyte of baked atlases in the full world,
   // which on top of everything else ran the page out of heap. A lost context now needs a reload.
-  return new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, doNotHandleContextLost: true });
+  // No antialiasing on the canvas itself: the player's Antialiasing option does it (core/display.ts) -
+  // with post-processes in the way, the canvas's own multisampling never applied anyway.
+  return new Engine(canvas, false, { preserveDrawingBuffer: true, stencil: true, doNotHandleContextLost: true });
 }
 
 export function createScene(engine: Engine): Scene {

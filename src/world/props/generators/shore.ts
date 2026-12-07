@@ -42,11 +42,11 @@ function coil(ctx: PropContext, f: Frame, radius: number, turns: number, thick: 
 export const jetty: PropGenerator = {
   doc: "A jetty - a plank deck on pairs of piles, out over the water, mooring posts and a ladder at its end.",
   params: {
-    length: { kind: "range", default: [16, 24], min: 3, doc: "how far out it runs" },
-    width: { kind: "range", default: [3.6, 4.4], min: 1, doc: "the deck's width" },
-    bay: { kind: "range", default: [3.2, 3.8], min: 1, doc: "between its pairs of piles" },
-    depth: { kind: "range", default: [4, 5], min: 0.5, doc: "how far its piles reach below the deck" },
-    plank: { kind: "range", default: [0.42, 0.5], min: 0.1, doc: "a deck plank's width" },
+    length: { kind: "range", default: [24, 36], min: 3, doc: "how far out it runs" },
+    width: { kind: "range", default: [5.4, 6.6], min: 1, doc: "the deck's width" },
+    bay: { kind: "range", default: [4.8, 5.7], min: 1, doc: "between its pairs of piles" },
+    depth: { kind: "range", default: [8, 10], min: 0.5, doc: "how far its piles reach below the deck" },
+    plank: { kind: "range", default: [0.63, 0.75], min: 0.1, doc: "a deck plank's width" },
     ladder: { kind: "chance", default: 0.8, doc: "how likely a ladder goes down at its end" },
     rope: { kind: "chance", default: 0.6, doc: "how likely a coil of rope lies on it" },
   },
@@ -61,11 +61,12 @@ export const jetty: PropGenerator = {
     const deck = ctx.paint("deck");
     const piles = ctx.paint("piles");
     const beams = ctx.paint("beams");
-    const deckT = 0.14;
-    const stringerH = 0.36;
-    const headH = 0.4;
-    const pileR = 0.22;
-    const pileX = w / 2 - 0.1;
+    // Heavy timber, half again a small jetty's: it reads as massive from afar, and stands in deep water.
+    const deckT = 0.21;
+    const stringerH = 0.54;
+    const headH = 0.6;
+    const pileR = 0.33;
+    const pileX = w / 2 - 0.15;
 
     // The deck: planks across it, laid end to end along it, each a hair apart; in the way as one
     // slab. Its far model one slab.
@@ -87,28 +88,28 @@ export const jetty: PropGenerator = {
     // Three stringers under it, its length.
     // Each piece set a hair into the one over it, narrower than it, so nothing floats and no faces share a plane.
     const stringerY = -deckT - stringerH / 2 + PROUD;
-    for (const x of ctx.far ? [-pileX + 0.25, pileX - 0.25] : [-pileX + 0.25, 0, pileX - 0.25]) {
-      shape.box(moved(ORIGIN, [x, stringerY, length / 2]), [0.14, stringerH / 2, length / 2 - 0.05], beams);
+    for (const x of ctx.far ? [-pileX + 0.38, pileX - 0.38] : [-pileX + 0.38, 0, pileX - 0.38]) {
+      shape.box(moved(ORIGIN, [x, stringerY, length / 2]), [0.21, stringerH / 2, length / 2 - 0.05], beams);
     }
 
     // The bents: a pair of piles every bay or so, the first a little out from the shore, the last
     // at its end; a crosshead across each pair under the stringers.
-    const bays = Math.max(1, Math.round((length - 0.6) / bayTarget));
+    const bays = Math.max(1, Math.round((length - 0.9) / bayTarget));
     const headY = stringerY - stringerH / 2 - headH / 2 + PROUD;
     for (let k = 0; k <= bays; k++) {
-      const z = 0.6 + ((length - 0.9) * k) / bays;
+      const z = 0.9 + ((length - 1.35) * k) / bays;
       const last = k === bays;
       for (const side of [-1, 1]) {
         // The piles at its sea end stand up past the deck: its mooring posts.
-        const top = last ? 1.1 + rng() * 0.25 : headY + headH / 2;
+        const top = last ? 1.3 + rng() * 0.3 : headY + headH / 2;
         const lean = (rng() - 0.5) * 0.08;
         post(ctx, [side * pileX + lean, -depth, z + lean], [side * pileX, top, z], [pileR * 1.05, pileR], piles, true);
       }
-      shape.box(moved(ORIGIN, [0, headY, z]), [pileX + pileR + 0.12, headH / 2, 0.16], beams);
+      shape.box(moved(ORIGIN, [0, headY, z]), [pileX + pileR + 0.18, headH / 2, 0.24], beams);
       // A brace now and then, from one pile's head down to the other's foot in the water.
       if (!ctx.far && k > 0 && k % 2 === 0) {
         const side = rng() < 0.5 ? -1 : 1;
-        shape.beam(ORIGIN, [side * pileX, headY - headH / 2, z - pileR - 0.08], [-side * pileX, -depth * 0.75, z - pileR - 0.08], 0.14, 0.2, beams);
+        shape.beam(ORIGIN, [side * pileX, headY - headH / 2, z - pileR - 0.12], [-side * pileX, -depth * 0.75, z - pileR - 0.12], 0.21, 0.3, beams);
       }
     }
     if (ctx.far) return;
@@ -117,7 +118,7 @@ export const jetty: PropGenerator = {
     const endZ = length + 0.06;
     if (ctx.chance("ladder")) {
       const x = (rng() < 0.5 ? -1 : 1) * (w / 2 - 0.9);
-      const bottom = -depth * 0.7;
+      const bottom = -Math.min(depth * 0.7, 4);
       for (const s of [-0.32, 0.32]) shape.beam(ORIGIN, [x + s, bottom, endZ + 0.08], [x + s, 0.5, endZ + 0.08], 0.09, 0.12, beams);
       for (let y = bottom + 0.3; y < -0.1; y += 0.4) shape.beam(ORIGIN, [x - 0.36, y, endZ + 0.08], [x + 0.36, y, endZ + 0.08], 0.06, 0.06, beams);
     }
@@ -291,7 +292,7 @@ export const dryingRack: PropGenerator = {
   },
   parts: ["wood", "net", "floats", "fish"],
   build(ctx) {
-    const { rng } = ctx;
+    const { shape, rng } = ctx;
     const bays = ctx.count("bays");
     const bay = ctx.range("bay");
     const h = ctx.range("height");
@@ -307,6 +308,13 @@ export const dryingRack: PropGenerator = {
     };
     rail(h, 0.08);
     rail(h * 0.42, 0.065);
+    // In the way as one slab, end post to end post and up to its top rail, as thick as what hangs on
+    // it: the posts alone leave the nets and fish between them to be walked through.
+    const x0 = -width / 2 - 0.3;
+    const x1 = width / 2 + 0.3;
+    const z0 = -0.35;
+    const z1 = front + 0.45;
+    shape.solid([[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, h + 0.1, z0], [x1, h + 0.1, z0], [x0, h + 0.1, z1], [x1, h + 0.1, z1]]);
     if (ctx.far) return;
     const hang = ctx.choice("hang");
     for (let k = 0; k < bays; k++) {

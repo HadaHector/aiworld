@@ -77,8 +77,25 @@ export interface ParticleSystem {
   update: (dt: number, camera: Vec3 | null) => void;
   /** Effects playing now. */
   effects: () => number;
+  /** The lights of the effects playing now that carry one (an effect's `light`), where each is and
+   *  as strong as it is now: fading for a flash, and briefly once an effect stops. */
+  lights: () => EffectLightNow[];
   clear: () => void;
 }
+
+export interface EffectLightNow {
+  x: number;
+  y: number;
+  z: number;
+  /** Linear colour times strength. */
+  r: number;
+  g: number;
+  b: number;
+  radius: number;
+}
+
+/** Seconds a stopped effect's light takes to go out. */
+const LIGHT_OUT = 0.3;
 
 /** Effects farther than this from the camera are not started. */
 const EFFECT_DISTANCE = 60;
@@ -98,6 +115,8 @@ interface Instance {
   /** How many bursts each emitter has fired. */
   fired: number[];
   stopped: boolean;
+  /** Its time when it stopped, for its light to go out from; -1 while it runs. */
+  stoppedAt: number;
   dead: boolean;
   /** Where the attachment was last frame, for `inherit`, and where it is now. */
   last: Vec3 | null;
@@ -186,6 +205,12 @@ function inCone(dx: number, dy: number, dz: number, spread: number, out: [number
   out[2] = dz * cos + (pz * Math.cos(phi) + uz * Math.sin(phi)) * sin;
 }
 
+/** The player's Particles option: the share of particles emitted, for every effect (1 all). */
+let density = 1;
+export function setParticleDensity(share: number): void {
+  density = share;
+}
+
 export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
   const emitters: EmitterDef[] = [];
   const effectEmitters = new Map<string, number[]>();
@@ -236,6 +261,7 @@ export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
     const pool = e.mesh ? meshes : sprites;
     const life = range(e.life);
     if (age >= life) return;
+    if (density < 1 && Math.random() >= density) return;
     const i = slot(pool, inst.own);
     if (i < 0) return;
     // Where it starts, around the origin, and which way it goes: within `spread` of its direction,
@@ -403,6 +429,7 @@ export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
         owed: indices.map(() => Math.random()),
         fired: indices.map(() => 0),
         stopped: false,
+        stoppedAt: -1,
         dead: false,
         last: { ...where },
         now: { ...where },
@@ -457,6 +484,20 @@ export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
       stepPool(meshes, dt);
     },
     effects: () => instances.length,
+    lights() {
+      const out: EffectLightNow[] = [];
+      for (const inst of instances) {
+        const light = inst.def.light;
+        if (!light || inst.dead || !inst.now) continue;
+        let strength = light.intensity;
+        if (light.time > 0) strength *= Math.max(0, 1 - inst.time / light.time) ** 2;
+        if (inst.stoppedAt >= 0) strength *= Math.max(0, 1 - (inst.time - inst.stoppedAt) / LIGHT_OUT);
+        if (strength <= 0) continue;
+        const [r, g, b] = light.colour;
+        out.push({ x: inst.now.x, y: inst.now.y, z: inst.now.z, r: r * strength, g: g * strength, b: b * strength, radius: light.radius * Math.sqrt(inst.size) });
+      }
+      return out;
+    },
     clear() {
       for (const inst of instances) inst.dead = true;
       instances.length = 0;
@@ -510,9 +551,11 @@ export function createParticleSystem(rules: FeedbackRules): ParticleSystem {
       }
       if (!inst.stopped && (inst.time < end || inst.fired[k] < e.bursts.length)) busy = true;
     });
+    if (inst.stopped && inst.stoppedAt < 0) inst.stoppedAt = inst.time;
     // An effect is over once its emitters are done and its particles gone.
     if (!busy) {
       inst.stopped = true;
+      if (inst.stoppedAt < 0) inst.stoppedAt = inst.time;
       const id = instanceIds.get(inst);
       let left = false;
       for (const pool of [sprites, meshes]) {

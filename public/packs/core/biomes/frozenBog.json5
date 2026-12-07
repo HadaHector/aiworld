@@ -13,6 +13,12 @@
   lakeChance: 0.1,
   borderType: "mountain",
   settlement: ["stoneVillage", "farmVillage"],
+  // The default list (defaults.json5) without the bandit camp: bare ground, nowhere for one to hide.
+  features: [
+    { feature: "settlement", odds: 0.8 },
+    { feature: "coachingInn", odds: 0.5 },
+    { feature: "fishingHamlet", odds: 0.3 },
+  ],
   // How snowy the area is (0-1) - the ground and the trees follow it together - and how much of its
   // water has frozen over.
   params: { snow: { range: [0, 1] }, frozen: { range: [0.4, 1] } },

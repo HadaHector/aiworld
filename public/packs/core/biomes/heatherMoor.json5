@@ -24,6 +24,7 @@
     { feature: "quarry", odds: 0.7 },
     { feature: "cemetery", odds: 0.3 },
     { feature: "fishingHamlet", odds: 3 },
+    { feature: "banditCamp", odds: 0.3 },
   ],
   // How many bog pools (how far down the hills sit), and how much of the hills carry a tor.
   params: { pools: { range: [0, 1] }, tors: { range: [0, 1] } },

@@ -48,6 +48,8 @@ uniform vec2 windDirection;
 uniform vec3 kindShape[${kindCount}];
 // Per kind: fade start, fade end.
 uniform vec2 kindFade[${kindCount}];
+// The player's Grass option: the share of tufts drawn (SCALABILITY.md).
+uniform float density;
 // Per kind: where its petal colours start in petalColors, and how many it has.
 uniform vec2 kindPetals[${kindCount}];
 uniform vec3 petalColors[${petalColorCount}];
@@ -77,7 +79,7 @@ void main() {
   float distanceToCamera = distance(root, cameraPosition);
   float fade = 1.0 - smoothstep(fadeStart, fadeEnd, distanceToCamera);
   float keepFraction = mix(1.0, 0.5, smoothstep(fadeStart * 0.5, fadeEnd, distanceToCamera));
-  float keep = step(fract(grassB.w * 7.31), keepFraction);
+  float keep = step(fract(grassB.w * 7.31), keepFraction * density);
   float size = scale * fade * keep;
 
   vec3 local = vec3(position.x * shape.x, position.y * shape.y, position.z * shape.x) * size;
@@ -158,7 +160,8 @@ void main() {
   float throughBlade = max(-dot(face, lightDir), 0.0) * 0.18;
   float diffuse = (direct + throughBlade) * lightIntensity;
   float shadow = computeShadow(vWorldPosition, up, vPositionFromCamera.z);
-  vec3 lit = albedo * diffuse * lightColor * shadow + albedo * ambientColor * ambientIntensity;
+  // Lit through the blades, as the sun's light is: a lamp lights a tuft from either side.
+  vec3 lit = albedo * diffuse * lightColor * shadow + albedo * (ambientColor * ambientIntensity + dynamicLight(vWorldPosition, n, 0.6, false));
 
   // The bottom of the blades fades into the ground they grow from, lit the way the terrain lights
   // it (plain Lambert, upward normal), so a tuft does not end in a hard line against bare earth or
@@ -177,6 +180,9 @@ export interface GrassField {
   setChunk: (key: string, grass: ChunkGrass | null, originX: number, originZ: number, chunkSize: number) => void;
   clearChunk: (key: string) => void;
   setVisible: (visible: boolean) => void;
+  /** The player's Grass option: `reach` scales every kind's fade distances, `density` is the share of
+   *  tufts drawn (the rest are shrunk away in the vertex shader). */
+  setDetail: (reach: number, density: number) => void;
 }
 
 /** One kind's grass on one chunk - drawn only while the chunk is within that kind's own reach. */
@@ -185,6 +191,7 @@ interface GrassPatch {
   buffer: Buffer;
   originX: number;
   originZ: number;
+  /** How far from the chunk's centre its kind can show, at full reach (see setDetail). */
   reach: number;
 }
 
@@ -258,14 +265,16 @@ export function createGrassField(
   Effect.ShadersStore["grassFragmentShader"] = FRAGMENT_SHADER;
   const material = new ShaderMaterial("grass", scene, "grass", {
     attributes: ["position", "normal", "uv", "grassA", "grassB", "grassC"],
-    uniforms: ["world", "view", "projection", "time", "windDirection", "kindShape", "kindFade", "kindPetals", "petalColors", "kindEyes", ...LIT_SHADING_UNIFORMS],
+    uniforms: ["world", "view", "projection", "time", "windDirection", "kindShape", "kindFade", "density", "kindPetals", "petalColors", "kindEyes", ...LIT_SHADING_UNIFORMS],
     samplers: ["bladeAtlas", ...LIT_SHADING_SAMPLERS],
   });
   material.setTexture("bladeAtlas", atlas);
-  material.setArray2(
-    "kindFade",
-    grassKinds.flatMap((kind) => [kind.fadeStart, kind.fadeEnd]),
-  );
+  let reachScale = 1;
+  const setFades = (): void => {
+    material.setArray2("kindFade", grassKinds.flatMap((kind) => [kind.fadeStart * reachScale, kind.fadeEnd * reachScale]));
+  };
+  setFades();
+  material.setFloat("density", 1);
   material.setArray3(
     "kindShape",
     grassKinds.flatMap((kind) => [kind.width, kind.height, kind.sway]),
@@ -282,6 +291,8 @@ export function createGrassField(
   const indicesPerTuft = tuft.indices!.length;
   const chunks = new Map<string, GrassPatch[]>();
   let visible = true;
+  /** Half a chunk's diagonal: any part of a chunk within a kind's reach, its centre can be this much further. */
+  let halfDiagonal = 0;
   const startTime = performance.now();
 
   scene.onBeforeRenderObservable.add(() => {
@@ -293,7 +304,8 @@ export function createGrassField(
       for (const patch of patches) {
         const dx = patch.originX - x;
         const dz = patch.originZ - z;
-        patch.mesh.setEnabled(visible && dx * dx + dz * dz <= patch.reach * patch.reach);
+        const reach = patch.reach * reachScale + halfDiagonal;
+        patch.mesh.setEnabled(visible && dx * dx + dz * dz <= reach * reach);
       }
     }
   });
@@ -332,6 +344,7 @@ export function createGrassField(
       mesh.material = material;
       mesh.position.set(originX, 0, originZ);
       mesh.isPickable = false;
+      halfDiagonal = (chunkSize * Math.SQRT2) / 2;
       const tallest = def.height * 1.5;
       mesh.setBoundingInfo(new BoundingInfo(new Vector3(-half, grass.minY - 1, -half), new Vector3(half, grass.maxY + tallest, half)));
       // Babylon counts a forced-instance draw as zero instances; the stats panel should see the grass.
@@ -345,8 +358,7 @@ export function createGrassField(
         buffer,
         originX,
         originZ,
-        // Any part of the chunk within this kind's range: its centre can be up to half a diagonal away.
-        reach: def.fadeEnd + (chunkSize * Math.SQRT2) / 2,
+        reach: def.fadeEnd,
       });
     });
     chunks.set(key, patches);
@@ -356,5 +368,11 @@ export function createGrassField(
     visible = next;
   }
 
-  return { setChunk, clearChunk, setVisible };
+  function setDetail(reach: number, density: number): void {
+    reachScale = reach;
+    setFades();
+    material.setFloat("density", density);
+  }
+
+  return { setChunk, clearChunk, setVisible, setDetail };
 }

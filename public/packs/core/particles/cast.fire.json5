@@ -1,6 +1,7 @@
 // Fire gathering in a caster's hands: flames licking up, a glow, and runes drifting round. Loops.
 {
   loop: true,
+  light: { colour: "#ffa850", intensity: 2, radius: 5, time: 0.5 },
   emitters: [
     { sprite: "softDot", blend: "add", rate: 6, life: 0.4, local: true, size: [[0, 0.8], [0.5, 1.0], [1, 0.8]], colour: [[0, "#ff801000"], [0.3, "#ff8a2050"], [1, "#ff801000"]] },
     { sprite: "flame", blend: "add", rate: 34, life: [0.3, 0.5], shape: { sphere: 0.12 }, direction: [0, 1, 0], spread: 25, speed: [0.6, 1.2], gravity: -1.5,

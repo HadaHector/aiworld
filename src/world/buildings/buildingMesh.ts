@@ -1,6 +1,7 @@
 import { Constants, Effect, InstancedMesh, Material, Mesh, type AbstractMesh, RawTexture, RawTexture2DArray, ShaderMaterial, Texture, VertexData, type Scene } from "@babylonjs/core";
 import { LIT_SHADING_GLSL, LIT_SHADING_SAMPLERS, LIT_SHADING_UNIFORMS, type LitShading } from "../materials/litShading";
 import { TEXTURE_RESOLUTION } from "../materials/textureGen";
+import { filteredTexture, forUpload, shrinkTexels, uploadSize } from "../materials/textureQuality";
 import { bakeMaterialTextures } from "../materials/textureBakePool";
 import type { BuildingMaterialDef, BuildingModel } from "./buildingTypes";
 import { halfTexels, type Lightmap } from "../lighting/lightBake";
@@ -160,6 +161,8 @@ void main() {
     vec4 baked = texture(lightmap, vLightUv);
     own = baked.rgb + baked.a * daylight;
   }
+  // Gameplay's moving lights (a fireball going by); the placed ones round it are in the bake.
+  own += dynamicLight(vWorldPosition, n, 0.0, true);
   vec3 lit = albedo * (diffuse * lightColor * shadow + ambientColor * ambientIntensity + own)
     + vec3(specular) * lightColor * lightIntensity * shadow
     + sky * fresnel * shine;
@@ -238,14 +241,16 @@ export function createBuildingMaterial(scene: Scene, litShading: LitShading, tex
   if (materials.length > MAX_BUILDING_MATERIALS) throw new Error(`${materials.length} building materials (not counting the ${all.length - materials.length} only props are made of); at most ${MAX_BUILDING_MATERIALS} fit`);
   const layers = Math.max(1, materials.length);
   const layerBytes = TEXTURE_RESOLUTION * TEXTURE_RESOLUTION * 4;
-  const colorArray = RawTexture2DArray.CreateRGBATexture(textures.colorBuffer.subarray(0, layers * layerBytes), TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, layers, scene, true, false);
-  const normalArray = RawTexture2DArray.CreateRGBATexture(textures.normalBuffer.subarray(0, layers * layerBytes), TEXTURE_RESOLUTION, TEXTURE_RESOLUTION, layers, scene, true, false);
+  // At the player's texture quality and filtering (textureQuality.ts).
+  const colorUpload = forUpload(textures.colorBuffer.subarray(0, layers * layerBytes), TEXTURE_RESOLUTION, layers, false);
+  const normalUpload = forUpload(textures.normalBuffer.subarray(0, layers * layerBytes), TEXTURE_RESOLUTION, layers, true);
+  const colorArray = filteredTexture(RawTexture2DArray.CreateRGBATexture(colorUpload.texels, colorUpload.size, colorUpload.size, layers, scene, true, false));
+  const normalArray = filteredTexture(RawTexture2DArray.CreateRGBATexture(normalUpload.texels, normalUpload.size, normalUpload.size, layers, scene, true, false));
   colorArray.name = "buildingColors";
   normalArray.name = "buildingNormals";
   for (const texture of [colorArray, normalArray]) {
     texture.wrapU = Texture.WRAP_ADDRESSMODE;
     texture.wrapV = Texture.WRAP_ADDRESSMODE;
-    texture.anisotropicFilteringLevel = 8;
   }
 
   const material = new ShaderMaterial("texturedBuilding", scene, "texturedBuilding", {
@@ -298,14 +303,13 @@ export function createBuildingMaterial(scene: Scene, litShading: LitShading, tex
   all.forEach((def, i) => {
     if (!def.propsOnly) return;
     const at = i * layerBytes;
-    const size = def.textureSize;
+    const size = uploadSize(def.textureSize);
     const make = (buffer: Uint8Array, normal: boolean, name: string): RawTexture => {
       const texels = shrinkTexels(buffer.subarray(at, at + layerBytes), TEXTURE_RESOLUTION, size, normal);
-      const texture = RawTexture.CreateRGBATexture(texels, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+      const texture = filteredTexture(RawTexture.CreateRGBATexture(texels, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE));
       texture.name = name;
       texture.wrapU = Texture.WRAP_ADDRESSMODE;
       texture.wrapV = Texture.WRAP_ADDRESSMODE;
-      texture.anisotropicFilteringLevel = 8;
       // Its repeat, for what reads it through its texture matrix (the sun's shadow pass, cutting a
       // cut-out's holes) - the props' shader works its repeat out itself.
       texture.uScale = 1 / def.size[0];
@@ -329,48 +333,6 @@ export function createBuildingMaterial(scene: Scene, litShading: LitShading, tex
     definitions: all,
     litShading,
   };
-}
-
-/** A square RGBA tile shrunk from `from` to `to` pixels a side by averaging - a surface normal
- *  texture's normals (x, y in red and green, z rebuilt) averaged and set back to unit length, its
- *  roughness (blue) and height (alpha) averaged. Tileable stays tileable. */
-function shrinkTexels(texels: Uint8Array, from: number, to: number, normal: boolean): Uint8Array {
-  if (to >= from) return texels.slice();
-  const step = from / to;
-  const out = new Uint8Array(to * to * 4);
-  for (let y = 0; y < to; y++) {
-    for (let x = 0; x < to; x++) {
-      const sum = [0, 0, 0, 0];
-      const vector = [0, 0, 0];
-      for (let dy = 0; dy < step; dy++) {
-        const row = (y * step + dy) * from;
-        for (let dx = 0; dx < step; dx++) {
-          const i = (row + x * step + dx) * 4;
-          sum[0] += texels[i];
-          sum[1] += texels[i + 1];
-          sum[2] += texels[i + 2];
-          sum[3] += texels[i + 3];
-          if (normal) {
-            const nx = texels[i] / 127.5 - 1;
-            const ny = texels[i + 1] / 127.5 - 1;
-            vector[0] += nx;
-            vector[1] += ny;
-            vector[2] += Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-          }
-        }
-      }
-      const n = step * step;
-      const o = (y * to + x) * 4;
-      if (normal) {
-        const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
-        out[o] = Math.round((vector[0] / length + 1) * 127.5);
-        out[o + 1] = Math.round((vector[1] / length + 1) * 127.5);
-        out[o + 2] = Math.round(sum[2] / n);
-      } else for (let c = 0; c < 3; c++) out[o + c] = Math.round(sum[c] / n);
-      out[o + 3] = Math.round(sum[3] / n);
-    }
-  }
-  return out;
 }
 
 /** Geometry in the form the building shader draws: what BuildingModel holds, with each vertex's
