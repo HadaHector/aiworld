@@ -22,6 +22,7 @@
     { feature: "coachingInn", odds: 0.5 },
     { feature: "quarry", odds: 0.7 },
     { feature: "fishingHamlet", odds: 3 },
+    { feature: "banditCamp", odds: 0.2 },
     { feature: "none", odds: 0.7 },
   ],
   // How much of the steep ground stands up as crags, how much snow lies.

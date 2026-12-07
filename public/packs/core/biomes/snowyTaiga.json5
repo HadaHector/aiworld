@@ -20,6 +20,7 @@
     { feature: "abandonedCamp", odds: 0.4 },
     { feature: "huntingLodge", odds: 0.4 },
     { feature: "fishingHamlet", odds: 3 },
+    { feature: "banditCamp", odds: 0.4 },
     { feature: "none", odds: 0.8 },
   ],
   // How snowy the area is, 0-1: the ground, the trees and the stones all follow it together.

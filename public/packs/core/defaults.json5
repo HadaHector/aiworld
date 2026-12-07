@@ -77,6 +77,7 @@
     // Tried along the coast only (its `site.nearSea`): an inland cell finds no spot for it. Low odds: it is
     // the only kind here placed by zone, so its odds alone set how many a zone asks for.
     { feature: "fishingHamlet", odds: 0.3 },
+    { feature: "banditCamp", odds: 0.3 },
     { feature: "none", odds: 1 },
   ],
 }
