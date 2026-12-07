@@ -599,12 +599,14 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     ],
   );
   if (roadless.size > 0) {
-    // (Its cell is the one it rolled it in: the nearest site to where it stood.)
+    // (Its cell is the one it was placed in; the nearest site to where it stood only for one placed otherwise.)
     for (const feature of roadless) {
-      let cell = 0;
-      landCellSites.forEach((site, i) => {
-        if (Math.hypot(site.x - feature.x, site.z - feature.z) < Math.hypot(landCellSites[cell].x - feature.x, landCellSites[cell].z - feature.z)) cell = i;
-      });
+      let cell = feature.cell ?? 0;
+      if (feature.cell === undefined) {
+        landCellSites.forEach((site, i) => {
+          if (Math.hypot(site.x - feature.x, site.z - feature.z) < Math.hypot(landCellSites[cell].x - feature.x, landCellSites[cell].z - feature.z)) cell = i;
+        });
+      }
       traces[cell].placed = false;
       traces[cell].note = `${feature.kind.id} at (${feature.x.toFixed(0)}, ${feature.z.toFixed(0)}) placed, then dropped: no good road reached it`;
     }

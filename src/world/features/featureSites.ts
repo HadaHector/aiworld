@@ -38,6 +38,10 @@ export interface FeatureSite {
   /** Its own name, for a kind that names its own (FeatureKindDef.names) - a settlement's is its
    *  site's. Given once every feature is placed. */
   name?: string;
+  /** The land cell it was placed for (its index in the land cells), where known: not always the cell
+   *  nearest it - a sea-facing kind walks to the coast, a mine into its slope, a cell or more away. A
+   *  settlement's is its site's `cellId`. */
+  cell?: number;
 }
 
 /** No feature rolled. */
@@ -446,6 +450,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     zs.open.delete(cell);
     features.push(site);
     origin.set(site, { zone, index: site.kindIndex, tries });
+    site.cell = cell;
     if (traces) { traces[cell].placed = true; traces[cell].note = note; }
   };
   for (const zone of [...new Set(zoneOf)].sort((p, q) => p - q)) {
@@ -650,6 +655,7 @@ export function placeRoadsideFeatures({ seed, cellSites, sampleTerrain, kinds, s
         quarry: null,
         settlement: null,
         compound: { ...plan, x, z, height, roadAngles },
+        cell,
       });
     }
   });

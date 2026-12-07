@@ -462,8 +462,10 @@ export function createDebugMap(
     if (featuresByCell) return featuresByCell;
     featuresByCell = new Map();
     for (const feature of features) {
-      let best = -1;
-      let bestDistance = Infinity;
+      // The cell it was placed for, where known (not always the nearest: a hamlet walks to the coast, a mine
+      // into its slope); else the nearest.
+      let best = feature.cell ?? feature.settlement?.cellId ?? -1;
+      let bestDistance = best >= 0 ? -1 : Infinity;
       cellSites.forEach((site, index) => {
         const d = (site.x - feature.x) * (site.x - feature.x) + (site.z - feature.z) * (site.z - feature.z);
         if (d < bestDistance) {
@@ -734,8 +736,9 @@ export function createDebugMap(
         const found = contents.get(site.index);
         const why = cellPlacements[site.index];
         const rolled = why ? why.rolled : "?";
-        // A cave mouth is not a feature of the list: the cell that rolled one and sited it holds it.
-        const held = found ?? (why?.placed && rolled !== "none" ? [rolled] : undefined);
+        // A cave mouth is not a feature of the list: the cell that rolled one and sited it holds it. (Only a
+        // cave: any other kind's roll is not what the cell holds - its zone drew that.)
+        const held = found ?? (why?.placed && rolled === "caveMouth" ? [rolled] : undefined);
         const reason = why && !held && rolled !== "none" ? mainReason(why) : null;
         const shortReason = reason ? `${rolled}: ${describeCheck(reason)}` : why?.note ? `${rolled}: ${why.note}` : "";
         // (Only a settlement or a cave is rolled for its cell; every other kind is drawn by its zone, so its roll means nothing.)
