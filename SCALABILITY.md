@@ -73,7 +73,7 @@ player who wants more raises the options by hand, and several go above High.
 | Option | Values | What it does |
 |---|---|---|
 | Shadows | Off / Low / Medium / High | Map size, cascades and reach, `SHADOW_QUALITIES` in `sunLighting.ts`: Low 1024 px, 2, 250 m; Medium 2048, 2, 400 m; High 2048, 3, 800 m. The map is made again (hitch); the shaders' cascade arrays are sized for 4 and use `cascadeCount` of them (`litShading.ts`) |
-| Ambient occlusion | Off / Low / High | High 16 samples and the wide blur, Low 8 and the cheap one. **How it looks is ours, not the player's** (the owner's call): strength and radius are in the debug panel |
+| Ambient occlusion | Off / Low / High | High 16 samples and the wide blur, Low 8 and the cheap one. **How it looks is ours, not the player's** (the owner's call): strength and radius are in the debug panel. Leaves are left out of it (`excludeFromAmbientOcclusion`, Graphics #5): a crown's stacked cards made it darken whole crowns and bushes |
 | Dynamic lights | Off / Low / High | How many of the player's lights (0 / 1 / 3) and the lights on the bodies round them (0 / 1 / 4) are on (changing it recompiles the player's materials once: hitch), and how many dynamic lights light the world (0 / 4 / 12: campfires and torches on the ground and trees, fireballs on everything; LIGHTS.md, *Outdoors*) |
 
 ### Effects

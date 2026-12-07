@@ -27,6 +27,7 @@ import { generateBoulder } from "./boulderGenerator";
 import type { ColorMatrix } from "../materials/colorAdjust";
 import { generateTreeGeometry, hullPiece, kindSeed, stumpCut, type TreeCollider } from "./treeColliders";
 import { filteredTexture, forUpload } from "../materials/textureQuality";
+import { excludeFromAmbientOcclusion } from "../lighting/ambientOcclusion";
 
 /**
  * One archetype's geometry, built in tree space: the base of the trunk sits at the origin and the
@@ -231,6 +232,7 @@ function createLeafMaterial(scene: Scene, id: string, atlasPixels: Uint8Array, s
   leaves.setVector2("windDirection", WIND);
   leaves.setFloat("treeHeight", swayHeight);
   leaves.backFaceCulling = false;
+  excludeFromAmbientOcclusion(leaves);
   litShading.register(leaves);
   const start = performance.now();
   scene.onBeforeRenderObservable.add(() => leaves.setFloat("time", (performance.now() - start) / 1000));
