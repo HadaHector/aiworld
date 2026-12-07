@@ -47,14 +47,78 @@ export interface FeatureSite {
 /** No feature rolled. */
 export const NO_ROLL = -1;
 
-// Candidates are scattered over most of the cell, not all of it: a feature at the very edge would
-// sit next to whatever the cell beside it rolled.
+/** Candidates are drawn over the cell's own ground (cellRegions): the land nearest its site, on a grid this
+ *  fine, each point jittered within its square. Not a disc round the site: a cell on the coast runs out to
+ *  the shore, a kilometre or more past where a disc reached (the owner's theory, 2026-12-07: vale 1234's
+ *  only good hamlet spots were all outside it). */
+const REGION_STEP = 50;
 /** How far a kind that looks to the sea searches from a candidate for the water. */
 const SEA_SEARCH = 400;
 const SEA_WAYS = 12;
 const SEA_STEP = 20;
 const CANDIDATES_PER_CELL = 24;
+/** Mounds and roadside kinds still look within this of the cell's site. */
 const CANDIDATE_RADIUS = CELL_SPACING * 0.4;
+
+/** A cell's ground: its land points (REGION_STEP apart), and those of them by the sea. */
+interface CellRegion {
+  points: { x: number; z: number }[];
+  coast: { x: number; z: number }[];
+}
+
+/**
+ * Each cell's ground: every land point of a REGION_STEP grid over the world, given to the nearest cell
+ * site (what a cell is), and marked coast where a grid neighbour is sea.
+ */
+function cellRegions(cellSites: CellPoint[], sampleTerrain: TerrainSampler, worldExtent: number): CellRegion[] {
+  const regions: CellRegion[] = cellSites.map(() => ({ points: [], coast: [] }));
+  if (cellSites.length === 0) return regions;
+  const n = Math.ceil((2 * worldExtent) / REGION_STEP) + 1;
+  const land = new Uint8Array(n * n);
+  const at = (i: number): number => -worldExtent + i * REGION_STEP;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (sampleTerrain(at(i), at(j)).isLand) land[j * n + i] = 1;
+  // The nearest site through a bucket grid of the sites, a cell's size each, searched outward ring by ring.
+  const bucket = CELL_SPACING;
+  const buckets = new Map<string, number[]>();
+  cellSites.forEach((site, index) => {
+    const key = `${Math.floor(site.x / bucket)},${Math.floor(site.z / bucket)}`;
+    (buckets.get(key) ?? buckets.set(key, []).get(key)!).push(index);
+  });
+  const nearest = (x: number, z: number): number => {
+    const bx = Math.floor(x / bucket), bz = Math.floor(z / bucket);
+    let best = -1, bestDistance = Infinity;
+    for (let ring = 0; ring < 64; ring++) {
+      // Past the ring a found site is sure to be the nearest: nothing further out can beat it.
+      if (best >= 0 && (ring - 1) * bucket > Math.sqrt(bestDistance)) break;
+      for (let dz = -ring; dz <= ring; dz++) for (let dx = -ring; dx <= ring; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+        for (const index of buckets.get(`${bx + dx},${bz + dz}`) ?? []) {
+          const d = (cellSites[index].x - x) ** 2 + (cellSites[index].z - z) ** 2;
+          if (d < bestDistance) { bestDistance = d; best = index; }
+        }
+      }
+    }
+    return best;
+  };
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      if (!land[j * n + i]) continue;
+      const x = at(i), z = at(j);
+      const cell = nearest(x, z);
+      if (cell < 0) continue;
+      regions[cell].points.push({ x, z });
+      const byTheSea = (i > 0 && !land[j * n + i - 1]) || (i < n - 1 && !land[j * n + i + 1]) || (j > 0 && !land[(j - 1) * n + i]) || (j < n - 1 && !land[(j + 1) * n + i]);
+      if (byTheSea) regions[cell].coast.push({ x, z });
+    }
+  }
+  return regions;
+}
+
+/** A point drawn over a cell's ground: one of its grid points, jittered within its square. */
+function drawInRegion(points: { x: number; z: number }[], rng: () => number): { x: number; z: number } {
+  const p = points[Math.floor(rng() * points.length)];
+  return { x: p.x + (rng() - 0.5) * REGION_STEP, z: p.z + (rng() - 0.5) * REGION_STEP };
+}
 /** Kept this far clear of a settlement's edge, and of each other. */
 const SETTLEMENT_CLEARANCE = 150;
 const MIN_FEATURE_SPACING = 150;
@@ -63,10 +127,9 @@ const ROAD_MARGIN = 25;
 /** The share of a kind's longest road that its track may be as the crow flies: it winds. */
 const TRACK_STRAIGHT = 0.8;
 
-/** A mine's adit: points tried for it in a cell, how far from the cell's middle, how far before it the
- *  yard's middle lies past the yard's radius, and how far the yard's ground may stand off its floor. */
+/** A mine's adit: points tried for it over a cell's ground, how far before it the yard's middle lies past
+ *  the yard's radius, and how far the yard's ground may stand off its floor. */
 const ADIT_CANDIDATES = 600;
-const ADIT_REACH = 380;
 export const ADIT_GAP = 14;
 const ADIT_STEP = 9;
 /** How steep a slope a mine's yard is levelled into (rise over run across it). */
@@ -206,6 +269,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
   /** A mine's mound's own ground, off the yard before it, whose road must reach it. */
   const MINE_HILL = { along: 110, radius: 105 };
   const features: FeatureSite[] = [...settled];
+  const regions = cellRegions(cellSites, sampleTerrain, worldExtent);
   /** Whether a feature of `radius` here keeps off the main roads, and is near enough one for a track. */
   const byRoads = (x: number, z: number, radius: number, kind: FeatureKindDef, trace: Trace): boolean =>
     trace.test("roadDistance", roadDistance(x, z), radius + ROAD_MARGIN, kind.road ? kind.road.maxLength * TRACK_STRAIGHT : Infinity);
@@ -265,17 +329,14 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
   /** One kind tried in a cell: the best of its candidates, or null where nothing suits. */
   const tryKind = (index: number, cell: number, rng: () => number, trace: Trace, begin: () => void): { site: FeatureSite; fit: number } | null => {
     const kind = kinds[index];
-    const site = cellSites[cell];
     if (kind.type === "compound" && kind.compound?.adit) {
       // A mine, sited the other way round (the owner's sketch, 2026-11-27): a yard levelled into a slope
       // - cut at its back, filled at its front - and the adit driven into the face the cut leaves.
       const plan = planCompound(kind, seed, rng);
       const found: { mouth: CaveMouthSite & { score: number }; x: number; z: number; areaId: number }[] = [];
-      for (let attempt = 0; attempt < ADIT_CANDIDATES; attempt++) {
-        const radius = Math.sqrt(rng()) * ADIT_REACH;
-        const angle = rng() * Math.PI * 2;
-        const x = site.x + Math.cos(angle) * radius;
-        const z = site.z + Math.sin(angle) * radius;
+      const ground = regions[cell].points;
+      for (let attempt = 0; attempt < ADIT_CANDIDATES && ground.length > 0; attempt++) {
+        const { x, z } = drawInRegion(ground, rng);
         begin();
         if (!clearOfOthers(x, z, trace) || !byRoads(x, z, plan.radius, kind, trace)) continue;
         const mouth = aditInto(sampleTerrain, x, z, plan.yardRadius, trace);
@@ -292,14 +353,12 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       // Everything that decides its size first, so where it lands does not change how big it is.
       const plan = planCompound(kind, seed, rng);
       let best: { x: number; z: number; height: number; areaId: number; score: number; sea: SeaShore | null } | null = null;
-      for (let attempt = 0; attempt < CANDIDATES_PER_CELL; attempt++) {
-        const radius = Math.sqrt(rng()) * CANDIDATE_RADIUS;
-        const angle = rng() * Math.PI * 2;
-        let x = site.x + Math.cos(angle) * radius;
-        let z = site.z + Math.sin(angle) * radius;
-        // A kind that looks to the sea is tried along the coast: from the point, out one way to the
-        // water, and back from its edge to where its yard would lie.
-        const nearSea = kind.compound.site.nearSea;
+      // A kind that looks to the sea is tried along the cell's coast only: from a point by the sea, to the
+      // nearest water, and back from its edge to where its yard would lie.
+      const nearSea = kind.compound.site.nearSea;
+      const ground = nearSea ? regions[cell].coast : regions[cell].points;
+      for (let attempt = 0; attempt < CANDIDATES_PER_CELL && ground.length > 0; attempt++) {
+        let { x, z } = drawInRegion(ground, rng);
         if (nearSea) {
           const gap = plan.yardReach + nearSea[0] + rng() * (nearSea[1] - nearSea[0]);
           // The nearest water over a ring of ways out, from a drawn start: the coast is where this point is
@@ -370,11 +429,8 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       benchWidth: roll(spec.benchWidth, rng),
     };
     let best: ReturnType<typeof evaluateQuarry> = null;
-    for (let attempt = 0; attempt < CANDIDATES_PER_CELL; attempt++) {
-      const radius = Math.sqrt(rng()) * CANDIDATE_RADIUS;
-      const angle = rng() * Math.PI * 2;
-      const x = site.x + Math.cos(angle) * radius;
-      const z = site.z + Math.sin(angle) * radius;
+    for (let attempt = 0; attempt < CANDIDATES_PER_CELL && regions[cell].points.length > 0; attempt++) {
+      const { x, z } = drawInRegion(regions[cell].points, rng);
       begin();
       if (!clearOfOthers(x, z, trace)) continue;
       const scored = evaluateQuarry(x, z, spec, size, sampleTerrain, trace);

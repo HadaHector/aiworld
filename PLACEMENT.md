@@ -189,3 +189,10 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   10 -> 28 (zones stay ~2.5 km^2), the vale 14 -> 30 cells; `MIN_FEATURE_SPACING` 300 -> 150. Everything sized by
   `CELL_SPACING` follows: candidate reach (120 m), the coast's wobble, and rivers, whose length is in cells (the vale's
   are now 1.2-1.8 km).
+- **Candidates over the cell's own ground** (2026-12-07, the owner's theory): a cell's candidates were a disc of 0.4 of
+  the cell spacing round its site, but a cell on the coast runs out to the shore, often a kilometre past it - vale 1234's
+  only good hamlet spots (10 on its whole coast) were 0.5-1.5 km from their cells' sites, never tried. Now `cellRegions`
+  gives each cell the land points of a 50 m grid nearest its site, and compounds, mines and quarries draw their
+  candidates over those; a sea-facing kind only over the region's coast points. Vale seeds 1234-1240: 2 hamlets (were 0).
+  Most vale seeds still have none: their coast has almost no ground low enough (`levelGap`; seed 1235: 1 spot on the
+  whole coast, 1240: none) - the shore hills cover 60% of it and the open shore behind is mostly over `BEACH_LAND`.
