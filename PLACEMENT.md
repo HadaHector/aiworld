@@ -137,6 +137,14 @@ A first form, not the whole design: there is **no separate cell profile**; what 
 - **A fixed yard height** (`site.level`, 2026-12-06): the fishing hamlet's yard is levelled to 3 m over the sea, on ground within 10 m
   of that (the shore edge no higher than 8 m); a jetty's deck is 1.2 m over the water, not at the ground's height, which floated it
   over a steep bank. Hamlets are fewer on cliff coasts (tolerance 5 m: vale seeds 1234-1243: 1, default 4 seeds: 3; at 10 m: 3 and 6).
+  A levelled yard may stand on any dry ground (0.5 m up), not only 3 m up as other compounds: a low beach is filled to its level.
+- **Biomes that name no features** use `defaults.json5`'s list, which now holds the hamlet (odds 0.3: it is the only kind there
+  placed by zone, so its odds alone set the zone's count; at 3 an isles world had 10-19). The isles' beach biomes (palm grove,
+  desert, savanna, red bush) had no hamlet at all: their passing coast spots were all outside maquis, the one isles biome listing it.
+  Now 0-14 per isles world (seeds 1234-1240) - still many, a count to tune.
+- **The vale's coast is bluffs** (its `shoreHills`): over the whole coast on a 20 m grid only 0-5 spots per seed (1234-1238) pass the
+  hamlet's checks, ~85% stopped by `levelGap` - the ground 25-45 m back from the water is 14-17 m up even on the lowest tenth of the
+  shore. The search is not what misses them; the shore gives none.
 - **A kind that looks to the sea** scans 12 ways out from each candidate for the nearest water (not one random way), 400 m,
   so coast cells give candidates: vale seeds 1234-1240 went from 1 hamlet to 6.
 - **Mines** with no slope in the zone raise a mound in an open cell for the count they miss.

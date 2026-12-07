@@ -334,6 +334,8 @@ export function planCompound(
 // Where a compound may go: dry ground, clear of water and zone borders (whose hills it has no
 // business on), as level across its whole circle as its kind asks.
 const MIN_HEIGHT = 3;
+/** A yard of a fixed `site.level` is filled up to it: a low beach will do, so long as it is dry. */
+const MIN_LEVELLED_HEIGHT = 0.5;
 const MAX_LAKE_FACTOR = 0.02;
 const RIVER_CLEARANCE = 15;
 const BORDER_CLEARANCE = 30;
@@ -409,8 +411,9 @@ export function evaluateCompound(
   yardReach = radius,
 ): { height: number; areaId: number; score: number; sea: SeaShore | null } | null {
   const here = sampleTerrain(x, z);
+  const minHeight = spec.site.level !== null ? SEA_LEVEL + MIN_LEVELLED_HEIGHT : MIN_HEIGHT;
   if (!trace.test("land", here.isLand ? 1 : 0, 1, 1)) return null;
-  if (!trace.test("height", here.height, MIN_HEIGHT, Infinity)) return null;
+  if (!trace.test("height", here.height, minHeight, Infinity)) return null;
   // A yard at a fixed height is cut or filled to it: the ground may not stand far from it.
   if (spec.site.level !== null && !trace.test("levelGap", Math.abs(here.height - (SEA_LEVEL + spec.site.level)), -Infinity, LEVEL_TOLERANCE)) return null;
   if (!trace.test("lake", here.lakeFactor, -Infinity, MAX_LAKE_FACTOR)) return null;
@@ -444,7 +447,7 @@ export function evaluateCompound(
       }
       const sample = sampleTerrain(x + dx, z + dz);
       if (!trace.test("ringLand", sample.isLand ? 1 : 0, 1, 1)) return null;
-      if (!trace.test("ringHeight", sample.height, MIN_HEIGHT, Infinity)) return null;
+      if (!trace.test("ringHeight", sample.height, minHeight, Infinity)) return null;
       if (!trace.test("ringLake", sample.lakeFactor, -Infinity, MAX_LAKE_FACTOR)) return null;
       ring.push({ dx, dz, h: sample.height });
     }
