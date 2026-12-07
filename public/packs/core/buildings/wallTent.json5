@@ -1,0 +1,33 @@
+// A big wall tent: short canvas walls under a ridge roof on poles, guyed out all round, walked into at
+// its front end through flaps tied back. A captain's quarters or a mess - inside, the bare ground, a
+// bed or two along the walls, a chest at the back, a table, stores.
+{
+  name: "Wall Tent",
+  type: "tent",
+  tent: {
+    style: "wall",
+    length: [7.5, 9.5],
+    width: [6, 7],
+    // High enough inside for the player and the camera over them (twice life size, as everything).
+    wall: [2.3, 2.6],
+    height: [4.8, 5.4],
+    door: [2.6, 3.0],
+    open: true,
+    sag: [0.15, 0.28],
+    furnish: [
+      { prop: "chest", at: "back", count: [1, 1] },
+      { prop: "bed", at: "side", count: [1, 2] },
+      { prop: "table", at: "centre", count: [1, 1], chance: 0.8 },
+      { prop: "stool", at: "side", count: [0, 2] },
+      { prop: "crate", at: "side", count: [1, 2] },
+      { prop: "sack", at: "back", count: [0, 2] },
+      { prop: "barrel", at: "back", count: [0, 1] },
+    ],
+    parts: {
+      canvas: { material: "cloth", tints: [[0.84, 0.78, 0.64], [0.72, 0.66, 0.52], [0.62, 0.6, 0.48], [0.58, 0.5, 0.42]] },
+      inside: { material: "cloth", tints: [[0.88, 0.82, 0.68], [0.8, 0.74, 0.6]] },
+      poles: { material: "roundLog", tints: [[0.9, 0.85, 0.78], [0.75, 0.7, 0.64]] },
+      rope: { material: "cloth", tints: [[0.78, 0.7, 0.55]] },
+    },
+  },
+}

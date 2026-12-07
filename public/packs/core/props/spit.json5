@@ -1,0 +1,17 @@
+// A cooking spit over a campfire: the ring of stones and the burning logs, a forked stake either side
+// and a spit across them, a joint of meat browning on it.
+{
+  name: "Cooking spit",
+  type: "spit",
+  // Its fire walks through no one; its stakes are in the way.
+  light: { color: [1.0, 0.58, 0.28], intensity: 1.6, radius: 12, size: 0.7 },
+  effects: [{ effect: "flame.fire", extra: ["embers", "smoke.camp"], sound: "fireCrackle", scale: 0.9 }],
+  variants: 3,
+  parts: {
+    stone: { material: "smoothStone", tints: [[0.72, 0.7, 0.68], [0.65, 0.63, 0.6]] },
+    ash: { material: "smoothStone", tints: [[0.28, 0.27, 0.27]] },
+    logs: { material: "roundLog", tints: [[0.55, 0.44, 0.36], [0.45, 0.36, 0.3]] },
+    wood: { material: "roundLog", tints: [[0.85, 0.8, 0.72]] },
+    meat: { material: "hide", tints: [[0.75, 0.42, 0.25], [0.6, 0.32, 0.2]] },
+  },
+}

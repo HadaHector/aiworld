@@ -3,6 +3,7 @@ import type { BoxesSpec, BuildingDef, BuildingModel, MouthSpec, Rgb } from "./bu
 import { FOUNDATION_DEPTH, ModelBuilder, pick, plain, roll } from "./buildingGeometry";
 import { ColliderBuilder } from "./buildingColliders";
 import { buildHouse } from "./houseGenerator";
+import { buildTent } from "./tent";
 
 /** The placeholder: a main box, a door-sized dark patch in the middle of its front, and smaller
  *  boxes against its sides and back. */
@@ -111,5 +112,7 @@ function generate(def: BuildingDef, seed: number, variant: number, far: boolean,
       return buildHouse(def.house!, rng, far, measure);
     case "mouth":
       return buildMouth(def.mouth!);
+    case "tent":
+      return buildTent(def.tent!, rng, far, measure);
   }
 }

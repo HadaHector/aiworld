@@ -1,5 +1,5 @@
 import type { FurnishResult } from "./furnish";
-import type { PropDef, PropGroupDef, Spill } from "../props/propTypes";
+import type { PropDef, PropGroupDef, PropPaint, Spill } from "../props/propTypes";
 import type { BuildingCollision } from "./buildingColliders";
 import type { InteriorLayout, ShellLevel } from "./interiorLayout";
 import type { TextureDef } from "../materials/textureGen";
@@ -12,7 +12,7 @@ import type { TextureDef } from "../materials/textureGen";
  * little in common - so a building names one (its `type`), and gives it its own block of settings
  * under the generator's name. Every generator produces the same thing: a BuildingModel.
  */
-export const BUILDING_GENERATORS = ["boxes", "house", "mouth"] as const;
+export const BUILDING_GENERATORS = ["boxes", "house", "mouth", "tent"] as const;
 export type BuildingGenerator = (typeof BUILDING_GENERATORS)[number];
 
 export type Rgb = [number, number, number];
@@ -670,6 +670,41 @@ export interface BuildingPartDef {
  *  (INTERIORS.md, free ceiling heights). */
 export const MIN_CELLAR_HEIGHT = 3.4;
 
+/** How a tent is pitched (see tent.ts): `ridge` - a low A of canvas over a ridge pole, its door
+ *  flap at an end; `wall` - short canvas walls under a ridge roof on two poles, walked into at an end;
+ *  `bell` - a round wall under a cone on one centre pole. */
+export const TENT_STYLES = ["ridge", "wall", "bell"] as const;
+export type TentStyle = (typeof TENT_STYLES)[number];
+
+/** Where a tent sets a piece of furniture down: against its `back`, along its `side`s (from the back
+ *  forward, the way in kept clear), or in its `centre`. */
+export const TENT_SPOTS = ["back", "side", "centre"] as const;
+export type TentSpot = (typeof TENT_SPOTS)[number];
+
+/**
+ * A tent (see tent.ts): canvas on poles, staked down by guy ropes. Lengths are metres, each range
+ * rolled per tent; the door is at its front (+z). An `open` one is walked into - its door flaps tied
+ * back, its floor the bare ground, its walls in the way but its doorway free, and furnished; a shut
+ * one is in the way whole, nothing built inside.
+ */
+export interface TentSpec {
+  style: TentStyle;
+  /** Along its ridge (a bell: unused), and across it - a bell's, its diameter. */
+  length: [number, number];
+  width: [number, number];
+  /** Its walls' height (a ridge tent's, the little the canvas stands before it slopes in), and its
+   *  ridge's or peak's. */
+  wall: [number, number];
+  height: [number, number];
+  /** Its doorway's width at the foot. */
+  door: [number, number];
+  open: boolean;
+  /** How far its canvas sags between its poles and its ropes. */
+  sag: [number, number];
+  furnish: { prop: PropDef; at: TentSpot; count: [number, number]; chance: number }[];
+  parts: { canvas: PropPaint; inside: PropPaint; poles: PropPaint; rope: PropPaint };
+}
+
 export interface BuildingDef {
   id: string;
   name: string;
@@ -677,6 +712,7 @@ export interface BuildingDef {
   boxes: BoxesSpec | null;
   house: HouseSpec | null;
   mouth: MouthSpec | null;
+  tent: TentSpec | null;
   /** The ground round it painted with a material of its own, or none (see props' Spill). */
   spill: Spill | null;
 }
