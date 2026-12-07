@@ -9,10 +9,12 @@
   ground: "plumb",
   variants: 4,
   jetty: {
-    length: [16, 24],
-    width: [3.6, 4.4],
-    bay: [3.2, 3.8],
-    depth: [4, 5],
+    // Massive: long and broad, on heavy piles, and deep enough to reach the bed in deep water.
+    length: [24, 36],
+    width: [5.4, 6.6],
+    bay: [4.8, 5.7],
+    depth: [8, 10],
+    plank: [0.63, 0.75],
   },
   parts: {
     deck: { material: "deckBoards", tints: [[0.82, 0.78, 0.72], [0.74, 0.71, 0.67], [0.88, 0.84, 0.78]] },
