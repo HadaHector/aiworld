@@ -147,7 +147,8 @@ const OCEAN_FLOOR_NOISE_SCALE = 1.5;
  * along a curve flat at the water (the beach) till it meets the land, and falls seaward the same way to
  * the seabed (a shallow shelf) - the owner's sketch, 2026-12-07: a long, gentle ramp, then the land.
  * Between BEACH_LAND's heights the two are mixed, and over the higher the bank narrows to a cliff
- * (CLIFF_BLEND). Neither pulls land below the sea that was not.
+ * (CLIFF_BLEND), its edge broken into headlands and coves (CLIFF_JAG). Neither pulls land below the
+ * sea that was not.
  */
 const SHORE_HEIGHT = 0.5;
 /** How the beach curve bends: the landmass (0 at the coast, 1 inland) to this power. Higher, a wider,
@@ -159,10 +160,24 @@ const BEACH_LAND: [number, number] = [15, 35];
 /** Where the land behind is high the bank's blend is narrowed to this share of its width: a cliff
  *  steeper than the walk limit (DEFAULT_MOTOR.maxSlope), not a slope to walk along the coast on. */
 const CLIFF_BLEND = 0.3;
-function coastHeight(seabed: number, land: number, landmass: number): number {
+/** A cliff's edge is not the coastline's smooth curve: a small noise pushes it out to sea by up to this
+ *  many landmass units (CLIFF_BLEND's width is about as much) at full cliff - headlands, and coves between
+ *  them, some 10-30 m deep, broken up at CLIFF_JAG_FREQUENCY and finer octaves. Out only: pulled in, it
+ *  would cut coves below the sea into ground the area field calls land. None on a beach, and faded out
+ *  by a river as the hills are (RIVER_HILL_SUPPRESSION_*): a headland across a river's mouth stood as a
+ *  step over its water. */
+const CLIFF_JAG = 0.7;
+const CLIFF_JAG_FREQUENCY = 1 / 100;
+const CLIFF_JAG_OCTAVES = 3;
+const CLIFF_JAG_SALT = 403;
+/** The land's height at the coast: `jag()` is how far the cliff's edge is pushed out here (0..1 of
+ *  CLIFF_JAG), only read where it counts. */
+function coastHeight(seabed: number, land: number, landmass: number, jag: () => number): number {
   const beachWeight = 1 - smoothstep(BEACH_LAND[0], BEACH_LAND[1], land);
   const width = lerp(CLIFF_BLEND, 1, beachWeight);
-  const bank = lerp(seabed, land, smoothstep(-width, width, landmass));
+  const reach = width + CLIFF_JAG;
+  const jagged = beachWeight < 1 && landmass > -reach && landmass < reach ? landmass + jag() * CLIFF_JAG * (1 - beachWeight) : landmass;
+  const bank = lerp(seabed, land, smoothstep(-width, width, jagged));
   if (beachWeight <= 0) return bank;
   const foot = Math.min(SHORE_HEIGHT, land);
   const beach = landmass >= 0 ? lerp(foot, land, Math.pow(Math.min(1, landmass), SHORE_CURVE)) : lerp(foot, seabed, smoothstep(0, 1, -landmass));
@@ -243,6 +258,18 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   const { sampleArea, riverField, worldExtent, areaBounds, areaNames, landCellSites, nameGenerator, areaBiomes, areaNeighbours } =
     createAreaSampler(seed, content);
   const oceanNoise2D = createBaseNoise2D(deriveSeed(seed, OCEAN_SALT));
+  const cliffNoise2D = createBaseNoise2D(deriveSeed(seed, CLIFF_JAG_SALT));
+  /** The cliff-edge noise at a point (see CLIFF_JAG), -1..1 or near it. */
+  const cliffJag = (x: number, z: number): number => {
+    let sum = 0, amplitude = 1, frequency = CLIFF_JAG_FREQUENCY, total = 0;
+    for (let octave = 0; octave < CLIFF_JAG_OCTAVES; octave++) {
+      sum += cliffNoise2D(x * frequency, z * frequency) * amplitude;
+      total += amplitude;
+      amplitude *= 0.5;
+      frequency *= 2.1;
+    }
+    return sum / total;
+  };
   const zoneHeight = createZoneHeight(seed);
   const evaluateBoundaryHill = createBoundaryHillEvaluator(seed, content.boundaryHillStyles);
   const carveRiver = createRiverEvaluator(seed);
@@ -262,7 +289,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     const area = sampleArea(x, z);
     const hillFade = smoothstep(RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER, area.riverGap);
     const land = zoneHeight(x, z, area.areaWeights) + hillAt(area, x, z) * hillFade;
-    return coastHeight(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), area.landmass);
+    return coastHeight(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), area.landmass, () => (cliffJag(x, z) + 1) * 0.5 * hillFade);
   };
   const riverProfiles: RiverProfile[] = content.world.riverLevels ? timed("Levelling rivers", () => buildRiverProfiles(riverField.polylines, groundBeforeRiver, WATER_SURFACE, seed)) : [];
   const waters = createFlatWaters();
@@ -379,7 +406,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     // road cut through a coastal hill was pulled down by the blend after the cut, below the water
     // (WATER.md, *Roads*). A road over the water is bridged (bridges.ts), which grades nothing.
     const oceanFloorHeight = oceanFloorAt(worldX, worldZ);
-    const coast = coastHeight(oceanFloorHeight, landHeight, area.landmass);
+    const coast = coastHeight(oceanFloorHeight, landHeight, area.landmass, () => (cliffJag(worldX, worldZ) + 1) * 0.5 * riverHillFade);
     const blendedHeight = ownLevels ? carveOwnLevels(coast) : coast;
     const valleyed = dryValleys ? dryValleys.carve(worldX, worldZ, blendedHeight) : blendedHeight;
     let height = valleyed;

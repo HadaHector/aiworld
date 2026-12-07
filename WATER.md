@@ -159,6 +159,11 @@ Now `coastHeight` (terrain/terrainSampler.ts) takes the height of the land behin
 - **High land (over 35 m), shore hills included**: a cliff. The old blend, narrowed to 0.3 of its width
   (`CLIFF_BLEND`), so its face is steeper than the walk limit (52 degrees): the coast cannot be walked
   along under it. Between 15 and 35 m the two are mixed.
+- **A jagged cliff edge** (`CLIFF_JAG`): the owner found the cliffs' line too smooth beside the shore
+  hills' broken ground. A noise (100 m wavelength, 3 octaves) pushes the cliff's edge out to sea by up
+  to 0.7 landmass units - headlands and coves. Only out: pulled in it would drown ground the area field
+  calls land. None on beaches, and faded out by rivers as the hills are: a headland across a river's
+  mouth stood 3.9 m over its water (riverLevels, seed 90210).
 - Neither pulls land below the sea that was not: drowned land (land under the sea, off lakes and rivers)
   went down a little (default seed 1338: 1.79% of land points to 1.46%). Vale seed 1234 (lowest tenth
   of its coast): 3.6 m at the water and 14 m 30 m inland, now 1.3 and 8 m; coast rays with an
