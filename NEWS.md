@@ -8,6 +8,10 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-07
 
+- **World, Assets, Gameplay, Narrative.** Feature placement changed (PLACEMENT.md): each biome's `featureFill`
+  sets how many of a zone's open cells get a feature, the odds only set the mix of kinds, and `none` is gone.
+  Villages, camps and the rest stand closer together; fishing hamlets now appear on the vale's beaches; the
+  vale's coast has more open beach between its cliffs.
 - **World, Assets, anyone adding features to biomes.** Polar desert, ice peaks, salt flat, sand sea, desert and
   frozen bog now have their own feature list (the default list without the bandit camp), so a feature added to
   `defaults.json5` no longer reaches them: add it to their lists too if it belongs there.
