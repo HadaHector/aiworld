@@ -183,9 +183,12 @@ export interface BiomeDefinition {
   /** How thickly leaves fall through the air here, 0 (none) to 1 (the thickest drift) - an air layer
    *  round the camera (weather/precipitation.ts), blended across zones like the weather. */
   fallingLeaves: number;
-  /** What this zone's cells roll for their one major feature (a quarry...) and how likely each is -
+  /** Which features this zone's cells hold (a quarry...) and how likely each is against the others -
    *  see features/featureSites.ts. */
   features: FeatureChance[];
+  /** The share of the zone's open cells (those left once settlements and caves have theirs) that get a
+   *  feature: a number drawn in this range once per zone. The `features` odds decide only which kinds. */
+  featureFill: [number, number];
 }
 
 /** The shape of the hills raised along a border between two zones - see cells/areaField.ts. */

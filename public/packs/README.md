@@ -629,11 +629,13 @@ for gates, streets and levelling plots, are the same for every style.
 
 ## Cell features
 
-Every land cell has room for one major feature, rolled from its biome's `features` list -
-`[{ feature: "settlement", odds: 0.8 }, { feature: "quarry", odds: 0.7 }, { feature: "none", odds:
-0.7 }]`, each as likely as its odds over the sum of them all, `"none"` leaving the cell empty on
-purpose. Then it looks over the cell for ground that suits the kind, and a cell with none stays
-empty whatever it rolled.
+Every land cell has room for one major feature, from its biome's `features` list -
+`[{ feature: "settlement", odds: 0.8 }, { feature: "quarry", odds: 0.7 }]`, each as likely as its odds
+over the sum of them all. Settlements and cave mouths are rolled per cell; the rest are placed by zone
+(PLACEMENT.md): a zone gets `featureFill` (`[low, high]`, 0-1, drawn once per zone; the default is in
+`defaults.json5`) times its open cells - those settlements and caves left - and the odds decide only
+which kinds fill that number, each at the ground that suits it best. A zone whose ground suits fewer
+ends up with fewer.
 
 A kind's `type` picks the code that places it and shapes its ground. `settlement`
 (`core/features/settlement.json5`) takes nothing else: settlements choose level, dry, inland ground

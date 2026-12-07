@@ -6,7 +6,7 @@
   name: "The Autumn Vale",
   // One small island: a gentle coast wobble, shore hills round it (W15), rivers at their own level
   // (WATER.md) with a tributary, so most walks meet water.
-  world: { areas: [1, 1], cellsPerArea: 14, rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLevels: true, coastWobble: 1, shoreHills: true },
+  world: { areas: [1, 1], cellsPerArea: 30, rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLevels: true, coastWobble: 1, shoreHills: true },
   // Creature levels by cell, rising with distance from the start (SLICE.md B2; balance curve cellLevel).
   creatureLevels: "cells",
   biomes: { only: ["autumnWood"] },

@@ -18,7 +18,6 @@
     { feature: "quarry", odds: 0.7 },
     { feature: "cemetery", odds: 0.3 },
     { feature: "fishingHamlet", odds: 3 },
-    { feature: "none", odds: 0.7 },
   ],
   // Each area its own country: how rugged its hills are, how far its valleys are filled to flat sage
   // plains, and how big the long swell under it all - read together by the height and the junipers.

@@ -33,7 +33,6 @@
     { feature: "caveMouth", odds: 0.7 },
     { feature: "mine", odds: 0.7 },
     { feature: "fishingHamlet", odds: 3 },
-    { feature: "none", odds: 0.3 },
   ],
   // Each area its own lie of the land: a flat lowland wood, rolling wooded hills, or hill country
   // cut by wide valleys (the hills' basins: the hills scaled down to a gently rolling floor where a

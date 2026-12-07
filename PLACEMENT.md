@@ -111,9 +111,10 @@ no longer do so.
 A first form, not the whole design: there is **no separate cell profile**; what a kind finds in a cell is the profile.
 
 - **Zones** are the areas (`primaryAreaId` of each cell). Each has one random stream (`ZONE_SALT`).
-- **How much:** only the zone's total is fixed: the sum, over its open cells, of every placeable kind's odds as a
-  share of the cell's placeable odds plus its `none` (settlements, caves and roadside kinds are left out of the total: the first two are full cells already), the odd part by chance. No count per kind, and no new content fields: the biomes'
-  `odds` are the weights. A cell with a settlement, or that rolled a cave, is full; roadside kinds still go after the roads.
+- **How much:** only the zone's total is fixed: its open cells (settlement and cave cells are full) times its biome's
+  `featureFill` (a share, `[low, high]`, drawn once per zone; default `[0.4, 0.6]` in `defaults.json5`), the odd part by
+  chance (2026-12-07, the owner: a set number per biome, not worked out from the odds; `none` is gone). No count per kind:
+  the biomes' `odds` only weigh which kinds fill it. Roadside kinds still go after the roads.
 - **What fits:** a kind's spots are looked up when it is first drawn: `tryKind` in every open cell whose biome lists it
   (same 24 candidates), giving its best site and a fit (the compound's or quarry's score).
 - **Turns, until the total is reached:** the kind furthest behind its share goes next (placed so far, plus a chance part,
@@ -184,3 +185,7 @@ A first form, not the whole design: there is **no separate cell profile**; what 
 - **Mounds** stay: good to have.
 - **Quests and tests do not constrain the design.** A good world makes good, varied quests. No guaranteed features
   for quests, and letter pay and walking distances are not a reason to hold back a change.
+- **Cells 300 m, 28 a zone** (2026-12-07, the owner: features too far apart): `CELL_SPACING` 500 -> 300, `CELLS_PER_AREA`
+  10 -> 28 (zones stay ~2.5 km^2), the vale 14 -> 30 cells; `MIN_FEATURE_SPACING` 300 -> 150. Everything sized by
+  `CELL_SPACING` follows: candidate reach (120 m), the coast's wobble, and rivers, whose length is in cells (the vale's
+  are now 1.2-1.8 km).

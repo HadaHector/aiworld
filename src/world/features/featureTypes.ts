@@ -12,16 +12,14 @@ import type { PropDef, PropGroupDef } from "../props/propTypes";
  * cave mouth: the cell that rolls it gets one on the best ground that suits (dungeons/caveMouths.ts), sited last.
  *
  * A feature kind is content (a pack's features/ folder); its `type` picks the code that places it
- * and shapes the ground under it. A biome lists which kinds its cells roll, with odds - "none"
- * among them to leave a share of cells empty on purpose.
+ * and shapes the ground under it. A biome lists which kinds its cells hold, with odds, and how many of
+ * a zone's open cells get one (`featureFill`, a share drawn per zone).
  */
-export const NO_FEATURE = "none";
-
 export const FEATURE_TYPES = ["quarry", "settlement", "compound", "cave"] as const;
 export type FeatureType = (typeof FEATURE_TYPES)[number];
 
-/** `features: [{ feature, odds }]` in a biome: which kinds its cells roll, and how likely each is -
- *  its odds over the sum of them all. `feature: "none"` is a cell left empty. */
+/** `features: [{ feature, odds }]` in a biome: which kinds its cells hold, and how likely each is -
+ *  its odds over the sum of them all. How many cells hold one is the biome's `featureFill`. */
 export interface FeatureChance {
   featureId: string;
   odds: number;

@@ -6,7 +6,7 @@ import type { TerrainSampler } from "../terrain/terrainSampler";
 import type { SettlementSite } from "../settlements/settlementSites";
 import { CELL_SPACING } from "../cells/config";
 import { deriveSeed, mulberry32 } from "../rng";
-import { NO_FEATURE, type FeatureKindDef } from "./featureTypes";
+import type { FeatureKindDef } from "./featureTypes";
 import { evaluateQuarry, quarryEntrance, quarryFootprint, type QuarryShape } from "./quarry";
 import { evaluateCompound, planCompound, type CompoundSite, type SeaShore } from "./compound";
 import type { TreeCover } from "../foliage/treeScatter";
@@ -53,7 +53,7 @@ const CANDIDATES_PER_CELL = 24;
 const CANDIDATE_RADIUS = CELL_SPACING * 0.4;
 /** Kept this far clear of a settlement's edge, and of each other. */
 const SETTLEMENT_CLEARANCE = 150;
-const MIN_FEATURE_SPACING = 300;
+const MIN_FEATURE_SPACING = 150;
 /** A main road is kept this far off a feature's own circle, for its shoulders. */
 const ROAD_MARGIN = 25;
 /** The share of a kind's longest road that its track may be as the crow flies: it winds. */
@@ -139,7 +139,6 @@ export function rollCellFeatures(seed: number, cellSites: CellPoint[], sampleTer
     if (total <= 0) return NO_ROLL;
     let pick = mulberry32(deriveSeed(seed, FEATURE_ROLL_SALT + cell))() * total;
     const chosen = chances.find((chance) => (pick -= chance.odds) < 0) ?? chances[chances.length - 1];
-    if (chosen.featureId === NO_FEATURE) return NO_ROLL;
     const index = kindIndex.get(chosen.featureId) ?? NO_ROLL;
     // A roadside kind is not a roll: it takes empty cells once the roads are laid (placeRoadsideFeatures).
     // Drawn here it leaves the cell empty, so every other cell's roll stands as it did.
@@ -400,16 +399,15 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
   const kindIndex = new Map(kinds.map((kind, i) => [kind.id, i]));
   const placeable = (index: number): boolean => kinds[index].type === "quarry" || (kinds[index].type === "compound" && kinds[index].compound?.arrangement !== "roadside");
   const zoneOf = cellSites.map((site) => sampleTerrain(site.x, site.z).primaryAreaId);
-  /** Each cell's odds per placeable kind, as a share of its biome's total (a cave, a settlement, nothing take the rest). */
+  /** Each open cell's odds per placeable kind, as a share of its biome's placeable total: the mix of kinds, not
+   *  how many (that is the biome's `featureFill`). Settlement and cave cells are full; roadside kinds come
+   *  after the roads. */
   const shares = cellSites.map((site, cell) => {
     const out = new Map<number, number>();
     const full = settlements.some((s) => s.cellId === cell) || (rolls[cell] !== NO_ROLL && kinds[rolls[cell]].type === "cave");
     if (full) return out;
     const chances = sampleTerrain(site.x, site.z).primaryBiome.features;
-    // (Settlements and caves are cells already full, roadside kinds come after the roads: what is left to
-    // fill is the placeable kinds against nothing.)
-    const counts = (chance: { featureId: string; odds: number }): boolean => chance.featureId === NO_FEATURE || (kindIndex.has(chance.featureId) && placeable(kindIndex.get(chance.featureId)!));
-    const total = chances.filter(counts).reduce((sum, chance) => sum + chance.odds, 0);
+    const total = chances.filter((chance) => kindIndex.has(chance.featureId) && placeable(kindIndex.get(chance.featureId)!)).reduce((sum, chance) => sum + chance.odds, 0);
     if (total <= 0) return out;
     for (const chance of chances) {
       const index = kindIndex.get(chance.featureId);
@@ -417,6 +415,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     }
     return out;
   });
+  const fillOf = cellSites.map((site) => sampleTerrain(site.x, site.z).primaryBiome.featureFill);
   type Spot = { cell: number; site: FeatureSite; fit: number };
   interface ZoneState {
     open: Set<number>;
@@ -453,11 +452,14 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     const rng = mulberry32(deriveSeed(seed, ZONE_SALT + zone));
     const cells = zoneOf.flatMap((z, cell) => (z === zone ? [cell] : []));
     const open = new Set(cells.filter((cell) => shares[cell].size > 0));
-    // How many in all: the zone's expected number, the odd part by chance. Which kinds is not decided yet:
-    // they are drawn turn by turn until the zone has this many (or nothing more suits).
+    // How many in all: its open cells times its biome's fill, drawn once for the zone (the odd part by
+    // chance). Which kinds is not decided yet: they are drawn turn by turn, in proportion to their odds,
+    // until the zone has this many (or nothing more suits).
     const weight = new Map<number, number>();
     for (const cell of cells) for (const [index, share] of shares[cell]) weight.set(index, (weight.get(index) ?? 0) + share);
-    let target = Math.floor([...weight.values()].reduce((sum, w) => sum + w, 0) + rng());
+    const fillRoll = rng();
+    const wanted = [...open].reduce((sum, cell) => sum + fillOf[cell][0] + (fillOf[cell][1] - fillOf[cell][0]) * fillRoll, 0);
+    let target = Math.floor(wanted + rng());
     if (target <= 0) continue;
     // What each kind finds in each open cell where it is listed, looked at when it is first drawn.
     const spots = new Map<number, { cell: number; site: FeatureSite; fit: number }[]>();

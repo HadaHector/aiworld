@@ -19,7 +19,6 @@
     { feature: "quarry", odds: 0.7 },
     { feature: "cemetery", odds: 0.3 },
     { feature: "fishingHamlet", odds: 3 },
-    { feature: "none", odds: 0.7 },
   ],
   // Where the area's valley floors lie (0-1 of their range) - the height and the trees both read it.
   params: { floor: { range: [0, 1] } },

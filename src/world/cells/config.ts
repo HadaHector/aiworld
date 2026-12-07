@@ -1,12 +1,12 @@
 // 1 world unit = 1 meter (the character capsule is 1.8 units tall). CELL_SPACING sets how big a zone
-// is: CELLS_PER_AREA * CELL_SPACING^2 ~= 2.5 km^2 per zone at 500 (10 km^2 at the original 1000).
-export const CELL_SPACING = 500; // world units, nominal pre-relaxation point spacing (was 1000; halved so zones read smaller)
+// is: CELLS_PER_AREA * CELL_SPACING^2 ~= 2.5 km^2 per zone (28 cells at 300; it was 10 at 500, 10 km^2 at the original 1000).
+export const CELL_SPACING = 300; // world units, nominal pre-relaxation point spacing (was 1000, then 500; 300 so features stand closer - the owner, 2026-12-07)
 export const LLOYD_RELAX_ITERATIONS = 1;
 export const CELL_BOUNDS_MARGIN = CELL_SPACING * 2;
 
 // Content-first sizing: how many areas the world has is the world config's (content/worldConfig.ts,
 // CONFIG.md); world size is derived from that (see cells/worldLayout.ts), not the other way around.
-export const CELLS_PER_AREA = 10;
+export const CELLS_PER_AREA = 28; // 10 at 500 m cells; 28 at 300 keeps a zone ~2.5 km^2
 
 // Ratio of actual growth bounding radius to a naive equal-area-circle radius, empirically
 // measured across the weighted-frontier BFS growth algorithm: p99 ~= 1.7-2.3, worst observed
