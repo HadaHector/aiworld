@@ -120,7 +120,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Old battlefield: earthworks, wrecked carts, a grave mound | L | open ground | meadow, frost steppe, heather moor | 3, 4 | 3 | 2 |
 | Pass gatehouse / wall across a valley | M | a valley's narrowest point | green alps, desert range | 4, wall generator | 5 | 3 |
 | Coastal battery / sea fort | M | a headland | palm grove | 6, 7 | 3 | 3 |
-| Bandit hideout: a camp in a ravine, lookouts (first pass built: `features/banditCamp.json5`, a `ring` compound of tents - see *Bandit camp and tents* below; in the bluebell wood and the maquis; not yet in a ravine) | M | hidden ground | bluebell wood, maquis, red bush | 3 | 4 | 2 |
+| Bandit hideout: a camp in a ravine, lookouts (first pass built: `features/banditCamp.json5`, a `ring` compound of tents - see *Bandit camp and tents* below; in most biomes; not yet in a ravine) | M | hidden ground | bluebell wood, maquis, red bush | 3 | 4 | 2 |
 
 ## Magical
 
@@ -1054,6 +1054,10 @@ ground yet.
   tent always, 3-5 ridge tents, a bell tent half the time; the spit in the yard, the lookout and 1-2 weapon racks at
   its edge, loot by the captain's tent. One narrow overgrown track (`condition: "abandoned"`) - a compound with no
   road is dropped. Its occupants are the creature camp `banditCamp` (a different folder: the ids do not clash).
-  Odds 0.4 in the bluebell wood and the maquis (the red bush has no list of its own).
-- Checked: 40 layout seeds, nothing dropped; the default world has 7, each with its band (occupants probe).
+  In most biomes (the owner's call): the default list (odds 0.3, so every biome naming none) and the woods' and
+  hills' own lists (0.2-0.4; the high fells and alps lowest). Its site wants some cover (0.15-0.95: a wood, scrub, a
+  few trees). Not on bare ground: polar desert, ice peaks, salt flat, sand sea, desert and frozen bog now have
+  their own list, the default one without it.
+- Checked: 40 layout seeds, nothing dropped. Over 3 default-config worlds, 24 placed in 14 biomes (about 4 in 10
+  rolls find a spot). The default world has 38, each with its band, and the vale 1 (occupants probe).
 - Not yet: hidden ground (a ravine or a hollow), a palisade, tents in an army camp or a fair (the generator would serve).
