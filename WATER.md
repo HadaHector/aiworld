@@ -146,6 +146,25 @@ a mountain lake above the sea does not yet.
   water level. Nothing keeps a creature that is knocked into water from drowning (it has no
   breath). The bank hop uses the ordinary jump, so a high bank may need the dive-and-rise step.
 
+## Beaches and cliffs (2026-12-07)
+
+The land used to be blended into the seabed across the coastline (`lerp(seabed, land, smoothstep(-1, 1,
+landmass))`), which put the waterline in the middle of the blend, where it is steepest: the ground stood
+3-15 m up at the water's edge even on the vale's lowest coasts, too steep for a fishing hamlet anywhere.
+Now `coastHeight` (terrain/terrainSampler.ts) takes the height of the land behind the coast:
+- **Low land (under 15 m, `BEACH_LAND`)**: a beach. The blend is split at the coastline: the ground meets
+  the water 0.5 m up and rises inland along a curve flat at the water (landmass squared) till it meets
+  the land; seaward it falls the same way to the seabed, a shallow shelf (the owner's sketch: a long,
+  gentle ramp, then the land).
+- **High land (over 35 m), shore hills included**: a cliff. The old blend, narrowed to 0.3 of its width
+  (`CLIFF_BLEND`), so its face is steeper than the walk limit (52 degrees): the coast cannot be walked
+  along under it. Between 15 and 35 m the two are mixed.
+- Neither pulls land below the sea that was not: drowned land (land under the sea, off lakes and rivers)
+  went down a little (default seed 1338: 1.79% of land points to 1.46%). Vale seed 1234 (lowest tenth
+  of its coast): 3.6 m at the water and 14 m 30 m inland, now 1.3 and 8 m; coast rays with an
+  unwalkable face 10 m high: 49 of 94, now 69. Seed 1236: 105 of 144, now 120.
+- Still few hamlets in the vale (0-1 in seeds 1234-1240): its coast is mostly shore hills, now cliffs.
+
 ## Water at its own level (SLICE.md W10, W11, G1 stopgap)
 
 Built 2026-11-20 for the vertical slice. **Off by default**: a world turns it on in its `world` shape, so

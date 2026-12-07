@@ -139,6 +139,36 @@ const OCEAN_FLOOR_DEPTH = -14;
 const OCEAN_FLOOR_NOISE_FREQUENCY = 0.03;
 const OCEAN_FLOOR_NOISE_SCALE = 1.5;
 
+/**
+ * The land's fall into the sea. A blend from the seabed to the land across the coastline puts the
+ * waterline in its middle, where it is steepest: a cliff where the land behind stands high - kept so -
+ * but a bank some 10 m up at the water even where it is low. Where the land behind is low the blend is
+ * split at the coastline (landmass 0) instead: the ground meets the water at SHORE_HEIGHT, rises inland
+ * along a curve flat at the water (the beach) till it meets the land, and falls seaward the same way to
+ * the seabed (a shallow shelf) - the owner's sketch, 2026-12-07: a long, gentle ramp, then the land.
+ * Between BEACH_LAND's heights the two are mixed, and over the higher the bank narrows to a cliff
+ * (CLIFF_BLEND). Neither pulls land below the sea that was not.
+ */
+const SHORE_HEIGHT = 0.5;
+/** How the beach curve bends: the landmass (0 at the coast, 1 inland) to this power. Higher, a wider,
+ *  flatter beach and a steeper rise behind it. */
+const SHORE_CURVE = 2;
+/** The land's height behind the coast at which the beach gives way to the old bank: all beach under the
+ *  first, all bank over the second. */
+const BEACH_LAND: [number, number] = [15, 35];
+/** Where the land behind is high the bank's blend is narrowed to this share of its width: a cliff
+ *  steeper than the walk limit (DEFAULT_MOTOR.maxSlope), not a slope to walk along the coast on. */
+const CLIFF_BLEND = 0.3;
+function coastHeight(seabed: number, land: number, landmass: number): number {
+  const beachWeight = 1 - smoothstep(BEACH_LAND[0], BEACH_LAND[1], land);
+  const width = lerp(CLIFF_BLEND, 1, beachWeight);
+  const bank = lerp(seabed, land, smoothstep(-width, width, landmass));
+  if (beachWeight <= 0) return bank;
+  const foot = Math.min(SHORE_HEIGHT, land);
+  const beach = landmass >= 0 ? lerp(foot, land, Math.pow(Math.min(1, landmass), SHORE_CURVE)) : lerp(foot, seabed, smoothstep(0, 1, -landmass));
+  return lerp(bank, beach, beachWeight);
+}
+
 // Absolute target lake-surface height, applied via lerp (not a relative carve like rivers/boundary
 // hills) so a lake reads as a clean, flat, undisturbed body of water at its core and fringe
 // regardless of what the surrounding terrain is doing - real lakes are level, unlike hills.
@@ -232,7 +262,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     const area = sampleArea(x, z);
     const hillFade = smoothstep(RIVER_HILL_SUPPRESSION_INNER, RIVER_HILL_SUPPRESSION_OUTER, area.riverGap);
     const land = zoneHeight(x, z, area.areaWeights) + hillAt(area, x, z) * hillFade;
-    return lerp(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), smoothstep(-1, 1, area.landmass));
+    return coastHeight(oceanFloorAt(x, z), lerp(land, LAKE_TARGET_HEIGHT, area.lakeFactor), area.landmass);
   };
   const riverProfiles: RiverProfile[] = content.world.riverLevels ? timed("Levelling rivers", () => buildRiverProfiles(riverField.polylines, groundBeforeRiver, WATER_SURFACE, seed)) : [];
   const waters = createFlatWaters();
@@ -349,8 +379,8 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     // road cut through a coastal hill was pulled down by the blend after the cut, below the water
     // (WATER.md, *Roads*). A road over the water is bridged (bridges.ts), which grades nothing.
     const oceanFloorHeight = oceanFloorAt(worldX, worldZ);
-    const landBlend = smoothstep(-1, 1, area.landmass);
-    const blendedHeight = ownLevels ? carveOwnLevels(lerp(oceanFloorHeight, landHeight, landBlend)) : lerp(oceanFloorHeight, landHeight, landBlend);
+    const coast = coastHeight(oceanFloorHeight, landHeight, area.landmass);
+    const blendedHeight = ownLevels ? carveOwnLevels(coast) : coast;
     const valleyed = dryValleys ? dryValleys.carve(worldX, worldZ, blendedHeight) : blendedHeight;
     let height = valleyed;
     let roadGap = Infinity;
