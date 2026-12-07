@@ -132,7 +132,9 @@ export function* mapTileSteps(ground: MapGround, tx: number, tz: number, things?
       let g: number;
       let b: number;
       const waterLine = Math.max(SEA_LEVEL, sample.waterSurface);
-      if (!sample.isLand || sample.height < waterLine) {
+      // Water where the ground is under it, not where the area field says sea: a sea cliff's foot stands
+      // past the field's coastline (terrainSampler.ts, coastHeight), dry ground the game draws as land.
+      if (sample.height < waterLine) {
         const t = Math.min(1, (waterLine - sample.height) / DEEP);
         r = SHALLOW[0] + (OCEAN[0] - SHALLOW[0]) * t;
         g = SHALLOW[1] + (OCEAN[1] - SHALLOW[1]) * t;
