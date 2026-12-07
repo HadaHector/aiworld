@@ -462,10 +462,10 @@ export function createDebugMap(
     if (featuresByCell) return featuresByCell;
     featuresByCell = new Map();
     for (const feature of features) {
-      // The cell it was placed for, where known (not always the nearest: a hamlet walks to the coast, a mine
-      // into its slope); else the nearest.
-      let best = feature.cell ?? feature.settlement?.cellId ?? -1;
-      let bestDistance = best >= 0 ? -1 : Infinity;
+      // Shown where it stands: the cell it is in (the nearest site), which need not be the cell it was placed
+      // for - a hamlet walks to the coast, a mine into its slope.
+      let best = -1;
+      let bestDistance = Infinity;
       cellSites.forEach((site, index) => {
         const d = (site.x - feature.x) * (site.x - feature.x) + (site.z - feature.z) * (site.z - feature.z);
         if (d < bestDistance) {
@@ -745,7 +745,8 @@ export function createDebugMap(
         const rollCounts = rolled === "settlement" || rolled === "caveMouth";
         const lines = [`<b>#${site.index}</b> ${held ? held.join("<br>") : "<i>empty</i>"}`];
         if (rollCounts) lines.push(`rolled: ${rolled}`);
-        if (!held && why?.note) lines.push(why.note);
+        // (A cell whose feature stands in another cell's ground shows empty: its note is the placement's, not news.)
+        if (!held && why?.note && !why.placed) lines.push(why.note);
         else if (!held && shortReason && rolled !== "none" && rollCounts) lines.push(shortReason.slice(rolled.length + 2));
         const detail = why ? why.checks.map((c) => `  ${describeCheck(c)}  (stopped ${c.failed} of ${c.reached})`).join("\n") : "";
         const tag = document.createElement("div");
