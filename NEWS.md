@@ -6,6 +6,11 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
+## 2026-12-08
+
+- **World, anyone relying on rivers or lakes.** Rivers now run to the open ocean, or join a river that does; none
+  ends in a lake, so lakes have no rivers any more (WATER.md). Terrain changes wherever rivers moved.
+
 ## 2026-12-07
 
 - **World, Assets, Gameplay, Narrative.** Feature placement changed (PLACEMENT.md): each biome's `featureFill`
