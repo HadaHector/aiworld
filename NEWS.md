@@ -8,6 +8,13 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-08
 
+- **World, Assets, Narrative, anyone editing biomes.** Settlements are counted per zone by the biome's
+  `settlements` rows (defaults.json5) and can no longer be listed in `features` (a load error). A new kind, such
+  as a small settlement or an outpost, is a feature kind of type `settlement` and goes in those rows
+  (packs/README.md, PLACEMENT.md).
+- **World, Assets.** Roads between settlements are always highways, roads to features are a class lower
+  (FEATURES.md), so roadside features see mostly highways and tracks. Tracks now grade the ground like roads
+  (roadConfig.ts); only abandoned ones don't. The bandit camp has no road.
 - **World, anyone relying on rivers or lakes.** Rivers now run to the open ocean, or join a river that does; none
   ends in a lake, so lakes have no rivers any more (WATER.md). Terrain changes wherever rivers moved.
 
