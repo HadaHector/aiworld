@@ -8,6 +8,9 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-08
 
+- **World, Assets.** Every road bridge is now a stone arch bridge (props/bridge.json5); the timber one is
+  props/timberBridge.json5, for a zone to name with `roadBridge`. Bridges are built in one piece, not cut into
+  24 m stretches like walls (compound.ts `wallStretches`, worldData.ts), and tracks level a 1 m verge each side.
 - **World, Assets, Narrative, anyone editing biomes.** Settlements are counted per zone by the biome's
   `settlements` rows (defaults.json5) and can no longer be listed in `features` (a load error). A new kind, such
   as a small settlement or an outpost, is a feature kind of type `settlement` and goes in those rows
