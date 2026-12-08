@@ -1,0 +1,15 @@
+// A charcoal clamp: wood stacked round a stake and turfed over into a low dome, burning slow for days
+// with the air kept from it - smoke seeping white from the vents round its shoulder and the flue at its
+// top - and now and then gone cold. A ladder leans on it for the burner to climb up and stop a vent.
+{
+  name: "Charcoal clamp",
+  type: "charcoalClamp",
+  variants: 4,
+  // Its smoke, from every vent (PROP_EFFECTS.md).
+  effects: [{ mount: "vent", effect: "smoke.clamp", extra: [], scale: 1 }],
+  parts: {
+    turf: { material: "turf", tints: [[1, 1, 1], [0.92, 0.9, 0.85], [0.85, 0.82, 0.75]] },
+    char: { material: "charredWood", tints: [[1, 1, 1]] },
+    wood: { material: "roundLog", tints: [[0.85, 0.8, 0.72]] },
+  },
+}

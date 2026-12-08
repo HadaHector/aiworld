@@ -100,7 +100,89 @@ export function buildTent(spec: TentSpec, rng: () => number, far = false, measur
   /** Slots for furniture, by spot: where and facing, and how far from the wall its back may lie. */
   let place: (at: TentSpec["furnish"][number]["at"], bounds: [number, number, number, number]) => Piece | null;
 
-  if (spec.style === "bell") {
+  if (spec.style === "hut") {
+    // A cone of poles leaned together from the ground, covered all over (turf on it, bark within), its
+    // tips crossing out of its top, lashed. Its doorway is a gap between two of them - `door` wide at
+    // the foot, narrowing up the slope to a lintel `wall` high - the covering carrying on above it.
+    const R = roll(spec.width, rng) / 2;
+    const lintel = Math.min(wh, H * 0.62);
+    const n = far ? 9 : 15;
+    const halfDoor = Math.asin(Math.min(0.9, dw / 2 / R));
+    // The seams: either side of the door, the rest evenly round the back.
+    const edges: number[] = [-halfDoor];
+    for (let k = 1; k <= n; k++) edges.push(halfDoor + ((Math.PI * 2 - halfDoor * 2) * (k - 1)) / n);
+    const pt = (a: number, r: number, y: number): Vec3 => [Math.sin(a) * r, y, Math.cos(a) * r];
+    /** On the cone at angle a, height y (it meets the ground a little under 0, so it never floats). */
+    const on = (a: number, y: number): Vec3 => pt(a, R * (1 - (y + 0.1) / (H + 0.1)), y);
+    const apex: Vec3 = [0, H, 0];
+    for (let k = 0; k <= n; k++) {
+      const a0 = edges[k];
+      const a1 = k === n ? edges[0] + Math.PI * 2 : edges[k + 1];
+      const am = (a0 + a1) / 2;
+      const nrm = unit([Math.sin(am) * (H + 0.1), R, Math.cos(am) * (H + 0.1)]);
+      const dip = (p: Vec3, amount: number): Vec3 => [p[0] - nrm[0] * amount, p[1] - nrm[1] * amount, p[2] - nrm[2] * amount];
+      const out = (p: Vec3): Vec3 => [p[0] + nrm[0], p[1] + nrm[1], p[2] + nrm[2]];
+      if (k === 0) {
+        // The doorway: open to the lintel, covered above it.
+        const l0 = on(a0, lintel), l1 = on(a1, lintel);
+        sheet(c, [l0, l1, apex], out(on(am, (lintel + H) / 2)));
+        continue;
+      }
+      const e0 = on(a0, -0.1), e1 = on(a1, -0.1);
+      const m0 = on(a0, H * 0.45), m1 = on(a1, H * 0.45);
+      if (far) {
+        sheet(c, [e0, e1, m1, m0], out(on(am, H * 0.2)));
+        sheet(c, [m0, m1, apex], out(on(am, H * 0.7)));
+      } else {
+        // Sagging a little between the poles, the turf's weight on it.
+        const lowMid = dip(on(am, H * 0.22), sag);
+        const highMid = dip(on(am, H * 0.7), sag * 0.6);
+        for (const [p, q] of [[e0, e1], [e1, m1], [m1, m0], [m0, e0]] as [Vec3, Vec3][]) sheet(c, [p, q, lowMid], out(lowMid));
+        for (const [p, q] of [[m0, m1], [m1, apex], [apex, m0]] as [Vec3, Vec3][]) sheet(c, [p, q, highMid], out(highMid));
+      }
+      // In the way up to well over a head, leaning in as it does.
+      const top = Math.min(H * 0.6, 3.2);
+      const inner = (a: number, y: number, d: number): Vec3 => pt(a, R * (1 - (y + 0.1) / (H + 0.1)) + d, y);
+      colliders?.hull([inner(a0, 0, -0.15), inner(a1, 0, -0.15), inner(a0, 0, 0.15), inner(a1, 0, 0.15), inner(a0, top, -0.15), inner(a1, top, -0.15), inner(a0, top, 0.15), inner(a1, top, 0.15)]);
+    }
+    // The poles: one up each seam, under the covering (seen from within), crossing out of its top -
+    // their tips splayed - lashed where they cross.
+    if (!far) {
+      for (const a of edges) {
+        const foot = pt(a, R - 0.15, -0.2);
+        const tip: Vec3 = [-Math.sin(a) * 0.55, H + 0.9 + rng() * 0.5, -Math.cos(a) * 0.55];
+        pole(shape, foot, tip, 0.07 + rng() * 0.03, wood);
+      }
+      // The lintel across the doorway's head, on the two door poles' outside.
+      const l0 = pt(edges[0], R * (1 - (lintel + 0.1) / (H + 0.1)) + 0.12, lintel + 0.05);
+      const l1 = pt(edges[1], R * (1 - (lintel + 0.1) / (H + 0.1)) + 0.12, lintel + 0.05);
+      const sx = (l1[0] - l0[0]) * 0.12;
+      pole(shape, [l0[0] - sx, l0[1], l0[2]], [l1[0] + sx, l1[1], l1[2]], 0.09, wood);
+      // A lashing round the crossing, under the tips.
+      shape.cylinder(between3([0, H - 0.45, 0], [0, H + 0.15, 0]), 0.6, 0.2, rope, { ends: rope });
+    }
+    door = { x: 0, z: R };
+    place = (at, [minX, maxX, minZ, maxZ]) => {
+      const r = Math.max(-minX, maxX, -minZ, maxZ);
+      const back = -minZ;
+      if (at === "centre") {
+        const p = { x: 0, z: -0.2, fx: 0, fz: 1, r };
+        return fits(p) ? p : null;
+      }
+      // Well in from the foot, where the cone is high enough over it.
+      const dist = R - 1 - back;
+      if (dist < 0.5) return null;
+      const angles: number[] = [];
+      for (let a = 0; a <= Math.PI - halfDoor - 0.35; a += 0.3) angles.push(Math.PI - a, Math.PI + a);
+      for (const a of at === "back" ? angles.slice(0, 4) : angles.slice(3)) {
+        const p = { x: Math.sin(a) * dist, z: Math.cos(a) * dist, fx: -Math.sin(a), fz: -Math.cos(a), r };
+        if (fits(p)) return p;
+      }
+      return null;
+    };
+    // The way in, kept clear.
+    pieces.push({ x: 0, z: R - 1, fx: 0, fz: 1, r: 0.9 });
+  } else if (spec.style === "bell") {
     const R = roll(spec.width, rng) / 2;
     const n = far ? 10 : 18;
     const step = (Math.PI * 2) / n;

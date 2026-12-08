@@ -1,0 +1,10 @@
+// A pile of quarried limestone waiting to go into the kiln: pale grey blocks, broken to size.
+{
+  name: "Limestone pile",
+  type: "orePile",
+  orePile: { radius: [1.3, 1.8], lumps: [16, 24] },
+  parts: {
+    rock: { material: "roughStone", tints: [[0.9, 0.88, 0.82], [0.82, 0.8, 0.75]] },
+    ore: { material: "roughStone", tints: [[0.95, 0.93, 0.87]] },
+  },
+}

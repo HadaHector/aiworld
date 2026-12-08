@@ -1,0 +1,10 @@
+// A heap of burnt lime drawn from a kiln's eye: white lumps, crumbling, a little limestone not burnt through.
+{
+  name: "Lime heap",
+  type: "orePile",
+  orePile: { radius: [1.1, 1.5], lumps: [14, 20] },
+  parts: {
+    rock: { material: "plaster", tints: [[1, 1, 0.97], [0.94, 0.93, 0.9]] },
+    ore: { material: "smoothStone", tints: [[0.78, 0.76, 0.7]] },
+  },
+}

@@ -1,0 +1,10 @@
+// A heap of charcoal raked out of a clamp to cool: black lumps, glinting dull.
+{
+  name: "Charcoal heap",
+  type: "orePile",
+  orePile: { radius: [1.3, 1.8], lumps: [18, 26] },
+  parts: {
+    rock: { material: "smoothStone", tints: [[0.13, 0.125, 0.12], [0.1, 0.1, 0.1]] },
+    ore: { material: "charredWood", tints: [[0.7, 0.68, 0.68]] },
+  },
+}

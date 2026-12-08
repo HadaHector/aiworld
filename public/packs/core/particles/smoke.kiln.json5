@@ -1,0 +1,8 @@
+// A lime kiln's smoke: a broad, pale plume off the charge in its pot, rising steady and leaning with
+// the air. Authored for the pot's mount (size 1). Loops.
+{
+  loop: true,
+  emitters: [
+    { sprite: "smoke", blend: "alpha", rate: 3, life: [5, 7], shape: { sphere: 0.6 }, direction: [0.15, 1, 0.08], spread: 14, speed: [0.6, 0.95], gravity: -0.08, drag: 0.15, spin: [-0.25, 0.25], size: [[0, 1.0], [1, 5.0]], colour: [[0, "#b8b2a878"], [0.3, "#aaa49a68"], [1, "#9a958e00"]] },
+  ],
+}

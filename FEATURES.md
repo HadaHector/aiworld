@@ -53,7 +53,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Apiary: skeps or hives on a bench | S | a flowery slope | meadow, heather moor, maquis | 3 | 2 | 1 |
 | Logging camp: stumps, log piles, bunkhouse | M | dense wood | snowy taiga, autumn wood, bluebell wood | 1, 3, clearing as stumps | 4 | 2 |
 | Abandoned logging camp: the same camp given up - roofs sagging, the yard greening, the felling grown back with birch and rowan, logs rotting where they lay, no fire or lamp | M | dense wood | snowy taiga, autumn wood, bluebell wood | the camp's own kind, own buildings and props (not a general condition) | 5 | 3 |
-| Charcoal burners: smoking earth mounds, wood stacks | S-M | in the wood | bluebell wood, autumn wood | 3, 4 (mounds), 9 (smoke) | 4 | 2 |
+| Charcoal burners: smoking earth mounds, wood stacks (built with the lime kiln as one site: `features/charcoalBurners.json5` - see *Charcoal and lime burners* below) | S-M | in the wood | bluebell wood, autumn wood | 3, 4 (mounds), 9 (smoke) | 4 | done |
 | Quarry (exists) | M | a hillside | maquis, heather moor, windswept fell | - | 3 | done |
 | Mine: an adit in the hill, spoil heaps, a winch house, ore carts | M | a hillside | (Mountains), windswept fell, desert range | 4 (adit: the quarry cut plus a hole) | 4 | 3 |
 | Open-pit / placer gold workings, sluices along a stream | M | a stream | desert range, red bush, alpine meadow | 4, 6 | 3 | 3 |
@@ -74,7 +74,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Windmill (post or tower mill) | S | a rise, open ground | meadow, frost steppe, heather moor, sage hills | 7 (round), 9 (sails) | 4 | 3 |
 | Sawmill with a water-driven saw, plank stacks | M | a river in the wood | snowy taiga, autumn wood | 6, 3 | 3 | 3 |
 | Bloomery / smelter and forge by a mine | M | near a mine | desert range, windswept fell, green alps | 1, 9 | 3 | 3 |
-| Lime kiln: stone kilns built into a bank | S | a bank | maquis (limestone), heather moor | 4, 9 | 2 | 2 |
+| Lime kiln: stone kilns built into a bank (first pass built freestanding, a ramp up its back, in the charcoal burners' site - see *Charcoal and lime burners* below; not yet into a bank, nor a site of its own) | S | a bank | maquis (limestone), heather moor | 4, 9 | 2 | 2 |
 | Pottery with kilns and a drying yard | S-M | clay, a river | maquis, red bush, savanna | 1, 3, 9 | 2 | 2 |
 | Tannery with dye and soaking pits | M | downstream of a town | reed marsh, meadow | 1, 6 | 2 | 2 |
 | Dye works: colourful vats and cloth drying on frames | M | a river | maquis, rainforest | 1, 3, 6 | 4 | 2 |
@@ -1065,3 +1065,41 @@ ground yet.
 - Checked: 40 layout seeds, nothing dropped. Over 3 default-config worlds, 24 placed in 14 biomes (about 4 in 10
   rolls find a spot). The default world has 38, each with its band, and the vale 1 (occupants probe).
 - Not yet: hidden ground (a ravine or a hollow), a palisade, tents in an army camp or a fair (the generator would serve).
+
+## Charcoal and lime burners (2026-12-08, task #21)
+
+The owner's calls: one site with both, not two features; the clamp a prop with smoke, not a terrain stamp; a new
+turf hut for the burners; the kiln freestanding with a ramp, not built into a hillside.
+
+- **The turf hut** (`buildings/turfHut.json5`): a new tent `style`, `hut` (`buildings/tent.ts`) - a cone of poles
+  leaned together from the ground, covered (here in turf, bark within), the poles' tips crossing out of its top and
+  lashed; its doorway a gap between two poles, `door` wide at the foot, narrowing up the slope to a lintel `wall`
+  high, the covering carried on above it. About 6 m across and tall; it collides as a ring of leaning hulls, the
+  doorway free; a bed at the back, sometimes a second, sacks and a stool, placed well in from the foot where the
+  cone is high enough.
+- **Turf** (`buildingMaterials/turf.json5`): cut sods in staggered courses (1.5 x 0.75 m, twice life size), each
+  its own green, bare earth in patches, the dark soil of each sod's lower edge and of the joints showing. A
+  building material (the hut is a building): the array has 28 of its 32 now.
+- **Props** (`props/generators/burners.ts`):
+  - `charcoalClamp`: a low turf dome, 7-8 m across, its outline wandering a little; charred vents round its
+    shoulder and a flue at its top - its `vent` mounts, for the smoke `smoke.clamp` (thick, white-grey, slow,
+    hanging low); burning 85% of the time, else cold; a ladder leaning on it now and then. One hull.
+  - `clampStack`: a clamp being stacked - billets on end round a tall stake in two tiers, leaning in; no turf yet.
+  - `limeKiln`: a squat battered stone tower, about 7 m square and 5 m tall, quoins at its corners; at its front the
+    draw-eye, an arched recess (dressed voussoirs) with the fire in it (its `eye` mount: flame and embers, and a
+    dull red light); its top a rubble ring round the pot, charged to the brim with limestone, smoking (`top`:
+    `smoke.kiln`, a broad pale plume). Up its back a ramp of earth between stone walls with a coping, rise over run
+    0.5-0.55 (29 degrees: the player walks 52), walked up onto the kiln's top. The tower and the ramp each a hull.
+    The ramp makes it about 17 m long.
+  - `charcoalHeap`, `limeHeap`, `limestonePile`: the ore pile's generator with other stone - black lumps, white
+    burnt lime, pale quarried blocks.
+- **The feature** (`features/charcoalBurners.json5`): a polygon yard of 19-25 m in a wood (cover 0.35-0.95,
+  gentle); a turf hut always, a second half the time, a tool shed by chance; the kiln first of the props (the
+  biggest: it wants the room) at the yard's edge, its eye to the yard and its ramp out into the wood; 1-2 clamps,
+  a stack being built, charcoal heaps in the yard; limestone piles and burnt lime by the edge, cordwood and log
+  stacks round it, logs along the haul trail; a campfire, sacks by the huts. A track to a settlement, no fence.
+  Biomes: bluebell and autumn wood 0.5, snowy taiga and maquis 0.3.
+- Checked: model shots of each piece (lit, overdraw: no overlaps), 16 layouts (a hut in every one, the kiln in 11:
+  where it is dropped the edge had no room for its ramp). Not yet looked at in a world (no world runs that day).
+- Not yet: the kiln into a bank as FEATURES.md first meant (and a lime kiln site of its own in the maquis and the
+  moor), the burners themselves as people, a cold or abandoned site.
