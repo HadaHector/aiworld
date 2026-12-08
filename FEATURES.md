@@ -1056,8 +1056,8 @@ ground yet.
   barrel, sacks).
 - **The feature** (`features/banditCamp.json5`): a polygon yard of 15-19 m, ground with cover round it; the wall
   tent always, 3-5 ridge tents, a bell tent half the time; the spit in the yard, the lookout and 1-2 weapon racks at
-  its edge, loot by the captain's tent. One narrow overgrown track (`condition: "abandoned"`) - a compound with no
-  road is dropped. Its occupants are the creature camp `banditCamp` (a different folder: the ids do not clash).
+  its edge, loot by the captain's tent. No road (the owner, 2026-12-08; it had one narrow overgrown track): it stands on
+  its own, like the druid grove, and is never dropped for want of one. Its occupants are the creature camp `banditCamp` (a different folder: the ids do not clash).
   In most biomes (the owner's call): the default list (odds 0.3, so every biome naming none) and the woods' and
   hills' own lists (0.2-0.4; the high fells and alps lowest). Its site wants some cover (0.15-0.95: a wood, scrub, a
   few trees). Not on bare ground: polar desert, ice peaks, salt flat, sand sea, desert and frozen bog now have

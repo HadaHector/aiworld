@@ -101,8 +101,9 @@ no longer do so.
   (`ROAD_TRACK_HEURISTIC_WEIGHT`), so neighbouring camps tend to share a track instead of running side by side.
 - A switchback is drawn only where the road climbs through the corner (down one leg, up the other); any other
   sharp turn is a plain bend.
-- **Tracks and abandoned tracks don't grade the ground** (2026-12-05): paint and a little wear, the land at its own
-  height, but for the approach to a bridge (`RoadClass.ungraded`).
+- **Abandoned tracks don't grade the ground** (2026-12-05; tracks too until 2026-12-08, when the owner had them graded
+  like roads, now that features' roads are mostly tracks): paint and a little wear, the land at its own height, but
+  for the approach to a bridge (`RoadClass.ungraded`).
 - A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 

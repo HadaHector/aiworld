@@ -192,7 +192,9 @@ export const ROAD_CLASSES: readonly RoadClass[] = [
   { id: "highway", minTraffic: 6, width: 1.25, profile: { crown: 0.75, ditch: { at: 10, depth: 2.1, width: 2.4 }, sink: 0, median: 2 } },
   { id: "road", minTraffic: 1, width: 1, profile: { crown: 0.45, ditch: { at: 10, depth: 1.2, width: 2.2 }, sink: 0, median: 2 } },
   // Worn into the ground, no made edge.
-  { id: "track", minTraffic: 0, width: 0.5, ungraded: true, profile: { crown: 0, ditch: null, sink: 0.45, median: 0 } },
+  // Graded into the ground like the others (the owner, 2026-12-08): only an abandoned one is left at the
+  // ground's own level.
+  { id: "track", minTraffic: 0, width: 0.5, profile: { crown: 0, ditch: null, sink: 0.45, median: 0 } },
   // Never picked by traffic (no traffic reaches Infinity): a stretch is given it when every route over
   // it leads to a place whose road block says `condition: "abandoned"` (see roadNetwork.ts). A
   // narrower track, trodden hardly at all, grass through its middle, painted as overgrown.

@@ -1,4 +1,4 @@
-// A bandit camp: a ring of tents round a trodden yard in the wood, up a narrow track - low ridge tents for
+// A bandit camp: a ring of tents round a trodden yard in the wood, off any road - low ridge tents for
 // the band, the captain's big walk-in wall tent, now and then a round bell tent - a lookout on stilts
 // at the yard's edge, a cooking spit over the fire in the middle, racks of spears and axes, and the
 // loot piled by the captain's tent (FEATURES.md, *Bandit hideout*).
@@ -58,9 +58,8 @@
       ],
     },
   },
-  // Hardly on a road: one narrow overgrown track (roadConfig's abandoned class) to a settlement or a
-  // dead end - every compound needs a road reaching it, or it is dropped.
-  road: { importance: 0.3, links: [1, 1], wants: ["settlement"], maxLength: 2500, condition: "abandoned" },
+  // No road (the owner, 2026-12-08): a hideout is found, not driven to - it stands on its own, like the
+  // druid grove, and is never dropped for want of one.
   quest: {
     tags: ["bandits", "hostile", "remote", "wood"],
     objects: [
