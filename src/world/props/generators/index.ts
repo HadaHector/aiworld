@@ -5,7 +5,7 @@ import { heap, signpost, trough, well } from "./yard";
 import { drystoneWall, railFence } from "./walls";
 import { fingerArm, fingerpost } from "./signs";
 import { antlerMount, campfire, firewoodStack, gameGallows, herbBundle, hideFrame, houndKennel } from "./lodge";
-import { pierBridge } from "./bridges";
+import { archBridge, pierBridge } from "./bridges";
 import { gravePost, headstone, lychgate, tomb, urn } from "./graves";
 import { altar, armchair, banner, bed, bench, cabinet, candles, chair, chandelier, chest, counter, fireplace, lantern, rack, sack, sconce, stool, stove, table, wallTorch } from "./furniture";
 import { crystals } from "./crystals";
@@ -32,6 +32,7 @@ export const PROP_GENERATORS: Record<string, PropGenerator> = {
   fingerpost,
   fingerArm,
   pierBridge,
+  archBridge,
   railFence,
   headstone,
   gravePost,

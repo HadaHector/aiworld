@@ -145,13 +145,24 @@ that shapes all of it: the water is a single plane at sea level (see terrain/riv
 so a river is a channel cut below 0 wherever it runs. A stream high in the hills is then a deep cut
 valley, not a brook at its own level - small high streams would want water of their own height.
 
-### One kind of bridge
+### Two kinds of bridge
 
-Every bridge is the same: stone-brick piers carrying a timber deck (`pierBridge`, props/bridge.json5;
-roads/bridges.ts places them, and each zone names its own with `roadBridge`). More kinds, each a line
-generator and a prop file, chosen by zone - and by road class, once a zone can name one per class:
+Every road's bridge is now the stone arch bridge (`archBridge`, props/bridge.json5, task #20, 2026-12-08); the
+old one - stone-brick piers carrying a timber deck - is `timberBridge` (`pierBridge`), for a zone to name with
+`roadBridge`. roads/bridges.ts places them.
 
-- a stone arch bridge: piers with round arches between them, parapet walls (highways, stony zones);
+The stone bridge: a level paved top at the road's hump's highest, with a straight ramp (15-18 %) down to the
+road at each end - its own profile over the road's deck (the road's planned heights, which the rest of the
+game reads, still hump; only at the ends do the two meet). Arches only where the top leaves an opening of
+1.5 m over the water (the water guessed 1.8 m under the lower end: a bridge ends on firm bank), the rest
+solid: as many arches as fit, no wider than twice the opening under the crest so a low bridge has smaller,
+rounder ones; round where they can spring from over the water, else a flatter segment springing from it.
+Piers with cutwaters, dressed voussoirs a hair proud, a solid parapet with a coping. In the way: paving,
+parapets, piers and ends, each arch's spandrel in slices.
+
+More kinds, each a line generator and a prop file, chosen by zone - and by road class, once a zone can
+name one per class:
+
 - a timber trestle: post-and-brace frames, a plank deck (tracks, wooded zones);
 - for a short, shallow crossing, a clapper bridge (stone slabs on stone piles) or a ford left as it
   is, the road wading through.

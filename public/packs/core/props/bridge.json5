@@ -1,24 +1,26 @@
-// A bridge where a road crosses a river: piers of stone brick every twenty-odd metres, a stone
-// abutment at each bank, carrying a timber deck - planks on two stringers - with a post-and-rail
-// handrail along each side. Laid along the road's deck (see src/world/roads/bridges.ts), humped a
-// little over the water.
+// A stone arch bridge where a road crosses a river - every road's bridge, unless its biome names
+// another (`roadBridge`; `timberBridge` is the timber deck on stone piers). As many arches as its
+// length needs, round where the deck stands high enough over the water and flatter where it is low,
+// on piers with cutwaters; a level paved top with a ramp up from each end; a solid parapet with a
+// coping along each side. Laid along the road's deck (see src/world/roads/bridges.ts).
 {
-  name: "Bridge",
-  type: "pierBridge",
-  // At twice life size, as everything is: its piers twenty-odd metres apart, its deck over half a
-  // metre thick, its rail at a hand's height still but of heavy lumber.
-  pierBridge: {
-    span: [20, 26],
-    deck: [0.56, 0.64],
-    rail: [1.05, 1.15],
-    lumber: [0.24, 0.3],
-    pier: [3.4, 4.2],
-    pierReach: [1.4, 1.8],
+  name: "Stone bridge",
+  type: "archBridge",
+  // At twice life size, as everything is: arches of 12-16 m, piers over 3 m thick, the parapet at a
+  // hand's height but heavy.
+  archBridge: {
+    span: [12, 16],
+    pier: [3, 3.6],
+    abutment: [3, 4],
+    ring: [0.9, 1.1],
+    fill: [0.5, 0.7],
+    ramp: [0.15, 0.18],
+    parapet: [1.1, 1.25],
+    parapetThick: [0.55, 0.65],
   },
   parts: {
     stone: { material: "stoneBricks", tints: [[1, 1, 1], [0.92, 0.9, 0.86]] },
-    deck: { material: "deckBoards", tints: [[0.75, 0.7, 0.62], [0.68, 0.63, 0.56]] },
-    beams: { material: "timber", tints: [[0.55, 0.5, 0.45]] },
-    rails: { material: "timber", tints: [[0.62, 0.56, 0.5]] },
+    dressed: { material: "dressedStone", tints: [[0.86, 0.84, 0.8], [0.8, 0.78, 0.74]] },
+    paving: { material: "flagstones", tints: [[0.9, 0.88, 0.84], [0.84, 0.82, 0.78]] },
   },
 }
