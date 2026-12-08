@@ -8,6 +8,9 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-08
 
+- **Everyone generating worlds.** A seed now builds exactly the same world in Node (server, probes) as in the
+  game: use `shuffled()` (src/world/rng.ts), never `sort(() => rng() - 0.5)`, which depends on the JavaScript
+  engine. Features that replaced a rejected one are re-rolled.
 - **World, Assets.** Every road bridge is now a stone arch bridge (props/bridge.json5); the timber one is
   props/timberBridge.json5, for a zone to name with `roadBridge`. Bridges are built in one piece, not cut into
   24 m stretches like walls (compound.ts `wallStretches`, worldData.ts), and tracks level a 1 m verge each side.
