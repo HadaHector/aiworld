@@ -66,7 +66,7 @@ export const lookout: PropGenerator = {
       const n = Math.max(4, Math.round((half * 2) / 0.45));
       for (let i = 0; i < n; i++) {
         const z = -half + ((i + 0.5) * half * 2) / n;
-        shape.box(moved(ORIGIN, [(rng() - 0.5) * 0.1, h - deck / 2, z]), [half + 0.05, deck / 2, half / n - 0.015], planks);
+        shape.box(moved(ORIGIN, [(rng() - 0.5) * 0.1, h - deck / 2, z]), [half + 0.05, deck / 2, half / n - 0.015], planks, { grain: "z" });
       }
       shape.solid([[-half, h - deck, -half], [half, h - deck, -half], [-half, h - deck, half], [half, h - deck, half], [-half, h, -half], [half, h, -half], [-half, h, half], [half, h, half]]);
     }
