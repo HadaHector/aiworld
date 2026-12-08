@@ -142,6 +142,17 @@ export function roadClassFor(traffic: number): RoadClass {
   return ROAD_CLASSES.find((roadClass) => traffic >= roadClass.minTraffic) ?? ROAD_CLASSES[ROAD_CLASSES.length - 1];
 }
 
+/** Every road between two settlements is a highway (task #19, the owner, 2026-12-08). */
+export const SETTLEMENT_ROAD_CLASS: RoadClass = ROAD_CLASSES.find((c) => c.id === "highway")!;
+
+/** A road that serves only features: a class below what its traffic would make it (highway a road, road a
+ *  track; a track stays one) - the highways are the settlements' (task #19). */
+export function featureRoadClassFor(traffic: number): RoadClass {
+  const graded = ROAD_CLASSES.filter((c) => Number.isFinite(c.minTraffic));
+  const at = graded.indexOf(roadClassFor(traffic));
+  return graded[Math.min(graded.length - 1, at + 1)];
+}
+
 /** A mine's gate: on its circle square to the way to its adit, on `side`; its road's approach a little
  *  further out. */
 function sideGate(x: number, z: number, radius: number, height: number, adit: { ux: number; uz: number }, side: number): SettlementGate {

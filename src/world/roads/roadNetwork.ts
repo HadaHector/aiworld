@@ -6,7 +6,7 @@ import type { FeatureSite } from "../features/featureSites";
 import { createRoadGraph, type RoadStretch } from "./roadGraph";
 import { angleBetween, chooseGate, type SettlementGate } from "../settlements/gates";
 import { GATE_PASS_SNAP, STREET_JOIN_BLEND } from "../settlements/settlementConfig";
-import { collectPlaces, roadClassFor, wanted, type Place } from "./places";
+import { collectPlaces, featureRoadClassFor, roadClassFor, SETTLEMENT_ROAD_CLASS, wanted, type Place } from "./places";
 import { simplify, removeLoops } from "../polyline";
 import { straighten, roundCorners, snapToNetwork, createSnapIndex, wobble, steepWidths, type ChordTest } from "./roadShaping";
 import { createBaseNoise2D } from "../terrain/noise";
@@ -959,7 +959,7 @@ export function createRoadPlanner(
     links.push({
       id: links.length,
       kind,
-      roadClass: roadClassFor(weight).id,
+      roadClass: (places[candidate.from].settlement && places[candidate.to].settlement ? SETTLEMENT_ROAD_CLASS : featureRoadClassFor(weight)).id,
       from: candidate.from,
       to: candidate.to,
       weight,
@@ -1199,7 +1199,7 @@ export function createRoadPlanner(
     links.push({
       id: links.length,
       kind: "spur",
-      roadClass: roadClassFor(place.importance).id,
+      roadClass: featureRoadClassFor(place.importance).id,
       from: place.id,
       to: home.id,
       featureId: place.feature!.id,
@@ -1310,7 +1310,7 @@ export function createRoadPlanner(
     links.push({
       id: links.length,
       kind: "spur",
-      roadClass: roadClassFor(place.importance).id,
+      roadClass: featureRoadClassFor(place.importance).id,
       from: place.id,
       to: -1,
       featureId: feature.id,
@@ -1369,10 +1369,11 @@ export function createRoadPlanner(
   let sharedNodes = 0;
   for (const uses of nodeUses.values()) if (uses > 1) sharedNodes++;
 
-  // Each stretch as grand as the traffic along it: where routes between important places run
-  // together, the road they share is a highway.
+  // A stretch that carries a road between two settlements is a highway; one that serves only features is a
+  // class below what its traffic would make it (task #19).
+  const betweenSettlements = (id: number): boolean => links[id] !== undefined && links[id].to >= 0 && !!places[links[id].from]?.settlement && !!places[links[id].to]?.settlement;
   for (const stretch of graph.stretches) {
-    const roadClass = roadClassFor(stretch.traffic);
+    const roadClass = [...stretch.routes].some(betweenSettlements) ? SETTLEMENT_ROAD_CLASS : featureRoadClassFor(stretch.traffic);
     stretch.roadClass = roadClass.id;
     stretch.widthScale = roadClass.width;
     // A road that leads only to abandoned places - every route over it ends at one - is one too.

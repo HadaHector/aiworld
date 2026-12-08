@@ -325,6 +325,10 @@ kind wants a road. Each place has:
    its class (highway, road, track), which sets its width and surface. So where the routes between
    important places run together, the road they share is a highway. With twice the nodes, the
    countryside must not become a mesh of identical roads.
+   **Since task #19 (the owner, 2026-12-08):** a stretch that carries a road between two settlements is a
+   highway, whatever its traffic; one that serves only features is a class below what its traffic would make it
+   (highway a road, road a track) - `SETTLEMENT_ROAD_CLASS` and `featureRoadClassFor` in roads/places.ts. Small
+   worlds 1234-1236: highways 0-1.6 km -> 3-15 km (every settlement road), feature roads mostly tracks now.
 
 **Spurs stop being a special case.** A quarry is a place allowed one link, and a low place's link
 may also end on the nearest road (a T-junction), as spurs do now.
