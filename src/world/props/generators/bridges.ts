@@ -165,7 +165,7 @@ export const archBridge: PropGenerator = {
     ring: { kind: "range", default: [0.9, 1.1], min: 0.2, doc: "the arch ring's depth (its voussoirs)" },
     fill: { kind: "range", default: [0.5, 0.7], min: 0.1, doc: "the stone and paving over an arch's crown" },
     ramp: { kind: "range", default: [0.15, 0.18], min: 0.02, doc: "the ramps' grade, up from each end to the level top" },
-    parapet: { kind: "range", default: [1.1, 1.25], min: 0.3, doc: "the parapet's height over the paving" },
+    parapet: { kind: "range", default: [0.88, 1.0], min: 0.3, doc: "the parapet's height over the paving" },
     parapetThick: { kind: "range", default: [0.55, 0.65], min: 0.1, doc: "the parapet's thickness" },
   },
   parts: ["stone", "dressed", "paving"],
