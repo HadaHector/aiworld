@@ -1,5 +1,5 @@
 import { sampleCounter, timed } from "../loadTimings";
-import { deriveSeed, mulberry32 } from "../rng";
+import { deriveSeed } from "../rng";
 import { smoothstep, lerp } from "../mathUtils";
 import { createAreaSampler, SEA_LEVEL, type AreaWeight, type AreaBounds } from "../cells/areaField";
 import { createBedrockSampler } from "../bedrock";
@@ -513,51 +513,23 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
   const rolls = timed("Rolling each cell's feature", () => rollCellFeatures(seed, landCellSites, sampleTerrain, kinds));
   // What each cell rolled and why it did or did not place (features/placementWhy.ts).
   const traces = rolls.map((roll, cell) => new CellTrace(cell, roll === NO_ROLL ? "none" : kinds[roll].id));
-  // The settlements first, in the cells that rolled one: they choose their ground by their own rules,
-  // and everything else keeps clear of them.
-  const settledCells = rolls.flatMap((roll, cell) => (roll !== NO_ROLL && kinds[roll].type === "settlement" ? [cell] : []));
-  let settlements = timed("Siting settlements", () =>
+  // The settlements first: each zone's count rolled from its biome's `settlements`, then the best ground in the
+  // zone for them (task #18). Everything else keeps clear of them. A settlement's cell is its own: whatever
+  // the cell rolled gives way, and its record says the settlement.
+  const settlements = timed("Siting settlements", () =>
     generateSettlementSites({
       seed,
-      cellSites: settledCells.map((cell) => landCellSites[cell]),
-      cellIds: settledCells,
+      cellSites: landCellSites,
       sampleTerrain,
       nameFor: (biome, id) => nameGenerator.settlementNameFor(biome.voiceId, id),
       traces,
     }),
   );
-
-  // A world must have a settlement: without one there is no road for anything to join, and every feature that
-  // wants one is dropped (the roll can come up empty in a small world, or the ground not suit). The cells whose
-  // biome lists a settlement are tried in a drawn order, each rolled one, until one is sited.
-  if (settlements.length === 0) {
-    const order = rolls
-      .flatMap((_, cell) => {
-        const chance = sampleTerrain(landCellSites[cell].x, landCellSites[cell].z).primaryBiome.features.find((c) => c.odds > 0 && kinds.some((k) => k.id === c.featureId && k.type === "settlement"));
-        return chance ? [{ cell, kind: kinds.findIndex((k) => k.id === chance.featureId), key: mulberry32(deriveSeed(seed, 906_000 + cell))() }] : [];
-      })
-      .sort((p, q) => p.key - q.key);
-    for (const { cell, kind } of order) {
-      const found = generateSettlementSites({
-        seed,
-        cellSites: [landCellSites[cell]],
-        cellIds: [cell],
-        sampleTerrain,
-        nameFor: (biome, id) => nameGenerator.settlementNameFor(biome.voiceId, id),
-        traces,
-      });
-      if (found.length > 0) {
-        rolls[cell] = kind;
-        traces[cell].note = "no settlement rolled anywhere: this cell was given one";
-        settlements = found;
-        break;
-      }
-    }
-  }
+  for (const settlement of settlements) rolls[settlement.cellId] = kinds.findIndex((kind) => kind.id === settlement.kindId);
 
   // Then the main roads, between the settlements on the land alone: everything after is placed knowing
   // where they run (PLACEMENT.md, *Roads*).
-  const settled = settlementFeatures(settlements, rolls, kinds);
+  const settled = settlementFeatures(settlements, kinds);
   const planner = timed("Routing main roads", () => createRoadPlanner(seed, settlements, sampleTerrain, settled));
   // (A settlement counts as road: a world of one has no main road, and its tracks start from it.)
   const roadDistance = createRoadDistance([...planner.mainLines, ...settlements.map((s) => [s, s])]);

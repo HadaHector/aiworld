@@ -132,7 +132,7 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   side nearest the gate faces it. A ring yard has nothing to turn, and a gate is found on the ring whatever the polygon is.
 - **A compound whose every gate is within the river margin** (corridor 75 m plus 20 m) takes one outside the corridor.
   Its gate may also face the nearest road, not only the settlement; the shorter track is taken.
-- **A world always has a settlement** (2026-12-06): if the roll gave none, or none could be sited, cells whose biome lists
+- **A world always has a settlement** (2026-12-06; replaced by task #18 below): if the roll gave none, or none could be sited, cells whose biome lists
   one are tried in a drawn order until one is. Without one nothing has a road and every feature that wants one is dropped
   (the vale: 3 of 7 seeds, 1234-1240). Not per zone: a zone without one still has none.
 - **A fixed yard height** (`site.level`, 2026-12-06): the fishing hamlet's yard is levelled to 3 m over the sea, on ground within 10 m
@@ -210,3 +210,15 @@ A first form, not the whole design: there is **no separate cell profile**; what 
   down was drawn from its zone's spots without looking at the roads already laid, so one could stand across a road
   (vale seed 16838: a druid grove with a road 9 m from its middle, its standing stone gone). `replace` now gets a
   `clear` test from the planner: the spot must be its footprint + 5 m from every road laid so far.
+- **Settlements counted first, then the best ground** (task #18, the owner, 2026-12-08): settlements are no longer a
+  cell's roll among the features. Each biome has `settlements` rows - `{ chance, kinds: { kind: weight } }`, each
+  row one more settlement with its chance, of a kind drawn by weight - rolled per zone before anything is placed
+  (default: 1, 0.7, 0.3, all `settlement`). Then every land cell's 12 candidates are scored, and the settlements are
+  claimed in rounds (every zone's first, then every zone's second...), each the best candidate left in its zone
+  900 m from every one claimed. A spot that misses a rule (border gap, relief, usable ground) is no longer thrown
+  away: it ranks below every spot that passes, least amiss first, measured in full only for a zone that runs out
+  of good ones - so every zone with a settlement style has its settlements, on its best ground. The "a world
+  always has a settlement" fallback is gone (every zone has one now). A settled cell's own roll gives way.
+  Default worlds 1234-1236: master 30-47 settlements, 3-7 zones without one; now 34-49, none without. Vale: 1 ->
+  1-3. Siting costs 0.8-1.2 s a default world (was about 0.25 s): every cell is scanned, not only the rolled ones.
+  A small settlement or a military outpost (the owner's example) is a new `settlement`-type kind to define.

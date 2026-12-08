@@ -4,7 +4,7 @@ import type { TreeRules } from "../foliage/foliageConfig";
 import type { SettlementStyle } from "../settlements/settlementConfig";
 import type { ColorAdjust } from "../materials/colorAdjust";
 import type { WeatherChance } from "../weather/weatherTypes";
-import type { FeatureChance } from "../features/featureTypes";
+import type { FeatureChance, SettlementRow } from "../features/featureTypes";
 
 /** Reserved for future differentiated border generation; only "smooth" is generated today. */
 export type BorderType = "smooth" | "mountain" | "river" | "cliff" | "wall";
@@ -184,8 +184,11 @@ export interface BiomeDefinition {
    *  round the camera (weather/precipitation.ts), blended across zones like the weather. */
   fallingLeaves: number;
   /** Which features this zone's cells hold (a quarry...) and how likely each is against the others -
-   *  see features/featureSites.ts. */
+   *  see features/featureSites.ts. Never a settlement: those are counted by `settlements`. */
   features: FeatureChance[];
+  /** How many settlements the zone gets and of what kinds: each row adds one with its chance, rolled per
+   *  zone before anything is placed; then the best ground in the zone is picked (settlements/settlementSites.ts). */
+  settlements: SettlementRow[];
   /** The share of the zone's open cells (those left once settlements and caves have theirs) that get a
    *  feature: a number drawn in this range once per zone. The `features` odds decide only which kinds. */
   featureFill: [number, number];

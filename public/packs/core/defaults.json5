@@ -67,11 +67,19 @@
     { weather: "storm", odds: 0.5 },
   ],
 
+  // How many settlements a zone of a biome that names none gets, decided before anything is placed: each
+  // row adds one with its `chance`, of a kind drawn from `kinds` by weight (settlement kinds, features/).
+  // Then every cell of the zone is scored and the best ground taken, 900 m apart at least - so a zone gets
+  // what it rolled wherever there is room, on the best ground it has, not the first that fits.
+  settlements: [
+    { chance: 1, kinds: { settlement: 1 } },
+    { chance: 0.7, kinds: { settlement: 1 } },
+    { chance: 0.3, kinds: { settlement: 1 } },
+  ],
   // What the cells of a biome that names none hold for their one major feature (see features/): each
   // kind as likely as its odds over the sum of them all. A feature is placed only where its ground suits
-  // it - a settlement on level, dry, inland ground - so a zone can end up with fewer than it wanted.
+  // it, so a zone can end up with fewer than it wanted. Never a settlement (`settlements` above).
   features: [
-    { feature: "settlement", odds: 0.8 },
     { feature: "coachingInn", odds: 0.5 },
     // Tried along the coast only (its `site.nearSea`): an inland cell finds no spot for it.
     { feature: "fishingHamlet", odds: 0.3 },

@@ -239,11 +239,11 @@ export interface FeatureInput {
 }
 
 /** The sited settlements as features. */
-export function settlementFeatures(settlements: SettlementSite[], rolls: number[], kinds: FeatureKindDef[]): FeatureSite[] {
+export function settlementFeatures(settlements: SettlementSite[], kinds: FeatureKindDef[]): FeatureSite[] {
   return settlements.map((settlement) => ({
     id: 0,
-    kindIndex: rolls[settlement.cellId],
-    kind: kinds[rolls[settlement.cellId]],
+    kindIndex: kinds.findIndex((kind) => kind.id === settlement.kindId),
+    kind: kinds.find((kind) => kind.id === settlement.kindId)!,
     x: settlement.x,
     z: settlement.z,
     areaId: settlement.areaId,

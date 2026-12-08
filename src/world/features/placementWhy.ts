@@ -55,7 +55,8 @@ export class CellTrace implements Trace {
   private readonly checks = new Map<string, CheckRecord>();
 
   readonly cell: number;
-  readonly rolled: string;
+  /** What it rolled - or, for a cell a settlement was sited in, that settlement's kind. */
+  rolled: string;
 
   constructor(cell: number, rolled: string) {
     this.cell = cell;

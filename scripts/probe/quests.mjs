@@ -603,7 +603,8 @@ async function generatedWorld(config, seed, weights = true, tweak = null) {
 }
 
 await section("the generator", async () => {
-  for (const [config, seeds] of [["tiny", 3], ["small", pick(2, 3)]]) {
+  // Small worlds only (the owner, 2026-12-08): a tiny one may hold a single settlement, with no road on to another.
+  for (const [config, seeds] of [["small", pick(2, 3)]]) {
     for (let s = 0; s < seeds; s++) {
       const seed = 4000 + s * 911;
       const tag = `${config} seed ${seed}`;

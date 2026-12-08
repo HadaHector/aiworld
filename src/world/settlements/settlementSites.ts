@@ -28,8 +28,10 @@ export interface SettlementSite {
   tier: SettlementTier;
   /** Gates sit on a circle this far out; streets and houses stay inside it. */
   radius: number;
-  /** The land cell (its index among all of them) whose roll put it here. */
+  /** The land cell (its index among all of them) it stands in. */
   cellId: number;
+  /** Its kind (a settlement feature kind's id), drawn from its zone's `settlements` row. */
+  kindId: string;
 }
 
 // Candidates are drawn inside each land cell rather than over a world-wide grid, so the search
@@ -83,13 +85,13 @@ const SCORE_FLATNESS = 0.55;
 const SCORE_WATER = 0.3;
 const SCORE_INLAND = 0.15;
 
-// Greedy claiming radius. Which cells are settled at all is their own roll (features/featureSites.ts),
-// so the settled cells are already a scatter rather than a grid; this only keeps two settled cells
-// side by side from putting their towns on either side of the border between them. It is above the
-// candidate disc's diameter (CANDIDATE_RADIUS * 2), so no cell can ever hold two.
+// Kept between any two settlements, as the best spots are claimed. It is above the candidate disc's
+// diameter (CANDIDATE_RADIUS * 2), so no cell can ever hold two.
 const MIN_SETTLEMENT_SPACING = 900;
 
 const SETTLEMENT_SALT = 702;
+/** Seeds a zone's roll of its `settlements` rows. */
+const SETTLEMENT_COUNT_SALT = 7_030_000;
 /** Seeds which of its biome's styles a place is built in, by the place's id. */
 const STYLE_SALT = 7_020_000;
 // Settlement ids share the name generator uniqueness pool with zone ids, and sit well clear of them
@@ -102,17 +104,15 @@ interface Candidate {
   height: number;
   areaId: number;
   biome: BiomeDefinition;
+  /** 0..1 on ground that passes every rule below; on ground that does not, below 0 by how far it misses. */
   score: number;
   cellId?: number;
 }
 
 export interface SettlementInput {
   seed: number;
-  /** The centres of the cells that rolled a settlement - candidates are scattered around them. */
+  /** Every land cell's centre, by its index among all land cells (which seeds its candidates). */
   cellSites: CellPoint[];
-  /** Each of those cells' index among all land cells, which seeds its candidates - so a cell's
-   *  candidates do not depend on which other cells rolled a settlement. */
-  cellIds: number[];
   sampleTerrain: TerrainSampler;
   nameFor: (biome: BiomeDefinition, id: number) => string;
   /** Each land cell's record (features/placementWhy.ts), by cell id: what its candidates measured. */
@@ -126,14 +126,18 @@ export interface SettlementInput {
  * the overwhelming majority of candidates die on "under water", "too near a zone border" or "not
  * land at all", and paying nine samples each to learn that would cost nine times what this does.
  */
-function evaluate(x: number, z: number, sampleTerrain: TerrainSampler, trace: Trace = NO_TRACE): Candidate | null {
+function evaluate(x: number, z: number, sampleTerrain: TerrainSampler, trace: Trace = NO_TRACE, full = false): Candidate | null {
   const here = sampleTerrain(x, z);
   if (!trace.test("land", here.isLand ? 1 : 0, 1, 1)) return null;
   // A biome with no settlement style is one nobody settles.
   if (!trace.test("settlementStyles", here.primaryBiome.settlementStyles.length, 1, Infinity)) return null;
   if (!trace.test("height", here.height, MIN_SITE_HEIGHT, Infinity)) return null;
   if (!trace.test("lake", here.lakeFactor, -Infinity, MAX_LAKE_FACTOR)) return null;
-  if (!trace.test("borderGap", here.areaBorderGap, MIN_BORDER_GAP, Infinity)) return null;
+  // The rest reject only on the first look (`full` false), which stops paying for samples once a spot has
+  // missed. Looked at `full`, a spot that misses is still scored, below every spot that passes them all, so a
+  // zone short of good ground still has its best to choose from (task #18), however poor.
+  const borderOk = trace.test("borderGap", here.areaBorderGap, MIN_BORDER_GAP, Infinity);
+  if (!borderOk && !full) return null;
 
   let lowest = here.height;
   let highest = here.height;
@@ -142,15 +146,15 @@ function evaluate(x: number, z: number, sampleTerrain: TerrainSampler, trace: Tr
     const around = sampleTerrain(x + Math.cos(angle) * FOOTPRINT_RADIUS, z + Math.sin(angle) * FOOTPRINT_RADIUS);
     if (around.height < lowest) lowest = around.height;
     if (around.height > highest) highest = around.height;
-    // The relief found so far can only grow, so a candidate that is already too steep is already
-    // rejected - and most of them are, well before the eighth probe.
-    if (highest - lowest > MAX_RELIEF && !trace.test("relief", highest - lowest, -Infinity, MAX_RELIEF)) return null;
+    if (highest - lowest > MAX_RELIEF && !full) {
+      trace.test("relief", highest - lowest, -Infinity, MAX_RELIEF);
+      return null;
+    }
   }
   const relief = highest - lowest;
-  trace.test("relief", relief, -Infinity, MAX_RELIEF);
+  const reliefOk = trace.test("relief", relief, -Infinity, MAX_RELIEF);
 
-  // Usable ground across the whole footprint. Probes are counted as they come, so a site that
-  // already cannot reach MIN_USABLE_FRACTION stops paying for samples.
+  // Usable ground across the whole footprint.
   const totalProbes = AREA_RINGS.reduce((sum, [, probes]) => sum + probes, 0);
   const allowedMisses = Math.floor(totalProbes * (1 - MIN_USABLE_FRACTION));
   let misses = 0;
@@ -164,14 +168,14 @@ function evaluate(x: number, z: number, sampleTerrain: TerrainSampler, trace: Tr
         at.lakeFactor <= MAX_LAKE_FACTOR &&
         at.riverGap > AREA_RIVER_CLEARANCE &&
         Math.abs(at.height - here.height) / radius <= AREA_MAX_GRADE;
-      if (!usable && ++misses > allowedMisses) {
+      if (!usable && ++misses > allowedMisses && !full) {
         trace.test("usableGround", 1 - misses / totalProbes, MIN_USABLE_FRACTION, Infinity);
         return null;
       }
     }
   }
   const usableFraction = 1 - misses / totalProbes;
-  trace.test("usableGround", usableFraction, MIN_USABLE_FRACTION, Infinity);
+  const usableOk = trace.test("usableGround", usableFraction, MIN_USABLE_FRACTION, Infinity);
 
   // Mostly how much usable ground there is; a little for how level the centre (the square) is.
   const flatness = 0.25 * (1 - relief / MAX_RELIEF) + 0.75 * usableFraction;
@@ -180,13 +184,20 @@ function evaluate(x: number, z: number, sampleTerrain: TerrainSampler, trace: Tr
   const water = 1 - smoothstep(0, WATER_ACCESS_REACH, here.riverGap);
   const inland = smoothstep(MIN_BORDER_GAP, COMFORTABLE_BORDER_GAP, here.areaBorderGap);
 
+  const good = flatness * SCORE_FLATNESS + water * SCORE_WATER + inland * SCORE_INLAND;
+  // How far it misses the rules it does not pass, each as a share of its limit: the least amiss first.
+  const miss =
+    (borderOk ? 0 : (MIN_BORDER_GAP - here.areaBorderGap) / MIN_BORDER_GAP) +
+    (reliefOk ? 0 : (relief - MAX_RELIEF) / MAX_RELIEF) +
+    (usableOk ? 0 : (MIN_USABLE_FRACTION - usableFraction) / MIN_USABLE_FRACTION);
+
   return {
     x,
     z,
     height: here.height,
     areaId: here.primaryAreaId,
     biome: here.primaryBiome,
-    score: flatness * SCORE_FLATNESS + water * SCORE_WATER + inland * SCORE_INLAND,
+    score: miss > 0 ? -miss - 1 + good * 0.01 : good,
   };
 }
 
@@ -214,83 +225,112 @@ function tierFor(score: number): SettlementTier {
 }
 
 /**
- * Picks the places settlements will stand.
+ * Picks the places settlements will stand (task #18): how many first, then the best ground for them.
  *
- * Two phases. Every cell that rolled a settlement scatters candidates and scores them independently,
- * then the whole
- * world's survivors are claimed greedily best-first, each one blocking anything within
- * MIN_SETTLEMENT_SPACING. Claiming globally rather than per cell is what stops two towns ending up
- * on opposite sides of one cell border, which a per-cell pass cannot see.
+ * Each zone rolls its biome's `settlements` rows - each one more settlement with its chance, of a kind
+ * drawn by weight. Then every land cell scatters candidates and scores them (a spot that misses a rule
+ * still scores, below every spot that passes them all). The settlements are claimed in rounds - every
+ * zone's first, then every zone's second... - each taking the best candidate in its zone that is at least
+ * MIN_SETTLEMENT_SPACING from every one claimed already. A zone whose ground is all taken gets fewer.
  */
-export function generateSettlementSites({ seed, cellSites, cellIds, sampleTerrain, nameFor, traces }: SettlementInput): SettlementSite[] {
-  const candidates: Candidate[] = [];
-
+export function generateSettlementSites({ seed, cellSites, sampleTerrain, nameFor, traces }: SettlementInput): SettlementSite[] {
+  const byZone = new Map<number, Candidate[]>();
+  /** The spots that missed a rule on the first look, by zone - scored in full only for a zone that runs out
+   *  of good ones (`poorGround`). */
+  const missed = new Map<number, { x: number; z: number; cell: number }[]>();
+  const zoneBiome = new Map<number, BiomeDefinition>();
   for (let cell = 0; cell < cellSites.length; cell++) {
-    const rng = mulberry32(deriveSeed(seed, SETTLEMENT_SALT + cellIds[cell]));
-    const site = cellSites[cell];
+    const centre = sampleTerrain(cellSites[cell].x, cellSites[cell].z);
+    if (!zoneBiome.has(centre.primaryAreaId)) zoneBiome.set(centre.primaryAreaId, centre.primaryBiome);
+    const rng = mulberry32(deriveSeed(seed, SETTLEMENT_SALT + cell));
     for (let attempt = 0; attempt < CANDIDATES_PER_CELL; attempt++) {
       // The square root spreads points evenly over the disc; a raw roll would pile them at the
       // centre and barely sample the cell edges, which are often the flattest ground it has.
       const radius = Math.sqrt(rng()) * CANDIDATE_RADIUS;
       const angle = rng() * Math.PI * 2;
-      traces?.[cellIds[cell]].begin();
-      const scored = evaluate(site.x + Math.cos(angle) * radius, site.z + Math.sin(angle) * radius, sampleTerrain, traces?.[cellIds[cell]]);
-      if (scored) candidates.push({ ...scored, cellId: cellIds[cell] });
+      traces?.[cell].begin();
+      const x = cellSites[cell].x + Math.cos(angle) * radius;
+      const z = cellSites[cell].z + Math.sin(angle) * radius;
+      const scored = evaluate(x, z, sampleTerrain, traces?.[cell]);
+      if (!scored) {
+        const list = missed.get(centre.primaryAreaId);
+        if (list) list.push({ x, z, cell });
+        else missed.set(centre.primaryAreaId, [{ x, z, cell }]);
+        continue;
+      }
+      // Only in its own cell's zone: a spot over the border is the other zone's ground.
+      if (scored.areaId !== centre.primaryAreaId) continue;
+      const list = byZone.get(scored.areaId);
+      if (list) list.push({ ...scored, cellId: cell });
+      else byZone.set(scored.areaId, [{ ...scored, cellId: cell }]);
     }
   }
 
-  // Tie-broken by position, so the order is fixed for a given seed rather than depending on the
-  // sort implementation being stable.
-  candidates.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
+  // Each zone's kinds, in its rows' order.
+  const zones = [...zoneBiome.keys()].sort((a, b) => a - b);
+  const wanted = new Map<number, string[]>();
+  for (const zone of zones) {
+    const biome = zoneBiome.get(zone)!;
+    const rng = mulberry32(deriveSeed(seed, SETTLEMENT_COUNT_SALT + zone));
+    const kinds: string[] = [];
+    for (const row of biome.settlements) {
+      const roll = rng();
+      let pick = rng() * row.kinds.reduce((sum, k) => sum + k.weight, 0);
+      if (roll >= row.chance || biome.settlementStyles.length === 0) continue;
+      kinds.push((row.kinds.find((k) => (pick -= k.weight) < 0) ?? row.kinds[row.kinds.length - 1]).featureId);
+    }
+    wanted.set(zone, kinds);
+    // Tie-broken by position, so the order is fixed for a given seed.
+    byZone.get(zone)?.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
+  }
 
   const spacingSq = MIN_SETTLEMENT_SPACING * MIN_SETTLEMENT_SPACING;
   const sites: SettlementSite[] = [];
-  // Buckets one spacing wide, so a claim check only ever looks at the nine cells around it.
-  const claimed = new Map<number, SettlementSite[]>();
-  const bucketKey = (gx: number, gz: number): number => (gx + 32768) * 65536 + (gz + 32768);
-
-  for (const candidate of candidates) {
-    const gx = Math.floor(candidate.x / MIN_SETTLEMENT_SPACING);
-    const gz = Math.floor(candidate.z / MIN_SETTLEMENT_SPACING);
-    let blocked = false;
-    for (let dx = -1; dx <= 1 && !blocked; dx++) {
-      for (let dz = -1; dz <= 1 && !blocked; dz++) {
-        const bucket = claimed.get(bucketKey(gx + dx, gz + dz));
-        if (!bucket) continue;
-        for (const taken of bucket) {
-          if ((taken.x - candidate.x) ** 2 + (taken.z - candidate.z) ** 2 < spacingSq) {
-            blocked = true;
-            break;
-          }
-        }
+  const clear = (c: Candidate): boolean => sites.every((taken) => (taken.x - c.x) ** 2 + (taken.z - c.z) ** 2 >= spacingSq);
+  /** A zone's spots that missed a rule, scored in full, least amiss first - worked out once, when first wanted. */
+  const poor = new Map<number, Candidate[]>();
+  const poorGround = (zone: number): Candidate[] => {
+    let list = poor.get(zone);
+    if (!list) {
+      list = [];
+      for (const { x, z, cell } of missed.get(zone) ?? []) {
+        const scored = evaluate(x, z, sampleTerrain, NO_TRACE, true);
+        if (scored && scored.areaId === zone) list.push({ ...scored, cellId: cell });
       }
+      list.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
+      poor.set(zone, list);
     }
-    // (Every candidate that got here passed the ground; the spacing is judged in the claiming order.)
-    traces?.[candidate.cellId!].test("settlementSpacing", blocked ? 0 : 1, 1, 1);
-    if (blocked) continue;
-    if (traces) traces[candidate.cellId!].placed = true;
-
-    const { style, tier } = styleFor(candidate.biome.settlementStyles, tierFor(candidate.score), deriveSeed(seed, STYLE_SALT + sites.length));
-    const site: SettlementSite = {
-      id: sites.length,
-      name: nameFor(candidate.biome, SETTLEMENT_ID_BASE + sites.length),
-      x: candidate.x,
-      z: candidate.z,
-      height: candidate.height,
-      areaId: candidate.areaId,
-      biome: candidate.biome,
-      style,
-      score: candidate.score,
-      tier,
-      radius: style.tiers[tier]!.radius,
-      cellId: candidate.cellId!,
-    };
-    sites.push(site);
-    const key = bucketKey(gx, gz);
-    const bucket = claimed.get(key);
-    if (bucket) bucket.push(site);
-    else claimed.set(key, [site]);
+    return list;
+  };
+  const rounds = Math.max(0, ...[...wanted.values()].map((kinds) => kinds.length));
+  for (let round = 0; round < rounds; round++) {
+    for (const zone of zones) {
+      const kindId = wanted.get(zone)![round];
+      if (kindId === undefined) continue;
+      const candidate = byZone.get(zone)?.find(clear) ?? poorGround(zone).find(clear);
+      if (!candidate) continue;
+      if (traces) {
+        traces[candidate.cellId!].placed = true;
+        traces[candidate.cellId!].rolled = kindId;
+        traces[candidate.cellId!].note = candidate.score < 0 ? `${kindId}: the zone's best ground, though it misses a rule` : `${kindId}: the zone's best ground (score ${candidate.score.toFixed(2)})`;
+      }
+      const { style, tier } = styleFor(candidate.biome.settlementStyles, tierFor(candidate.score), deriveSeed(seed, STYLE_SALT + sites.length));
+      sites.push({
+        id: sites.length,
+        name: nameFor(candidate.biome, SETTLEMENT_ID_BASE + sites.length),
+        x: candidate.x,
+        z: candidate.z,
+        height: candidate.height,
+        areaId: candidate.areaId,
+        biome: candidate.biome,
+        style,
+        score: candidate.score,
+        tier,
+        radius: style.tiers[tier]!.radius,
+        cellId: candidate.cellId!,
+        kindId,
+      });
+    }
   }
-
   return sites;
 }

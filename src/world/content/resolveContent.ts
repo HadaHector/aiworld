@@ -59,6 +59,7 @@ import {
   type YardPolygonSpec,
   type CompoundTrailSpec,
   type FeatureChance,
+  type SettlementRow,
   type FeatureKindDef,
   type PlaceRoadSpec,
   type QuarrySpec,
@@ -532,9 +533,14 @@ export function resolveContent(packs: PackSource[], config: WorldConfig = DEFAUL
     });
     biome.features.forEach((chance, i) => {
       if (!featureIds.has(chance.featureId)) report({ file, path: `features[${i}].feature`, message: `no feature "${chance.featureId}" (known: ${[...featureIds].join(", ")})` });
-      if (settlementFeatureIds.has(chance.featureId) && chance.odds > 0 && biome.settlementStyles.length === 0) {
-        report({ file, path: `features[${i}].feature`, message: `"${chance.featureId}" is a settlement, but this biome has no settlement style (\`settlement\`) to build it in` });
+      if (settlementFeatureIds.has(chance.featureId)) {
+        report({ file, path: `features[${i}].feature`, message: `"${chance.featureId}" is a settlement: settlements are counted by \`settlements\`, not rolled among the features` });
       }
+    });
+    biome.settlements.forEach((row, i) => {
+      row.kinds.forEach(({ featureId }) => {
+        if (!settlementFeatureIds.has(featureId)) report({ file, path: `settlements[${i}].kinds.${featureId}`, message: `no settlement kind "${featureId}" (known: ${[...settlementFeatureIds].join(", ")})` });
+      });
     });
     biome.weather.forEach((chance, i) => {
       if (!weatherIds.has(chance.weatherId)) report({ file, path: `weather[${i}].weather`, message: `no weather "${chance.weatherId}" (known: ${[...weatherIds].join(", ") || "none"})` });
@@ -738,10 +744,12 @@ export interface Defaults {
   features: FeatureChance[];
   /** How many of its open cells a biome that names none fills (BiomeDefinition.featureFill). */
   featureFill: [number, number];
+  /** How many settlements a zone of a biome that names none gets (BiomeDefinition.settlements). */
+  settlements: SettlementRow[];
 }
 
 function readDefaults(obj: RawObject, reader: Reader): Defaults {
-  reader.onlyKeys(obj, "", ["defaultMaterial", "sky", "light", "treeRules", "treeScale", "materialDetail", "oldTrees", "weather", "features", "featureFill"]);
+  reader.onlyKeys(obj, "", ["defaultMaterial", "sky", "light", "treeRules", "treeScale", "materialDetail", "oldTrees", "weather", "features", "featureFill", "settlements"]);
   const oldTrees = reader.object(obj.oldTrees, "oldTrees");
   reader.onlyKeys(oldTrees, "oldTrees", ["share", "size"]);
   const treeRules = reader.object(obj.treeRules ?? {}, "treeRules");
@@ -775,7 +783,22 @@ function readDefaults(obj: RawObject, reader: Reader): Defaults {
     weather: readWeatherChances(obj, reader),
     features: readFeatureChances(obj, reader),
     featureFill: readFeatureFill(obj, reader),
+    settlements: readSettlementRows(obj, reader),
   };
+}
+
+/** `settlements: [{ chance, kinds: { kind: weight } }]` - each row one more settlement with its chance, of a
+ *  kind drawn by weight (BiomeDefinition.settlements). */
+function readSettlementRows(obj: RawObject, reader: Reader): SettlementRow[] {
+  return reader.optionalArray(obj, "settlements", "").map((raw, i) => {
+    const path = `settlements[${i}]`;
+    const row = reader.object(raw, path);
+    reader.onlyKeys(row, path, ["chance", "kinds"]);
+    const kinds = reader.object(row.kinds, `${path}.kinds`);
+    const weights = Object.keys(kinds).map((featureId) => ({ featureId, weight: reader.number(kinds, featureId, `${path}.kinds`, { min: 0 }) }));
+    if (!weights.some((k) => k.weight > 0)) reader.fail(`${path}.kinds`, "expected at least one kind with a weight above 0");
+    return { chance: reader.number(row, "chance", path, { min: 0, max: 1 }), kinds: weights };
+  });
 }
 
 /** `featureFill: [low, high]` - the share (0-1) of a zone's open cells that get a feature, drawn per zone. */
@@ -2752,6 +2775,7 @@ function readBiome(id: string, obj: RawObject, reader: Reader, defaults: Default
     "fallingLeaves",
     "features",
     "featureFill",
+    "settlements",
   ]);
 
   // One style, or a list of them - each place built in one that builds its tier.
@@ -2843,6 +2867,7 @@ function readBiome(id: string, obj: RawObject, reader: Reader, defaults: Default
     fallingLeaves: reader.optionalNumber(obj, "fallingLeaves", "", 0, { min: 0, max: 1 }),
     features: obj.features === undefined ? defaults.features : readFeatureChances(obj, reader),
     featureFill: obj.featureFill === undefined ? defaults.featureFill : readFeatureFill(obj, reader),
+    settlements: obj.settlements === undefined ? defaults.settlements : readSettlementRows(obj, reader),
   };
 }
 

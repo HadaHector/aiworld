@@ -629,9 +629,16 @@ for gates, streets and levelling plots, are the same for every style.
 
 ## Cell features
 
-Every land cell has room for one major feature, from its biome's `features` list -
-`[{ feature: "settlement", odds: 0.8 }, { feature: "quarry", odds: 0.7 }]`, each as likely as its odds
-over the sum of them all. Settlements and cave mouths are rolled per cell; the rest are placed by zone
+Settlements come first, counted per zone by the biome's `settlements` rows (default in `defaults.json5`):
+`[{ chance: 1, kinds: { settlement: 1 } }, { chance: 0.7, kinds: { settlement: 1, smallSettlement: 3 } }]` -
+each row one more settlement with its `chance`, of a kind drawn from `kinds` by weight (feature kinds of
+type `settlement`). How many is decided first; then every cell of the zone is scored and the best ground
+taken, 900 m apart at least. A zone always gets its best ground, even where none passes the rules (level,
+dry, away from the border): the least amiss then. A settlement's cell holds nothing else.
+
+Every other land cell has room for one major feature, from its biome's `features` list -
+`[{ feature: "quarry", odds: 0.7 }, { feature: "mine", odds: 0.5 }]`, each as likely as its odds
+over the sum of them all - never a settlement. Cave mouths are rolled per cell; the rest are placed by zone
 (PLACEMENT.md): a zone gets `featureFill` (`[low, high]`, 0-1, drawn once per zone; the default is in
 `defaults.json5`) times its open cells - those settlements and caves left - and the odds decide only
 which kinds fill that number, each at the ground that suits it best. A zone whose ground suits fewer
@@ -639,7 +646,7 @@ ends up with fewer.
 
 A kind's `type` picks the code that places it and shapes its ground. `settlement`
 (`core/features/settlement.json5`) takes nothing else: settlements choose level, dry, inland ground
-and are laid out in the biome's own `settlement` style, so a biome that rolls one must name a style.
+and are laid out in the biome's own `settlement` style; a zone whose biome names no style gets none.
 Everything else keeps clear of them, and they are what the road network connects. For a `quarry`
 see `core/features/quarry.json5`. Its own block (`quarry: {...}`) sizes it, each range rolled per
 feature. `clearing` is how far past its edge trees, bushes and stones are cleared (they also go from

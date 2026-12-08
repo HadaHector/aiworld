@@ -25,6 +25,14 @@ export interface FeatureChance {
   odds: number;
 }
 
+/** One row of a biome's `settlements` (task #18): with this `chance` a zone of it gets one more settlement,
+ *  of a kind drawn from `kinds` (settlement feature kinds), each as likely as its weight over their sum.
+ *  How many a zone gets is decided first, from its rows; then the best ground in the zone is picked. */
+export interface SettlementRow {
+  chance: number;
+  kinds: { featureId: string; weight: number }[];
+}
+
 /** A quarry: a level floor cut back into a hillside, its back and sides a stepped rock face, and
  *  its spoil tipped out in front. Each range is rolled per quarry. */
 export interface QuarrySpec {
