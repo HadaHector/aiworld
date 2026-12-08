@@ -12,6 +12,35 @@ function isOceanAdjacent(cell: number, adjacency: number[][], landCells: Readonl
 }
 
 /**
+ * The open ocean: the cells off the land that join up with the world's outer sea - not a pocket of sea the
+ * land closes round. Flooded from the off-land cell furthest from the world's middle (the land is grown from
+ * the middle and the cell bounds have a margin past it, so that one is always open sea). Empty if all is land.
+ */
+export function openOcean(points: readonly { x: number; z: number }[], adjacency: number[][], landCells: ReadonlySet<number>): Set<number> {
+  let start = -1;
+  let furthest = -1;
+  points.forEach((p, i) => {
+    const d = p.x * p.x + p.z * p.z;
+    if (!landCells.has(i) && d > furthest) {
+      furthest = d;
+      start = i;
+    }
+  });
+  const ocean = new Set<number>();
+  if (start === -1) return ocean;
+  ocean.add(start);
+  const queue = [start];
+  while (queue.length > 0) {
+    for (const n of adjacency[queue.pop()!]) {
+      if (landCells.has(n) || ocean.has(n)) continue;
+      ocean.add(n);
+      queue.push(n);
+    }
+  }
+  return ocean;
+}
+
+/**
  * The neighbour whose shared border the river's centreline should START at, or -1 if there is none.
  *
  * A river's path is a chain of cells, and its centreline runs through the midpoint of each
@@ -22,8 +51,9 @@ function isOceanAdjacent(cell: number, adjacency: number[][], landCells: Readonl
  *
  * Open ocean is not a single cell, but the cells beyond the coastline are, and the coastline runs
  * roughly along their border with the land - so an ocean neighbour works here exactly like a lake.
- * Lakes are preferred when a mouth touches both, then a trunk river (which makes a tributary
- * actually meet the river it was generated to join), then the sea.
+ * A trunk river is preferred (which makes a tributary actually meet the river it was generated to join),
+ * then the open ocean. Never a lake or a pocket of sea the land closes round: from any river a boat can
+ * get out to the ocean (task #17).
  *
  * MUST be called before walkRiver, which adds this path's own cells to usedRiverCells - afterwards
  * a neighbour that merely happens to lie further along this same river would look like a trunk.
@@ -31,28 +61,26 @@ function isOceanAdjacent(cell: number, adjacency: number[][], landCells: Readonl
 function findMouthLink(
   cell: number,
   adjacency: number[][],
-  landCells: ReadonlySet<number>,
-  lakeCells: ReadonlySet<number>,
+  oceanCells: ReadonlySet<number>,
   usedRiverCells: ReadonlySet<number>,
 ): number {
-  const lake = adjacency[cell].find((n) => lakeCells.has(n));
-  if (lake !== undefined) return lake;
   const trunk = adjacency[cell].find((n) => usedRiverCells.has(n));
   if (trunk !== undefined) return trunk;
-  return adjacency[cell].find((n) => !landCells.has(n)) ?? -1;
+  return adjacency[cell].find((n) => oceanCells.has(n)) ?? -1;
 }
 
-/** A valid river mouth is adjacent to open ocean, a lake, OR an already-placed river cell (a
- *  tributary joining an existing one) - never a lake's own interior or an already-used cell. */
+/** A valid river mouth is adjacent to the open ocean OR an already-placed river cell (a tributary
+ *  joining an existing one, which runs out to the ocean itself) - never a lake, a lake's or a closed-in
+ *  sea's shore alone, or an already-used cell. */
 function isMouthCandidate(
   cell: number,
   adjacency: number[][],
-  landCells: ReadonlySet<number>,
   lakeCells: ReadonlySet<number>,
+  oceanCells: ReadonlySet<number>,
   usedRiverCells: ReadonlySet<number>,
 ): boolean {
   if (lakeCells.has(cell) || usedRiverCells.has(cell)) return false;
-  return adjacency[cell].some((n) => !landCells.has(n) || lakeCells.has(n) || usedRiverCells.has(n));
+  return adjacency[cell].some((n) => oceanCells.has(n) || usedRiverCells.has(n));
 }
 
 /**
@@ -111,6 +139,8 @@ export interface RiverGenParams {
   adjacency: number[][];
   landCells: ReadonlySet<number>;
   lakeCells: ReadonlySet<number>;
+  /** The open ocean (openOcean): the only water a river runs out to. */
+  oceanCells: ReadonlySet<number>;
   usedRiverCells: Set<number>;
   /** How many rivers, and how long - the world config's. */
   shape: WorldShape;
@@ -120,7 +150,7 @@ export interface RiverGenParams {
  * Pure graph-topology river generation - no height signal exists yet at this point (cell/area
  * generation runs before createBedrockSampler/the height pipelines are constructed), so this is
  * deliberately not downhill-routed, matching how growLandmass/partitionIntoAreas also ignore
- * height entirely. Each river starts at a cell adjacent to open ocean, a lake, or an already-placed
+ * height entirely. Each river starts at a cell adjacent to the open ocean or an already-placed
  * river (a tributary) and randomly extends inland; a river never crosses into a lake's interior
  * (only touches one at the mouth), prefers to steer inland after its own mouth rather than
  * re-touching open ocean (falling back to a coastal step only when no inland option exists), and
@@ -129,7 +159,7 @@ export interface RiverGenParams {
  * than a cell away from it (see findMouthLink).
  */
 export function generateRivers(params: RiverGenParams): RiverPath[] {
-  const { landSeed, adjacency, landCells, lakeCells, usedRiverCells, shape } = params;
+  const { landSeed, adjacency, landCells, lakeCells, oceanCells, usedRiverCells, shape } = params;
 
   const countRng = mulberry32(deriveSeed(landSeed, RIVER_SOURCE_SALT));
   const riverCount = randomIntInRange(countRng, shape.rivers);
@@ -148,7 +178,7 @@ export function generateRivers(params: RiverGenParams): RiverPath[] {
   const placeOnRiver = new Map<number, { index: number; length: number }>();
 
   for (let i = 0; i < riverCount; i++) {
-    let mouths = [...landCells].filter((c) => isMouthCandidate(c, adjacency, landCells, lakeCells, usedRiverCells));
+    let mouths = [...landCells].filter((c) => isMouthCandidate(c, adjacency, lakeCells, oceanCells, usedRiverCells));
     // A tributary: one of the later rivers starts beside a river already placed, if a free cell is there.
     const tributary = i >= 1 && i <= tributaryCount;
     const middleOf = (c: number): boolean => {
@@ -182,7 +212,7 @@ export function generateRivers(params: RiverGenParams): RiverPath[] {
       mouth = mouths[Math.floor(walkRng() * mouths.length)];
       // A tributary drains into the trunk's cell beside it that lies furthest down the trunk.
       const trunkCells = tributary ? adjacency[mouth].filter(middleOf).sort((a, b) => placeOnRiver.get(a)!.index - placeOnRiver.get(b)!.index) : [];
-      mouthLink = trunkCells.length > 0 ? trunkCells[0] : findMouthLink(mouth, adjacency, landCells, lakeCells, usedRiverCells);
+      mouthLink = trunkCells.length > 0 ? trunkCells[0] : findMouthLink(mouth, adjacency, oceanCells, usedRiverCells);
       path = walkRiver(walkRng, adjacency, landCells, lakeCells, usedRiverCells, mouth, length);
       if (path.length >= 2 || !tributary) break;
       usedRiverCells.delete(mouth);

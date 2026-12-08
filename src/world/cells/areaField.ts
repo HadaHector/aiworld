@@ -7,7 +7,7 @@ import { createNameGenerator, type NameGenerator } from "../naming/nameGenerator
 import { planWorld } from "./worldLayout";
 import { pickStartCell, growLandmass } from "./regionGrowth";
 import { partitionIntoAreas, assignAreaBiomes } from "./areaAssignment";
-import { generateRivers } from "./riverGeneration";
+import { generateRivers, openOcean } from "./riverGeneration";
 import { createBaseNoise2D } from "../terrain/noise";
 import { deriveSeed, mulberry32 } from "../rng";
 import { lerp, smoothstep } from "../mathUtils";
@@ -562,7 +562,9 @@ export function createAreaSampler(seed: number, content: WorldContent): AreaWorl
       if (roll < (biome.lakeChance ?? 0)) lakeCells.add(cellIndex);
     }
 
-    const riverPaths = generateRivers({ landSeed, adjacency, landCells, lakeCells, usedRiverCells, shape: content.world });
+    // Rivers run out to the open ocean only (task #17): not into a lake or a pocket of sea the land closes round.
+    const oceanCells = openOcean(points, adjacency, landCells);
+    const riverPaths = generateRivers({ landSeed, adjacency, landCells, lakeCells, oceanCells, usedRiverCells, shape: content.world });
     for (const { cells: path, mouthLink } of riverPaths) {
       // The centreline runs through the midpoint of each consecutive pair's shared Voronoi border -
       // the actual point on the ground between the two cells, not the midpoint of their two sites,

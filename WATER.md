@@ -188,6 +188,11 @@ world: { rivers: [2, 2], riverLength: [4, 6], riverTributaries: [1, 1], riverLev
   how many of the later rivers start beside one already placed, `cells/riverGeneration.ts`, its own
   random stream so a world asking for none rolls as before). With `riverLevels` a river whose mouth is
   within 600 m of an earlier river's line has its line carried on to it (`cells/riverField.ts`).
+- **Every river runs out to the ocean** (task #17, the owner, 2026-12-08): a boat can get out to sea from any
+  river. A river's mouth is beside the open ocean (`openOcean` in `cells/riverGeneration.ts`: the off-land cells
+  flooded from the outermost one) or beside a river already placed (a tributary, whose trunk reaches the ocean
+  itself) - never a lake, nor a pocket of sea the land closes round. Lakes have no rivers now. Before, 14 of 34
+  rivers over 8 `default` seeds ended in a lake and 1 in a closed-in pocket; now all reach the ocean, none lost.
 - **Tributaries join part way.** A tributary starts beside one of its trunk's middle cells - not its first
   or last, clear of its ends and the coast where it can be - and drains into the one furthest down the
   trunk; boxed in, it tries another spot (up to 6). With no middle to join (a trunk too short) it is a
