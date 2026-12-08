@@ -5,193 +5,182 @@ import type { Paint } from "../../buildings/buildingTypes";
 
 /**
  * A charcoal burners' and lime burners' works in the wood (FEATURES.md, *Charcoal burners and lime
- * kiln*): the clamp - wood stacked round a stake and turfed over, burning slow for days, smoke seeping
- * from its vents - a clamp still being stacked, and the lime kiln - a squat stone tower, a ramp of
- * earth up its back to tip the stone in at the top, a fire in the arched eye at its foot. A little
+ * kiln*): the charcoal kiln - a beehive of rough stone, burning for days with smoke seeping from its
+ * vents, or empty and cold - and the lime kiln - a squat stone tower, a ramp of earth up its back to
+ * tip the stone in at the top, a fire in the arched eye at its foot. A little
  * over life size (GEOMETRY.md), so they read from afar.
  */
 
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: Vec3): Vec3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** A round pole from `a` to `b`. */
-function pole(ctx: PropContext, a: Vec3, b: Vec3, radius: number, paint: Paint, collide = false): void {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  ctx.shape.cylinder(between(ORIGIN, a, b, Math.abs(b[1] - a[1]) > length * 0.9 ? [0, 0, 1] : [0, 1, 0]), length, radius, paint, { ends: paint, collide });
-}
-
-/** A ladder leaning from `foot` to `head`: two rails, rungs between them. */
-function ladder(ctx: PropContext, foot: Vec3, head: Vec3, width: number, paint: Paint): void {
-  const along = unit(sub(head, foot));
-  const side = unit(cross([0, 1, 0], along));
-  const w = width / 2;
-  for (const s of [-w, w]) pole(ctx, [foot[0] + side[0] * s, foot[1], foot[2] + side[2] * s], [head[0] + side[0] * s, head[1], head[2] + side[2] * s], 0.06, paint);
-  const length = Math.hypot(head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]);
-  for (let t = 0.4; t < length - 0.2; t += 0.5) {
-    const c: Vec3 = [foot[0] + along[0] * t, foot[1] + along[1] * t, foot[2] + along[2] * t];
-    pole(ctx, [c[0] - side[0] * w, c[1], c[2] - side[2] * w], [c[0] + side[0] * w, c[1], c[2] + side[2] * w], 0.04, paint);
-  }
-}
-
 /**
- * A charcoal clamp: a low dome of turf over the stacked wood, its outline wandering a little, a few
- * charred vents round its shoulder and a flue at its top where the smoke seeps out (its `vent`
- * mounts, for the prop's smoke) - or, now and then, gone cold. A ladder leans on it for the burner to
- * climb up and stop or open a vent. In the way as a hull of its dome.
+ * A charcoal kiln: a beehive of rough stone, near upright at its foot and rounding over to a small
+ * flue at its top, its arched door at its front (+z) through the thick wall, a ring of square vent
+ * holes low round it. `active`: charging and burning - a fire glowing in the door (its `door` mount and
+ * light), smoke from its flue and its vents (`vent` mounts); else empty and cold, its door dark. In the
+ * way whole, door and all.
  */
-export const charcoalClamp: PropGenerator = {
-  doc: "A charcoal clamp - a dome of turf over stacked wood, smoking from vents round it and its top.",
+export const charcoalKiln: PropGenerator = {
+  doc: "A charcoal kiln - a beehive of rough stone, an arched door, vents round its foot; burning and smoking, or empty and cold.",
   params: {
-    radius: { kind: "range", default: [3.4, 4.2], min: 0.5, doc: "its radius at the foot" },
-    height: { kind: "range", default: [2.6, 3.2], min: 0.3, doc: "its height" },
-    vents: { kind: "count", default: [3, 5], min: 0, doc: "charred vents round its shoulder" },
-    burning: { kind: "chance", default: 0.85, doc: "how likely it is burning (smoking) - else gone cold" },
-    ladder: { kind: "chance", default: 0.6, doc: "how likely a ladder leans on it" },
+    radius: { kind: "range", default: [3.3, 3.8], min: 1, doc: "its radius at the foot" },
+    height: { kind: "range", default: [6.2, 7.2], min: 1, doc: "its height to the flue" },
+    door: { kind: "range", default: [1.7, 1.9], min: 0.6, doc: "the door's width" },
+    vents: { kind: "count", default: [7, 9], min: 0, doc: "vent holes round its foot" },
+    active: { kind: "chance", default: 1, doc: "how likely it is burning (smoke, a fire in the door) - else empty and cold" },
   },
-  parts: ["turf", "char", "wood"],
+  parts: ["stone", "dressed", "dark"],
   build(ctx) {
     const { shape, rng } = ctx;
+    const b = shape.b;
     const R = ctx.range("radius");
-    const h = ctx.range("height");
-    const turf = ctx.paint("turf");
-    const char = ctx.paint("char");
-    const around = ctx.far ? 9 : 18;
-    const rings = ctx.far ? 3 : 8;
-    // Its outline's lumps: a few slow waves round it, which every ring follows.
-    const waves = [2, 3, 5].map((n) => ({ n, phase: rng() * Math.PI * 2, size: (0.06 * rng()) / (n / 2) }));
-    const wobble = (a: number): number => 1 + waves.reduce((s, w) => s + Math.sin(a * w.n + w.phase) * w.size, 0);
-    /** On the dome: round it at angle a, t from its foot (0) to its top (1). */
-    const on = (a: number, t: number): Vec3 => {
-      const out = 1 - t;
-      const y = t === 0 ? -0.1 : h * (1 - out * out);
-      return [Math.sin(a) * R * wobble(a) * out, y, Math.cos(a) * R * wobble(a) * out];
+    const H = ctx.range("height");
+    const dw = ctx.range("door") / 2;
+    const stone = ctx.paint("stone");
+    const dressed = ctx.paint("dressed");
+    const dark = ctx.paint("dark");
+    const active = ctx.chance("active");
+    const wall = 0.6;
+    // Its outline: near upright low down, rounding over to the flue.
+    const flueR = 0.45;
+    const rad = (y: number): number => {
+      const t = Math.min(1, Math.max(0, y / H));
+      return Math.max(flueR, R * Math.pow(1 - Math.pow(t, 2.1), 0.55));
     };
-    const normalOn = (a: number, t: number): Vec3 => {
-      // Its slope there: dy/dr of h(1 - (r/R)^2) is -2h r / R^2.
-      const out = 1 - t;
-      const slope = (2 * h * out) / R;
-      return unit([Math.sin(a) * slope, 1, Math.cos(a) * slope]);
+    const top = H * Math.pow(1 - Math.pow(flueR / R, 1 / 0.55), 1 / 2.1);
+    const slopeAt = (y: number): number => (rad(y - 0.05) - rad(y + 0.05)) / 0.1;
+    const at = (a: number, y: number, inset = 0): Vec3 => [Math.sin(a) * (rad(y) - inset), y, Math.cos(a) * (rad(y) - inset)];
+    const normal = (a: number, y: number): Vec3 => unit([Math.sin(a), slopeAt(y), Math.cos(a)]);
+    const tan = (a: number): Vec3 => [Math.cos(a), 0, -Math.sin(a)];
+    // The door: an arch on two jambs; the band of wall round it up to `band`, built apart.
+    const spring = 1.7;
+    const band = spring + dw + 0.6;
+    const halfDoor = Math.asin(Math.min(0.9, (dw + 0.7) / rad(band)));
+    const n = ctx.far ? 10 : 22;
+    const edges: number[] = [-halfDoor];
+    for (let k = 1; k <= n; k++) edges.push(halfDoor + ((Math.PI * 2 - halfDoor * 2) * (k - 1)) / n);
+    const ys: number[] = [-0.1, band / 2, band];
+    const rings = ctx.far ? 4 : 9;
+    for (let i = 1; i <= rings; i++) ys.push(band + ((top - band) * i) / rings);
+    const quad = (a0: number, a1: number, y0: number, y1: number): void => {
+      b.raw([at(a0, y0), at(a0, y1), at(a1, y1), at(a1, y0)], [normal(a0, y0), normal(a0, y1), normal(a1, y1), normal(a1, y0)], [tan(a0), tan(a0), tan(a1), tan(a1)], [[a0 * R, y0], [a0 * R, y1], [a1 * R, y1], [a1 * R, y0]], stone);
     };
-    const ts = Array.from({ length: rings + 1 }, (_, i) => i / rings);
-    // Its turf: quads ring to ring (the top's a fan), u round it and v up it - the sods' courses level.
-    for (let i = 0; i < rings; i++) {
-      const t0 = ts[i];
-      const t1 = ts[i + 1];
-      const v0 = t0 * (R + h);
-      const v1 = t1 * (R + h);
-      for (let k = 0; k < around; k++) {
-        const a0 = (k / around) * Math.PI * 2;
-        const a1 = ((k + 1) / around) * Math.PI * 2;
-        // (One girth for every ring - the foot's, a whole number of the turf's 6 m repeats, so it meets
-        // itself round the back - the sods narrowing towards the top as they would, not sheared.)
-        const girth0 = Math.max(6, Math.round((R * Math.PI * 2) / 6) * 6);
-        const girth1 = girth0;
-        const tan = (a: number): Vec3 => [Math.cos(a), 0, -Math.sin(a)];
-        const corners: Vec3[] = [on(a0, t0), on(a0, t1), on(a1, t1), on(a1, t0)];
-        const uvs: [number, number][] = [[(k / around) * girth0, v0], [(k / around) * girth1, v1], [((k + 1) / around) * girth1, v1], [((k + 1) / around) * girth0, v0]];
-        if (i === rings - 1) {
-          // The last ring meets at the top: a triangle.
-          ctx.shape.b.raw([corners[0], corners[1], corners[3], corners[3]], [normalOn(a0, t0), normalOn(a0, t1), normalOn(a1, t0), normalOn(a1, t0)], [tan(a0), tan(a0), tan(a1), tan(a1)], [uvs[0], uvs[1], uvs[3], uvs[3]], turf);
-        } else {
-          ctx.shape.b.raw(corners, [normalOn(a0, t0), normalOn(a0, t1), normalOn(a1, t1), normalOn(a1, t0)], [tan(a0), tan(a0), tan(a1), tan(a1)], uvs, turf);
-        }
+    for (let k = 0; k <= n; k++) {
+      const a0 = edges[k];
+      const a1 = k === n ? edges[0] + Math.PI * 2 : edges[k + 1];
+      for (let i = 0; i + 1 < ys.length; i++) {
+        // The door's patch is built below; above it the wall carries on.
+        if (k === 0 && ys[i + 1] <= band) continue;
+        // (The door's way is wide: split as its patch's top edge is, so they meet with no crack.)
+        const split = k === 0 ? (ctx.far ? 5 : 10) : 1;
+        for (let j = 0; j < split; j++) quad(a0 + ((a1 - a0) * j) / split, a0 + ((a1 - a0) * (j + 1)) / split, ys[i], ys[i + 1]);
       }
     }
-    // In the way: its dome as a hull.
+    // Round the door: a strip between the door's outline (up a jamb, over the arch, down the other) and
+    // the patch's (up its side, across its top, down the other), point for point, on the curved wall.
+    const archSegs = ctx.far ? 5 : 10;
+    const onWall = (x: number, y: number, inset = 0): Vec3 => at(Math.asin(Math.max(-0.99, Math.min(0.99, x / rad(y)))), y, inset);
+    const inner: [number, number][] = [];
+    const outer: [number, number][] = [];
+    const jamb = ctx.far ? 1 : 3;
+    for (let i = 0; i <= jamb; i++) {
+      const y = -0.1 + ((spring + 0.1) * i) / jamb;
+      inner.push([-dw, y]);
+      outer.push([-halfDoor, -0.1 + ((band + 0.1) * i) / jamb]);
+    }
+    for (let i = 1; i < archSegs; i++) {
+      const a = Math.PI - (i / archSegs) * Math.PI;
+      inner.push([Math.cos(a) * dw, spring + Math.sin(a) * dw]);
+      outer.push([-halfDoor + (2 * halfDoor * i) / archSegs, band]);
+    }
+    for (let i = jamb; i >= 0; i--) {
+      inner.push([dw, -0.1 + ((spring + 0.1) * i) / jamb]);
+      outer.push([halfDoor, -0.1 + ((band + 0.1) * i) / jamb]);
+    }
+    for (let i = 0; i + 1 < inner.length; i++) {
+      const p = onWall(...inner[i]);
+      const q = onWall(...inner[i + 1]);
+      const r = at(outer[i + 1][0], outer[i + 1][1]);
+      const s = at(outer[i][0], outer[i][1]);
+      const out = normal(outer[i][0], outer[i][1]);
+      b.faceToward([p, s, r], out, stone);
+      b.faceToward([p, r, q], out, stone);
+    }
+    // The door's way through the wall: jambs and the arch's soffit, back to the dark inside.
+    const back = (x: number, y: number): Vec3 => {
+      const p = onWall(x, y);
+      return [p[0], p[1], p[2] - wall];
+    };
+    for (let i = 0; i + 1 < inner.length; i++) {
+      const [x0, y0] = inner[i];
+      const [x1, y1] = inner[i + 1];
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      const inward: Vec3 = my <= spring + 0.01 && Math.abs(Math.abs(mx) - dw) < 0.01 ? [-Math.sign(mx), 0, 0] : [-mx, -(my - spring), 0];
+      b.faceToward([onWall(x0, y0), onWall(x1, y1), back(x1, y1), back(x0, y0)], inward, stone);
+    }
+    // The inside, seen through the door: dark - but for the fire, when it burns.
+    const z = Math.min(...inner.map(([x, y]) => back(x, y)[2])) - 0.05;
+    b.faceToward([[-dw, -0.1, z], [dw, -0.1, z], ...Array.from({ length: archSegs + 1 }, (_, i) => {
+      const a = (i / archSegs) * Math.PI;
+      return [Math.cos(a) * dw, spring + Math.sin(a) * dw, z] as Vec3;
+    })], [0, 0, 1], dark);
+    if (active) {
+      ctx.mount("door", [0, 0.1, z + 0.4], 0.5, 0.7);
+      ctx.light([0, 0.5, z + 0.6]);
+    }
+    // The flue: a dressed ring at the top, dark within, smoking.
+    shape.cylinder(between(ORIGIN, [0, top - 0.3, 0], [0, top + 0.12, 0], [0, 0, 1]), 0.42, flueR + 0.12, dressed, { ends: null, sides: ctx.far ? 8 : 12 });
+    b.faceToward(Array.from({ length: 10 }, (_, k) => [Math.sin((k / 10) * Math.PI * 2) * flueR, top + 0.05, Math.cos((k / 10) * Math.PI * 2) * flueR] as Vec3), [0, 1, 0], dark);
+    if (active) ctx.mount("vent", [0, top + 0.2, 0], 0.4, 1.4);
+    // In the way: its body whole.
     const hull: Vec3[] = [];
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2;
-      hull.push(on(a, 0), on(a, 0.45));
+      for (const y of [0, H * 0.35, H * 0.65, top]) hull.push(at(a, y));
     }
-    hull.push([0, h, 0]);
     shape.solid(hull);
-    const burning = ctx.chance("burning");
-    // The flue at its top: a charred ring, smoking.
-    const flue: Vec3 = [0, h, 0];
-    shape.cylinder(between(ORIGIN, [0, h - 0.25, 0], [0, h + 0.06, 0], [0, 0, 1]), 0.31, 0.32, char, { ends: char });
-    if (burning) ctx.mount("vent", [flue[0], flue[1] + 0.1, flue[2]], 0.3, 1.2);
     if (ctx.far) return;
-    // Vents round its shoulder: charred holes poked through the turf, the smoke seeping out of them.
+    // Its door's arch in dressed stone, proud of the wall.
+    const ringW = 0.4;
+    for (let i = 0; i < 7; i++) {
+      const a0 = (i / 7) * Math.PI + 0.02;
+      const a1 = ((i + 1) / 7) * Math.PI - 0.02;
+      const pts: Vec3[] = [[a0, dw - 0.03], [a0, dw + ringW], [a1, dw + ringW], [a1, dw - 0.03]].map(([a, r]) => onWall(Math.cos(a) * r, spring + Math.sin(a) * r, -0.06));
+      b.faceToward(pts, normal(0, spring + dw), dressed);
+      const c: Vec3 = [(pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2, (pts[0][2] + pts[2][2]) / 2];
+      for (let j = 0; j < 4; j++) {
+        const p = pts[j];
+        const q = pts[(j + 1) % 4];
+        const sink = (v: Vec3): Vec3 => [v[0], v[1], v[2] - 0.1];
+        b.faceToward([p, q, sink(q), sink(p)], [(p[0] + q[0]) / 2 - c[0], (p[1] + q[1]) / 2 - c[1], (p[2] + q[2]) / 2 - c[2]], dressed);
+      }
+    }
+    // The vents: square holes round its foot (and a few higher), dark, some smoking.
     const vents = ctx.count("vents");
-    const start = rng() * Math.PI * 2;
+    const off = rng() * 0.5;
+    let smoking = 0;
     for (let i = 0; i < vents; i++) {
-      const a = start + (i / vents) * Math.PI * 2 + (rng() - 0.5) * 0.5;
-      const t = 0.22 + rng() * 0.2;
-      const p = on(a, t);
-      const n = normalOn(a, t);
-      // Half sunk in the turf, along its normal there.
-      const from: Vec3 = [p[0] - n[0] * 0.12, p[1] - n[1] * 0.12, p[2] - n[2] * 0.12];
-      const to: Vec3 = [p[0] + n[0] * 0.05, p[1] + n[1] * 0.05, p[2] + n[2] * 0.05];
-      shape.cylinder(between(ORIGIN, from, to), 0.17, 0.16 + rng() * 0.06, char, { ends: char, sides: 7 });
-      if (burning && i < 2) ctx.mount("vent", to, 0.15, 0.6);
-    }
-    // A ladder leaning on it, its head on the shoulder.
-    if (ctx.chance("ladder")) {
-      const a = start + Math.PI / vents + rng() * 0.3;
-      const t = 0.42;
-      const head = on(a, t);
-      const n = normalOn(a, t);
-      const out = R * wobble(a) + 1.6;
-      ladder(ctx, [Math.sin(a) * out, -0.1, Math.cos(a) * out], [head[0] + n[0] * 0.15, head[1] + n[1] * 0.15, head[2] + n[2] * 0.15], 0.7, ctx.paint("wood"));
-    }
-  },
-};
-
-/**
- * A clamp being stacked: billets stood on end round a tall stake, leaning in a little, in two tiers -
- * the lower wide, the upper set in on it - their cut tops showing between; the turf not on it yet.
- */
-export const clampStack: PropGenerator = {
-  doc: "A charcoal clamp being stacked - billets on end round a stake, in two tiers, not yet turfed.",
-  params: {
-    radius: { kind: "range", default: [2.8, 3.4], min: 0.5, doc: "its radius at the foot" },
-    billet: { kind: "range", default: [1.5, 1.8], min: 0.3, doc: "a billet's length (a tier's height)" },
-  },
-  parts: ["bark", "ends", "stake"],
-  build(ctx) {
-    const { shape, rng } = ctx;
-    const R = ctx.range("radius");
-    const L = ctx.range("billet");
-    const bark = ctx.paint("bark");
-    const ends = ctx.paint("ends");
-    const tiers: { r: number; y: number; l: number }[] = [
-      { r: R, y: 0, l: L },
-      { r: R * 0.62, y: L - 0.12, l: L * 0.85 },
-    ];
-    for (const tier of tiers) {
-      const top = tier.y + tier.l;
-      if (ctx.far) {
-        shape.cylinder(between(ORIGIN, [0, tier.y - 0.05, 0], [0, top, 0], [0, 0, 1]), top - tier.y + 0.05, [tier.r, tier.r - 0.2], bark, { ends, sides: 10 });
-        continue;
+      const a = halfDoor + 0.25 + ((Math.PI * 2 - halfDoor * 2 - 0.5) * (i + off)) / vents;
+      for (const y of i % 3 === 1 ? [0.55, 2.4] : [0.55]) {
+        const s = 0.16;
+        const ap = s / rad(y);
+        const corners: Vec3[] = [at(a - ap, y - s, -0.02), at(a + ap, y - s, -0.02), at(a + ap, y + s, -0.02), at(a - ap, y + s, -0.02)].map((p) => {
+          const nn = normal(a, y);
+          return [p[0] + nn[0] * 0.03, p[1] + nn[1] * 0.03, p[2] + nn[2] * 0.03] as Vec3;
+        });
+        b.faceToward(corners, normal(a, y), dark);
+        if (active && y > 1 && smoking < 2) {
+          smoking++;
+          const p = at(a, y);
+          const nn = normal(a, y);
+          ctx.mount("vent", [p[0] + nn[0] * 0.15, p[1], p[2] + nn[2] * 0.15], 0.15, 0.6);
+        }
       }
-      // The outer ring of billets, leaning in; the rest of the tier behind them only shows its tops.
-      const br = 0.13;
-      const n = Math.floor((Math.PI * 2 * (tier.r - br)) / (br * 2.05));
-      const off = rng() * Math.PI * 2;
-      for (let k = 0; k < n; k++) {
-        const a = off + (k / n) * Math.PI * 2;
-        const r = tier.r - br;
-        const lean = 0.18 + rng() * 0.06;
-        const l = tier.l * (0.95 + rng() * 0.08);
-        shape.cylinder(between(ORIGIN, [Math.sin(a) * r, tier.y - 0.05, Math.cos(a) * r], [Math.sin(a) * (r - lean), tier.y + l, Math.cos(a) * (r - lean)], [0, 1, 0]), l, br * (0.85 + rng() * 0.3), bark, { ends, sides: 6, caps: "end" });
-      }
-      // The tops of the billets inside the ring: a disc of end grain, a little under the ring's tops.
-      // (Bark-painted: a mass of wood seen end-on, not one great log's rings.)
-      shape.cylinder(between(ORIGIN, [0, tier.y, 0], [0, top - 0.06, 0], [0, 0, 1]), top - 0.06 - tier.y, tier.r - br * 2 - 0.15, bark, { ends: bark, caps: "end", sides: 14 });
     }
-    // The stake up its middle, standing proud of the top.
-    pole(ctx, [0, 0, 0], [0, tiers[1].y + tiers[1].l + 1.2, 0], 0.12, ctx.paint("stake"));
-    // In the way: a hull of it.
-    const hull: Vec3[] = [];
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      hull.push([Math.sin(a) * R, 0, Math.cos(a) * R], [Math.sin(a) * (R - 0.2), L, Math.cos(a) * (R - 0.2)], [Math.sin(a) * tiers[1].r * 0.9, tiers[1].y + tiers[1].l, Math.cos(a) * tiers[1].r * 0.9]);
-    }
-    shape.solid(hull);
   },
 };
 

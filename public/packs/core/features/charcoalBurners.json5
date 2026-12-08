@@ -1,9 +1,9 @@
 // Charcoal and lime burners: a trodden clearing deep in a wood where the burners live out the season
-// beside their work - a clamp or two of turfed-over wood smouldering for days, smoke seeping white from
-// its vents, another being stacked; charcoal raked out to cool and sacked; cordwood stacked round the
+// beside their work - a stone beehive kiln or two burning for days, smoke seeping white from their
+// vents, another empty and cold; charcoal drawn out to cool and sacked; cordwood stacked round the
 // edge; and a lime kiln - a squat stone tower, a ramp of earth up its back to tip the limestone in, a
 // fire in the eye at its foot - with its limestone waiting by it and the burnt lime drawn out. They
-// sleep in turf huts, cones of poles turfed over, to tend the clamps through the night
+// sleep in turf huts, cones of poles turfed over, to tend the kilns through the night
 // (FEATURES.md, *Charcoal and lime burners*).
 //
 // Where it goes is decided by the ground: gentle, and in a wood - the wood is what it burns.
@@ -13,7 +13,7 @@
   compound: {
     // Gentle ground with trees all round it.
     site: { grade: [0, 0.25], cover: [0.35, 0.95] },
-    // A wide round of trodden ground: a clamp is some 8 m across.
+    // A wide round of trodden ground: a kiln is some 7 m across.
     yard: { shape: "polygon", points: [5, 7], radius: [19, 25] },
     pads: { slope: 0.18, blend: [1.5, 10] },
     arrangement: "ring",
@@ -30,9 +30,10 @@
       // The lime kiln first - the biggest, it wants the room: at the edge, its eye to the yard, its
       // ramp back into the wood.
       { prop: "limeKiln", count: [1, 1], at: "yardEdge", chance: 0.9 },
-      // The clamps in the yard, burning; one being stacked; the charcoal raked out of an old one.
-      { prop: "charcoalClamp", count: [1, 2], at: "yard" },
-      { prop: "clampStack", count: [1, 1], at: "yard", chance: 0.6 },
+      // The charcoal kilns in the yard - one or two burning, now and then one empty and cold - and the
+      // charcoal drawn out of them in heaps.
+      { prop: "charcoalKiln", count: [1, 2], at: "yard" },
+      { prop: "charcoalKilnEmpty", count: [1, 1], at: "yard", chance: 0.7 },
       { prop: "charcoalHeap", count: [1, 2], at: "yard" },
       // Its limestone waiting by it, and burnt lime drawn out.
       { prop: "limestonePile", count: [1, 2], at: "yardEdge" },

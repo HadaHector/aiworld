@@ -1,0 +1,12 @@
+// A charcoal kiln, empty: the beehive of rough stone gone cold, its arched door dark, no smoke.
+{
+  name: "Empty charcoal kiln",
+  type: "charcoalKiln",
+  variants: 3,
+  charcoalKiln: { active: 0 },
+  parts: {
+    stone: { material: "drystone", tints: [[1.12, 0.98, 0.78], [1.04, 0.9, 0.72]] },
+    dressed: { material: "dressedStone", tints: [[0.98, 0.88, 0.72]] },
+    dark: { tints: [[0.05, 0.045, 0.04]] },
+  },
+}

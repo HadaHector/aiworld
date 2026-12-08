@@ -13,7 +13,7 @@ import { minerTools, mineCart, orePile, oreVein, turnplate, railTrack, timberFra
 import { menhir, offeringSlab, treeMarker } from "./stones";
 import { dryingRack, jetty, lobsterPot, mooringPost, rowBoat } from "./shore";
 import { lookout, spit, weaponRack } from "./camp";
-import { charcoalClamp, clampStack, limeKiln } from "./burners";
+import { charcoalKiln, limeKiln } from "./burners";
 
 /** Every prop generator, by the name a prop's `type` gives. A new one is a file of its own here,
  *  and a line in this table - its settings are read from its own `params`. */
@@ -34,8 +34,7 @@ export const PROP_GENERATORS: Record<string, PropGenerator> = {
   fingerArm,
   pierBridge,
   archBridge,
-  charcoalClamp,
-  clampStack,
+  charcoalKiln,
   limeKiln,
   railFence,
   headstone,

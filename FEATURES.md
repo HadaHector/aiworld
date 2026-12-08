@@ -1068,8 +1068,8 @@ ground yet.
 
 ## Charcoal and lime burners (2026-12-08, task #21)
 
-The owner's calls: one site with both, not two features; the clamp a prop with smoke, not a terrain stamp; a new
-turf hut for the burners; the kiln freestanding with a ramp, not built into a hillside.
+The owner's calls: one site with both, not two features; the charcoal kiln a prop with smoke, not a terrain stamp; a new
+turf hut for the burners; the charcoal kilns stone beehives (after a first pass of turf clamps); the lime kiln freestanding with a ramp, not built into a hillside.
 
 - **The turf hut** (`buildings/turfHut.json5`): a new tent `style`, `hut` (`buildings/tent.ts`) - a cone of poles
   leaned together from the ground, covered (here in turf, bark within), the poles' tips crossing out of its top and
@@ -1077,14 +1077,15 @@ turf hut for the burners; the kiln freestanding with a ramp, not built into a hi
   high, the covering carried on above it. About 6 m across and tall; it collides as a ring of leaning hulls, the
   doorway free; a bed at the back, sometimes a second, sacks and a stool, placed well in from the foot where the
   cone is high enough.
-- **Turf** (`buildingMaterials/turf.json5`): cut sods in staggered courses (1.5 x 0.75 m, twice life size), each
-  its own green, bare earth in patches, the dark soil of each sod's lower edge and of the joints showing. A
+- **Turf** (`buildingMaterials/turf.json5`): grass on cut sods - rough and tufted, bare earth in patches, the sods'
+  courses (1.5 x 0.75 m, twice life size) only faint (drawn strong, it read as green brick). A
   building material (the hut is a building): the array has 28 of its 32 now.
 - **Props** (`props/generators/burners.ts`):
-  - `charcoalClamp`: a low turf dome, 7-8 m across, its outline wandering a little; charred vents round its
-    shoulder and a flue at its top - its `vent` mounts, for the smoke `smoke.clamp` (thick, white-grey, slow,
-    hanging low); burning 85% of the time, else cold; a ladder leaning on it now and then. One hull.
-  - `clampStack`: a clamp being stacked - billets on end round a tall stake in two tiers, leaning in; no turf yet.
+  - `charcoalKiln`: a beehive kiln of flat field stone (the owner's photo, 2026-12-08, in place of a first turf
+    clamp): about 7 m across and 7 m tall, near upright at its foot and rounding over to a small dressed flue;
+    an arched door through its 0.6 m wall (dressed voussoirs); square vent holes round its foot, a few higher.
+    `active` (prop `charcoalKiln`): a fire glowing in the door (`door` mount, a light), smoke `smoke.clamp`
+    (thick, white-grey, slow) from the flue and two vents. `charcoalKilnEmpty`: cold, its door dark. One hull.
   - `limeKiln`: a squat battered stone tower, about 7 m square and 5 m tall, quoins at its corners; at its front the
     draw-eye, an arched recess (dressed voussoirs) with the fire in it (its `eye` mount: flame and embers, and a
     dull red light); its top a rubble ring round the pot, charged to the brim with limestone, smoking (`top`:
@@ -1095,8 +1096,8 @@ turf hut for the burners; the kiln freestanding with a ramp, not built into a hi
     burnt lime, pale quarried blocks.
 - **The feature** (`features/charcoalBurners.json5`): a polygon yard of 19-25 m in a wood (cover 0.35-0.95,
   gentle); a turf hut always, a second half the time, a tool shed by chance; the kiln first of the props (the
-  biggest: it wants the room) at the yard's edge, its eye to the yard and its ramp out into the wood; 1-2 clamps,
-  a stack being built, charcoal heaps in the yard; limestone piles and burnt lime by the edge, cordwood and log
+  biggest: it wants the room) at the yard's edge, its eye to the yard and its ramp out into the wood; 1-2 burning
+  charcoal kilns and often an empty one, charcoal heaps in the yard; limestone piles and burnt lime by the edge, cordwood and log
   stacks round it, logs along the haul trail; a campfire, sacks by the huts. A track to a settlement, no fence.
   Biomes: bluebell and autumn wood 0.5, snowy taiga and maquis 0.3.
 - Checked: model shots of each piece (lit, overdraw: no overlaps), 16 layouts (a hut in every one, the kiln in 11:

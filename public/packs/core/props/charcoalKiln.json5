@@ -1,0 +1,18 @@
+// A charcoal kiln, burning: a beehive of rough stone, a fire glowing in its arched door, smoke seeping
+// from its flue and its vents.
+{
+  name: "Charcoal kiln",
+  type: "charcoalKiln",
+  variants: 3,
+  charcoalKiln: { active: 1 },
+  light: { color: [1.0, 0.5, 0.22], intensity: 1.1, radius: 8, size: 1.0 },
+  effects: [
+    { mount: "door", effect: "flame.fire", extra: ["embers"], sound: "fireCrackle", scale: 0.7 },
+    { mount: "vent", effect: "smoke.clamp", extra: [], scale: 1 },
+  ],
+  parts: {
+    stone: { material: "drystone", tints: [[1.12, 0.98, 0.78], [1.04, 0.9, 0.72]] },
+    dressed: { material: "dressedStone", tints: [[0.98, 0.88, 0.72]] },
+    dark: { tints: [[0.06, 0.05, 0.04]] },
+  },
+}
