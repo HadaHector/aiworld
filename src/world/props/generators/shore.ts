@@ -76,11 +76,12 @@ export const jetty: PropGenerator = {
       const n = Math.max(1, Math.round(length / plankW));
       const step = length / n;
       for (let k = 0; k < n; k++) {
+        // (Its grain told across it: deckBoards' boards run along the texture's u, square to the grain.)
         // Each plank a little off true and a little long or short, as laid by hand.
         const z = (k + 0.5) * step;
         const over = (rng() - 0.5) * 0.12;
         const drop = rng() < 0.08 ? -0.02 : 0;
-        shape.box(moved(ORIGIN, [over, -deckT / 2 + drop, z]), [w / 2 + 0.06, deckT / 2, step / 2 - 0.02], deck, { bottom: false });
+        shape.box(moved(ORIGIN, [over, -deckT / 2 + drop, z]), [w / 2 + 0.06, deckT / 2, step / 2 - 0.02], deck, { bottom: false, grain: "z" });
       }
     }
     shape.solid([[-w / 2, -deckT, 0], [w / 2, -deckT, 0], [-w / 2, 0, 0], [w / 2, 0, 0], [-w / 2, -deckT, length], [w / 2, -deckT, length], [-w / 2, 0, length], [w / 2, 0, length]]);
