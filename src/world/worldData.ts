@@ -91,7 +91,8 @@ export function createWorldData(
   // The bridges: each a line prop along its deck, its piers down under the water.
   for (const bridge of bridges) {
     const run = { prop: bridge.prop, variant: bridge.variant, points: bridge.points, heights: bridge.heights, ends: ["free", "free"] as ["free", "free"], breach: false, width: bridge.width, base: BRIDGE_PIER_FOOT };
-    fenceCell(bridge.points[0].x, bridge.points[0].z).push(...wallStretches(run, seed).map(asProp));
+    // One piece, not cut into stretches as a wall is: a bridge lays its arches and ramps along the whole.
+    fenceCell(bridge.points[0].x, bridge.points[0].z).push(...wallStretches(run, seed, Infinity).map(asProp));
   }
   for (const prop of roadSigns.props) {
     fenceCell(prop.x, prop.z).push({ ...prop, model: (far: boolean) => generateProp(prop.prop, seed, prop.variant, far), propKey: `${prop.prop.id}:${prop.variant}` });

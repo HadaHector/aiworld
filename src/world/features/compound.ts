@@ -2104,19 +2104,20 @@ export function aditFixtures(mouth: CaveMouthSite, frame: PropDef | undefined, r
   return { props, walls };
 }
 
-/** A boundary run is drawn (and comes into the collision world) in stretches no longer than this. */
+/** A boundary run is drawn (and comes into the collision world) in stretches no longer than this - by
+ *  default (`wallStretches`' `stretch`: a bridge is one, its arches and ramps laid along the whole). */
 const WALL_STRETCH = 24;
 
 /**
  * A boundary run as the stretches it is drawn in - each its own model, stood at its first point, its
  * points in its own space from there - joined end to end (see LineRun's `join`).
  */
-export function wallStretches(run: WallRun, seed: number): { x: number; y: number; z: number; frontX: number; frontZ: number; model: (far: boolean) => BuildingModel }[] {
+export function wallStretches(run: WallRun, seed: number, stretch = WALL_STRETCH): { x: number; y: number; z: number; frontX: number; frontZ: number; model: (far: boolean) => BuildingModel }[] {
   const cuts = [0];
   let travelled = 0;
   for (let k = 1; k < run.points.length; k++) {
     travelled += Math.hypot(run.points[k].x - run.points[k - 1].x, run.points[k].z - run.points[k - 1].z);
-    if (travelled >= WALL_STRETCH && k < run.points.length - 1) {
+    if (travelled >= stretch && k < run.points.length - 1) {
       cuts.push(k);
       travelled = 0;
     }
