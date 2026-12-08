@@ -1401,8 +1401,10 @@ function layoutRoadside(featureId: number, kind: FeatureKindDef, site: CompoundS
     return road.heights[i - 1] + (road.heights[i] - road.heights[i - 1]) * t;
   };
   const footprints: Box[] = [];
+  /** The side of the road they all stand on (CompoundSpec.oneSide): the first one's, once it is down. */
+  let oneSide: number | null = null;
   for (const building of site.buildings) {
-    type Spot = { house: House; box: Box; s: number; cost: number };
+    type Spot = { house: House; box: Box; s: number; cost: number; side: number };
     let best: Spot | null = null;
     let bestAny: Spot | null = null;
     const first = rng() < 0.5 ? 1 : -1;
@@ -1410,7 +1412,7 @@ function layoutRoadside(featureId: number, kind: FeatureKindDef, site: CompoundS
       const s = way.start + t;
       const p = alongWay(way, s);
       if (!p) continue;
-      for (const side of [first, -first]) {
+      for (const side of (oneSide !== null ? [oneSide] : [first, -first]) as number[]) {
         // Out from the road on this side, its front back to it.
         const nx = -p.dz * side;
         const nz = p.dx * side;
@@ -1438,7 +1440,7 @@ function layoutRoadside(featureId: number, kind: FeatureKindDef, site: CompoundS
         // Level ground first, then near the middle, and a little chance.
         const cost = total / samples.length + Math.abs(t) * 0.02 + rng() * 0.3;
         const house: House = { x: cx, z: cz, y: ground + HOUSE_FLOOR_ABOVE_STREET, frontX: -nx, frontZ: -nz, width: building.width, depth: building.depth, building: building.building, variant: building.variant };
-        const candidate = { house, box, s, cost };
+        const candidate: Spot = { house, box, s, cost, side };
         if (!bestAny || cost < bestAny.cost) bestAny = candidate;
         if (worst <= HOUSE_MAX_CUT_FILL && (!best || cost < best.cost)) best = candidate;
       }
@@ -1451,6 +1453,7 @@ function layoutRoadside(featureId: number, kind: FeatureKindDef, site: CompoundS
     }
     buildings.push(chosen.house);
     footprints.push(chosen.box);
+    if (kind.compound!.oneSide) oneSide = chosen.side;
     lanes.push(pathToDoor(way, chosen.s, chosen.house, building.door, heightAt));
   }
   const { props, droppedProps, looseProps } = placeProps(kind.compound!, site, worldSeed, rng, buildings, lanes, [], nearbyRoads, sampleTerrain, { x, z, yardRadius: 0, rim: 0 }, undefined, undefined, groundAhead(sampleTerrain, null, buildings, padBlend));
@@ -1723,7 +1726,7 @@ function placeProps(
       const long = arranged.box.hd * 2 >= SHORE_LONG;
       /** Candidates: where, which way it faces, the trail it lies by, and how far from the middle it
        *  may reach (null: no matter). */
-      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean }[] = [];
+      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean; row?: boolean }[] = [];
       /** Where its footprint lies, set down as a candidate says. */
       const boxAt = (c: (typeof candidates)[number]): Box => {
         const length = Math.hypot(c.fx, c.fz) || 1;
@@ -1748,6 +1751,27 @@ function placeProps(
               candidates.push({ x: p.x - p.dz * side * off, z: p.z + p.dx * side * off, fx: Math.sin(turn), fz: Math.cos(turn), trail: null, limit: null });
             }
           }
+        }
+      } else if (entry.at === "row") {
+        // Along the road on the side the buildings leave free, fronts to it, set back as they are:
+        // from the middle out, the first spot that fits - each beside the last.
+        const way = ways[0];
+        if (!way) continue;
+        const mid = alongWay(way, way.start);
+        if (!mid) continue;
+        const sideOf = (house: House): number => Math.sign((house.x - mid.x) * -mid.dz + (house.z - mid.z) * mid.dx) || 1;
+        const side = buildings.length > 0 ? -sideOf(buildings[0]) : 1;
+        const span = Math.max(10, site.radius - ROADSIDE_SPAN_MARGIN);
+        // Its front edge (its box's reach toward +z) at the setback.
+        const out = ROAD_HALF_WIDTH * (way.line.widthScale ?? 1) + ROADSIDE_SETBACK + arranged.box.cz + arranged.box.hd;
+        const offsets: number[] = [];
+        for (let t = 0; t <= span; t += ROADSIDE_STEP) offsets.push(...(t === 0 ? [0] : [t, -t]));
+        for (const t of offsets) {
+          const p = alongWay(way, way.start + t);
+          if (!p) continue;
+          const nx = -p.dz * side;
+          const nz = p.dx * side;
+          candidates.push({ x: p.x + nx * out, z: p.z + nz * out, fx: -nx, fz: -nz, trail: null, limit: null, row: true });
         }
       } else if (entry.at === "shore") {
         // On the water's edge of the sea it looks to, along the yard's frontage, its origin where the
@@ -1930,7 +1954,7 @@ function placeProps(
           bestBox = box;
           // Along a building or a trail, the first that fits - near the front, near the yard; a gate
           // on the first lane it fits.
-          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road" || (entry.at === "shore" && long)) break;
+          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road" || entry.at === "row" || (entry.at === "shore" && long)) break;
         }
       }
       if (!best) {

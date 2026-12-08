@@ -380,7 +380,7 @@ Nothing in it is specific to logging: the homestead, the sheepfold and the coach
 | `row` | in a line along the lane, facing it | trapper's camp, waystation |
 | `scatter` | loosely spaced, turned freely | nomad camp, army camp |
 
-`ring` is built for the logging camp, `rows` for the churchyard (and `roadside`, not in this table, for the coaching inn). Each of the others is built with the first compound that
+`ring` is built for the logging camp, `rows` for the churchyard (and `roadside`, not in this table, for the coaching inn and the charcoal burners; `oneSide: true` keeps its buildings to one side of the road, the other left for `row` props). Each of the others is built with the first compound that
 needs it, so there is something to test it against.
 
 **Entrances**, each with a kind:
@@ -508,6 +508,9 @@ the settlement layout is:
    - `byBuilding`: against a building's door, wall or back;
    - `entrance`: either side of a gate;
    - `trail`: along a trail;
+   - `row`: a roadside compound's: in a row along its road, on the side its buildings leave free (with
+     `oneSide: true` the buildings all take one side), fronting the road, set back as the buildings are - from
+     the middle out, each beside the last (the charcoal burners' kilns);
    - `shore`, `beach`: on the water's edge / the strip behind it, for a compound with `nearSea`;
    - `clearing`: scattered in the cut-over ring, turned at random, sat on the slope.
 
@@ -1021,7 +1024,7 @@ of settlements was fine as it was. The order the world is filled in:
 4. Off-road compounds and quarries, cell by cell in cell order. A mine with no slope gets a mound. A cell whose kind
    found no ground, a settlement's included, tries its biome's other camps and quarries.
 5. Roads, keeping off the mouths' ground. A compound no road reaches is dropped.
-6. Roadside compounds (the coaching inn), in cells still empty.
+6. Roadside compounds (the coaching inn, the charcoal burners), in cells still empty.
 
 - **Inns are not rolled.** A roll that lands on a roadside kind leaves the cell empty (so other cells' rolls are as
   they were). After the roads the kind takes `site.share` of the land cells (inn: 0.05), among empty cells whose biome
@@ -1089,13 +1092,17 @@ wooden cottages for the burners (after a first pass of turf huts); the charcoal 
     The ramp makes it about 17 m long.
   - `charcoalHeap`, `limeHeap`, `limestonePile`: the ore pile's generator with other stone - black lumps, white
     burnt lime, pale quarried blocks.
-- **The feature** (`features/charcoalBurners.json5`): a polygon yard of 19-25 m in a wood (cover 0.35-0.95,
-  gentle); a cottage always, a second half the time, a tool shed by chance; the kiln first of the props (the
-  biggest: it wants the room) at the yard's edge, its eye to the yard and its ramp out into the wood; 1-2 burning
-  charcoal kilns and often an empty one, charcoal heaps in the yard; limestone piles and burnt lime by the edge, cordwood and log
-  stacks round it, logs along the haul trail; a campfire, sacks by the cottages. A track to a settlement, no fence.
-  Biomes: bluebell and autumn wood 0.5, snowy taiga and maquis 0.3.
-- Checked: model shots of each piece (lit, overdraw: no overlaps), 16 layouts (a cottage in every one, the lime kiln in
-  every one - with the turf huts it was 11, the edge then short of room for its ramp; an empty charcoal kiln in 10). Not yet looked at in a world (no world runs that day).
+- **The feature** (`features/charcoalBurners.json5`, the owner's call 2026-12-08: a stretch of road, not a yard):
+  a `roadside` compound with `oneSide: true` - a cottage always, a second now and then, a tool shed by chance, all on
+  one side of the road, fronting it; on the other side the kilns in a row (`at: "row"`), fronting the road: 1-2
+  burning charcoal kilns, often an empty one, the lime kiln (its eye to the road, its ramp back into the wood).
+  Charcoal and lime heaps and limestone piles about the kilns, cordwood and log stacks along the edges, sacks and
+  wood piles by the cottages, sometimes a campfire. Like the inn it is not rolled: it takes 0.04 of the wooded land
+  cells (cover 0.35-1, gentle, 200 m from settlements) whose biome lists it and that a road passes - bluebell and
+  autumn wood, snowy taiga, maquis.
+- Checked: model shots of each piece (lit, overdraw: no overlaps); 16 roadside layouts from the layout probe (the
+  cottages and the kilns on opposite sides in all 16; a burning kiln in every one, the lime kiln in 14, an empty
+  kiln in 13; nothing dropped). Not yet looked at in a world (no world runs that day), so how many a world gets is
+  unseen.
 - Not yet: the kiln into a bank as FEATURES.md first meant (and a lime kiln site of its own in the maquis and the
   moor), the burners themselves as people, a cold or abandoned site.

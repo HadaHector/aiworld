@@ -115,9 +115,12 @@ export interface CompoundBuildingSpec {
  * - `shore`: on the water's edge of the open sea the compound looks to (`site.nearSea`), its origin
  *   where the land ends, +z out over the water - a jetty. Nothing is levelled under or past it;
  * - `beach`: on the ground between the yard and the water's edge, a few metres up from it - boats
- *   drawn up.
+ *   drawn up;
+ * - `row`: a roadside compound's: in a row along its road, on the side its buildings leave free (see
+ *   CompoundSpec.oneSide), fronts to the road, set back as the buildings are - from its middle out,
+ *   each beside the last (kilns along a burners' road).
  */
-export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails", "shore", "beach"] as const;
+export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails", "shore", "beach", "row"] as const;
 export type PropAnchor = (typeof PROP_ANCHORS)[number];
 
 /** A prop, or a group of them, a compound sets down: `count` of it (rolled), each with `chance`,
@@ -213,6 +216,9 @@ export interface CompoundSpec {
    *  and `spill`, the ground under and round each of them painted (trodden earth), or none. */
   pads: { slope: number; blend: [number, number]; spill: Spill | null };
   arrangement: CompoundArrangement;
+  /** A `roadside` compound's buildings all on one side of its road - the first one's - the other
+   *  left to its `row` props. */
+  oneSide: boolean;
   trails: CompoundTrailSpec[];
   buildings: CompoundBuildingSpec[];
   props: CompoundPropSpec[];

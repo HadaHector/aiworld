@@ -1789,7 +1789,7 @@ function readQuarry(quarry: RawObject, reader: Reader): QuarrySpec {
 
 /** A compound's block - see CompoundSpec. */
 function readCompound(compound: RawObject, reader: Reader, buildings: Map<string, BuildingDef>, props: Map<string, PropDef>, groups: Map<string, PropGroupDef>): CompoundSpec {
-  reader.onlyKeys(compound, "compound", ["site", "yard", "pads", "arrangement", "trails", "buildings", "props", "boundary", "graves", "adit"]);
+  reader.onlyKeys(compound, "compound", ["site", "yard", "pads", "arrangement", "oneSide", "trails", "buildings", "props", "boundary", "graves", "adit"]);
   // How its level ground blends back - the settlements' own unless it says.
   const padsRaw = compound.pads === undefined ? {} : reader.object(compound.pads, "compound.pads");
   reader.onlyKeys(padsRaw, "compound.pads", ["slope", "blend", "spill"]);
@@ -1816,6 +1816,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
     if (elongate[0] < 1) reader.fail("compound.yard.elongate", `is how many times longer than wide, at least 1, got ${elongate[0]}`);
     polygon = { points, weights, elongate };
   } else if (yard.points !== undefined || yard.weights !== undefined || yard.elongate !== undefined) reader.fail("compound.yard", "`points`, `weights` and `elongate` are for `shape: \"polygon\"`");
+  if (compound.oneSide !== undefined && compound.arrangement !== "roadside") reader.fail("compound.oneSide", "is for a `roadside` compound");
   if (polygon && compound.arrangement !== "ring") reader.fail("compound.yard.shape", "a polygon yard is for a `ring` compound");
   const cover = reader.range(site, "cover", "compound.site", { allowEqual: true });
   if (cover[0] < 0 || cover[1] > 1) reader.fail("compound.site.cover", `expected a range within 0-1, got [${cover[0]}, ${cover[1]}]`);
@@ -1865,6 +1866,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
     yard: { radius: reader.range(yard, "radius", "compound.yard", { allowEqual: true }), width: yard.width === undefined ? null : reader.range(yard, "width", "compound.yard", { allowEqual: true }), polygon },
     pads,
     arrangement: reader.oneOf(compound, "arrangement", "compound", COMPOUND_ARRANGEMENTS),
+    oneSide: reader.boolean(compound, "oneSide", "compound", false),
     trails,
     buildings: buildingList,
     props: reader.optionalArray(compound, "props", "compound").flatMap((raw, i): CompoundPropSpec[] => {
@@ -1892,6 +1894,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
       if (!placed) return [];
       const at = reader.oneOf(entry, "at", path, PROP_ANCHORS);
       const distance: [number, number] = entry.distance === undefined ? [0, 0] : reader.range(entry, "distance", path, { allowEqual: true });
+      if (at === "row" && compound.arrangement !== "roadside") reader.fail(joinPath(path, "at"), "a row is along a `roadside` compound's road");
       if (at === "road" && entry.distance === undefined) reader.fail(joinPath(path, "distance"), "a prop by the road needs a distance out along it");
       return [{ placed, count, chance: reader.optionalNumber(entry, "chance", path, 1, { min: 0, max: 1 }), at, building, distance }];
     }),

@@ -1,74 +1,56 @@
-// Charcoal and lime burners: a trodden clearing deep in a wood where the burners live out the season
-// beside their work - a stone beehive kiln or two burning for days, smoke seeping white from their
-// vents, another empty and cold; charcoal drawn out to cool and sacked; cordwood stacked round the
-// edge; and a lime kiln - a squat stone tower, a ramp of earth up its back to tip the limestone in, a
-// fire in the eye at its foot - with its limestone waiting by it and the burnt lime drawn out. They
-// live in plain plank cottages beside them, to tend the kilns through the night
+// Charcoal and lime burners: a stretch of road through a wood where the burners live out the season
+// beside their work - their cottage on one side of the road, and across it their kilns in a row,
+// fronts to the road: stone beehive kilns burning for days, smoke seeping white from their vents, now
+// and then one empty and cold; and a lime kiln - a squat stone tower, a ramp of earth up its back to
+// tip the limestone in, a fire in the eye at its foot. Round the kilns the charcoal drawn out in heaps,
+// limestone waiting and burnt lime; cordwood stacked about; sacks by the cottage
 // (FEATURES.md, *Charcoal and lime burners*).
 //
-// Where it goes is decided by the ground: gentle, and in a wood - the wood is what it burns.
+// Not rolled: once the roads are laid (`roadside`, as the coaching inn) it takes `share` of the land
+// cells, among the empty ones whose biome lists it - on a road through a wood, nearly straight across
+// it, on gentle ground, away from the settlements.
 {
   name: "Charcoal burners",
   type: "compound",
   compound: {
-    // Gentle ground with trees all round it.
-    site: { grade: [0, 0.25], cover: [0.35, 0.95] },
-    // A wide round of trodden ground: a kiln is some 7 m across.
-    yard: { shape: "polygon", points: [5, 7], radius: [19, 25] },
-    pads: { slope: 0.18, blend: [1.5, 10] },
-    arrangement: "ring",
-    // The haul road out into the wood the cordwood comes in along.
-    trails: [{ to: "clearing", length: [40, 80], chance: 0.8 }],
+    // Gentle ground in a wood (the wood is what it burns), well out from any settlement.
+    site: { grade: [0, 0.2], cover: [0.35, 1], fromSettlements: 200, share: 0.04 },
+    // How much room it takes along its road: the kilns' row is some 30 m long.
+    yard: { radius: [28, 34] },
+    // Its buildings' and props' ground trodden to earth, fraying out into the wood floor 3 m past them.
+    pads: { slope: 0.18, blend: [1.5, 10], spill: { material: "track", reach: 3 } },
+    arrangement: "roadside",
+    // The cottages on one side; the kilns' row on the other.
+    oneSide: true,
     // A cottage always, a second now and then; a shed for the tools by chance.
     buildings: [
       { building: "burnersCottage", count: [1, 1], required: true },
-      { building: "burnersCottage", count: [1, 1], chance: 0.5 },
+      { building: "burnersCottage", count: [1, 1], chance: 0.4 },
       { building: "toolShed", count: [1, 1], chance: 0.35 },
     ],
-    // No fence: the wood is all round it.
     props: [
-      // The lime kiln first - the biggest, it wants the room: at the edge, its eye to the yard, its
-      // ramp back into the wood.
-      { prop: "limeKiln", count: [1, 1], at: "yardEdge", chance: 0.9 },
-      // The charcoal kilns in the yard - one or two burning, now and then one empty and cold - and the
-      // charcoal drawn out of them in heaps.
-      { prop: "charcoalKiln", count: [1, 2], at: "yard" },
-      { prop: "charcoalKilnEmpty", count: [1, 1], at: "yard", chance: 0.7 },
+      // The kilns in a row across the road from the cottages: one or two charcoal kilns burning, often
+      // an empty one, and the lime kiln - its eye to the road, its ramp back into the wood.
+      { prop: "charcoalKiln", count: [1, 2], at: "row" },
+      { prop: "charcoalKilnEmpty", count: [1, 1], at: "row", chance: 0.7 },
+      { prop: "limeKiln", count: [1, 1], at: "row", chance: 0.9 },
+      // Round the kilns and the cottages: charcoal drawn out in heaps, limestone waiting, burnt lime.
       { prop: "charcoalHeap", count: [1, 2], at: "yard" },
-      // Its limestone waiting by it, and burnt lime drawn out.
-      { prop: "limestonePile", count: [1, 2], at: "yardEdge" },
-      { prop: "limeHeap", count: [0, 1], at: "yardEdge", chance: 0.7 },
-      // Cordwood stacked round the edge, and lying along the haul road.
+      { prop: "limestonePile", count: [1, 2], at: "yard" },
+      { prop: "limeHeap", count: [0, 1], at: "yard", chance: 0.7 },
+      // Cordwood stacked about, further back.
       { prop: "firewoodStack", count: [2, 3], at: "yardEdge" },
       { prop: "logStack", count: [1, 2], at: "yardEdge" },
-      { prop: "felledLog", count: [1, 3], at: "trail" },
-      // Their own fire, and sacks of charcoal by the cottages.
-      { prop: "campfire", count: [1, 1], at: "yard", chance: 0.6 },
+      // Sacks of charcoal by the cottages, stores and a wood corner; a fire by the road.
       { prop: "sack", count: [1, 3], at: "byBuilding", building: "burnersCottage" },
       { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.5 },
+      { group: "woodCorner", count: [1, 1], at: "byBuilding", building: "burnersCottage", chance: 0.7 },
+      { prop: "campfire", count: [1, 1], at: "yard", chance: 0.5 },
     ],
   },
-  // Trees and bushes cleared well past the yard, growing back by 60; most of those cut left as stumps.
-  clearing: [34, 60],
+  // Trees and bushes cleared round it, growing back by 40; most of those cut left as stumps.
+  clearing: [20, 40],
   stumps: 0.85,
-  // Its yard's ground: earth trodden hard and black with charcoal dust, fraying into the wood floor.
-  ground: {
-    material: "track",
-    weight: {
-      noises: [{ name: "yardEdge", type: "fbm", octaves: 2, frequency: 0.08, amplitude: 1, persistence: 0.5, lacunarity: 2.0 }],
-      steps: [
-        { output: "gapRaw", op: "input", name: "featureGap" },
-        { output: "edgeRaw", op: "sample", noise: "yardEdge" },
-        { output: "edge", op: "scale", input: "edgeRaw", factor: 2 },
-        { output: "gap", op: "add", a: "gapRaw", b: "edge" },
-        { output: "raw", op: "remap", input: "gap", inMin: 9, inMax: 4, outMin: 0, outMax: 1 },
-        { output: "result", op: "clamp", input: "raw", min: 0, max: 1 },
-      ],
-    },
-  },
-  // Its place in the road network (see settlement.json5): a track for the carts to take the charcoal
-  // and the lime away, to a settlement by preference.
-  road: { importance: 0.6, links: [1, 1], wants: ["settlement"], maxLength: 2500 },
   // What it can be in a quest (QUESTS.md, *Places*): fire and smoke in the woods, hard work.
   quest: {
     tags: ["work", "wood", "remote"],
@@ -78,6 +60,6 @@
       { name: "Quicklime", tags: ["material"] },
     ],
     people: ["forester"],
-    text: "the burners' clearing at {name}",
+    text: "the burners' road at {name}",
   },
 }
