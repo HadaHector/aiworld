@@ -672,10 +672,8 @@ export const MIN_CELLAR_HEIGHT = 3.4;
 
 /** How a tent is pitched (see tent.ts): `ridge` - a low A of canvas over a ridge pole, its door
  *  flap at an end; `wall` - short canvas walls under a ridge roof on two poles, walked into at an end;
- *  `bell` - a round wall under a cone on one centre pole; `hut` - a cone of poles leaned together
- *  from the ground, covered (turf, bark), its doorway a gap between two of them under a lintel - its
- *  `wall` is the lintel's height. */
-export const TENT_STYLES = ["ridge", "wall", "bell", "hut"] as const;
+ *  `bell` - a round wall under a cone on one centre pole. */
+export const TENT_STYLES = ["ridge", "wall", "bell"] as const;
 export type TentStyle = (typeof TENT_STYLES)[number];
 
 /** Where a tent sets a piece of furniture down: against its `back`, along its `side`s (from the back

@@ -1,0 +1,22 @@
+// A charcoal burner's room: worn boards underfoot, plank walls, open up to the roof, a hearth against
+// the chimney - a table, a bed or two against the wall, a chest, sacks of charcoal by the door.
+{
+  name: "Burner's Room",
+  floor: { material: "floorboards", tints: [[0.84, 0.8, 0.74], [0.76, 0.72, 0.68]] },
+  walls: { material: "planks", tints: [[0.88, 0.82, 0.74], [0.8, 0.76, 0.7]] },
+  ceiling: { material: "planks", tints: [[0.66, 0.6, 0.54]] },
+  beams: { material: "timber", tints: [[0.5, 0.44, 0.4]] },
+  timber: { material: "timber", tints: [[0.45, 0.38, 0.34]] },
+  stair: "open",
+  underRoof: true,
+  hearth: true,
+  furnish: [
+    { prop: "fireplace", at: "hearth", priority: 9 },
+    { prop: "table", at: "centre", priority: 7 },
+    { prop: "stool", count: [1, 2], at: "any", priority: 6 },
+    { prop: "bed", count: [1, 2], at: "wall", priority: 5 },
+    { prop: "chest", at: "wall", priority: 4 },
+    { prop: "sack", count: [1, 2], at: "corner", priority: 3 },
+    { prop: "sconce", count: [0.8, 1.2], per: 8, priority: 2 },
+  ],
+}

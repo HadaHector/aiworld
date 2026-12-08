@@ -1068,18 +1068,13 @@ ground yet.
 
 ## Charcoal and lime burners (2026-12-08, task #21)
 
-The owner's calls: one site with both, not two features; the charcoal kiln a prop with smoke, not a terrain stamp; a new
-turf hut for the burners; the charcoal kilns stone beehives (after a first pass of turf clamps); the lime kiln freestanding with a ramp, not built into a hillside.
+The owner's calls: one site with both, not two features; the charcoal kiln a prop with smoke, not a terrain stamp; plain
+wooden cottages for the burners (after a first pass of turf huts); the charcoal kilns stone beehives (after a first pass of turf clamps); the lime kiln freestanding with a ramp, not built into a hillside.
 
-- **The turf hut** (`buildings/turfHut.json5`): a new tent `style`, `hut` (`buildings/tent.ts`) - a cone of poles
-  leaned together from the ground, covered (here in turf, bark within), the poles' tips crossing out of its top and
-  lashed; its doorway a gap between two poles, `door` wide at the foot, narrowing up the slope to a lintel `wall`
-  high, the covering carried on above it. About 6 m across and tall; it collides as a ring of leaning hulls, the
-  doorway free; a bed at the back, sometimes a second, sacks and a stool, placed well in from the foot where the
-  cone is high enough.
-- **Turf** (`buildingMaterials/turf.json5`): grass on cut sods - rough and tufted, bare earth in patches, the sods'
-  courses (1.5 x 0.75 m, twice life size) only faint (drawn strong, it read as green brick). A
-  building material (the hut is a building): the array has 28 of its 32 now.
+- **The burner's cottage** (`buildings/burnersCottage.json5`, the owner's call 2026-12-08, in place of a first
+  pass of turf huts): the fisher's hut's plain plank cabin - bare weathered weatherboard, a shingle roof, a stone
+  chimney, a window or two, now and then a lean-to - one room inside (`rooms/burnersRoom.json5`): a hearth, a
+  table, stools, a bed or two, a chest, sacks.
 - **Props** (`props/generators/burners.ts`):
   - `charcoalKiln`: a beehive kiln of flat field stone (the owner's photo, 2026-12-08, in place of a first turf
     clamp): about 7 m across and 7 m tall, near upright at its foot and rounding over to a small dressed flue;
@@ -1095,12 +1090,12 @@ turf hut for the burners; the charcoal kilns stone beehives (after a first pass 
   - `charcoalHeap`, `limeHeap`, `limestonePile`: the ore pile's generator with other stone - black lumps, white
     burnt lime, pale quarried blocks.
 - **The feature** (`features/charcoalBurners.json5`): a polygon yard of 19-25 m in a wood (cover 0.35-0.95,
-  gentle); a turf hut always, a second half the time, a tool shed by chance; the kiln first of the props (the
+  gentle); a cottage always, a second half the time, a tool shed by chance; the kiln first of the props (the
   biggest: it wants the room) at the yard's edge, its eye to the yard and its ramp out into the wood; 1-2 burning
   charcoal kilns and often an empty one, charcoal heaps in the yard; limestone piles and burnt lime by the edge, cordwood and log
-  stacks round it, logs along the haul trail; a campfire, sacks by the huts. A track to a settlement, no fence.
+  stacks round it, logs along the haul trail; a campfire, sacks by the cottages. A track to a settlement, no fence.
   Biomes: bluebell and autumn wood 0.5, snowy taiga and maquis 0.3.
-- Checked: model shots of each piece (lit, overdraw: no overlaps), 16 layouts (a hut in every one, the kiln in 11:
-  where it is dropped the edge had no room for its ramp). Not yet looked at in a world (no world runs that day).
+- Checked: model shots of each piece (lit, overdraw: no overlaps), 16 layouts (a cottage in every one, the lime kiln in
+  every one - with the turf huts it was 11, the edge then short of room for its ramp; an empty charcoal kiln in 10). Not yet looked at in a world (no world runs that day).
 - Not yet: the kiln into a bank as FEATURES.md first meant (and a lime kiln site of its own in the maquis and the
   moor), the burners themselves as people, a cold or abandoned site.

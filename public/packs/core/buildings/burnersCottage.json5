@@ -1,0 +1,51 @@
+// A charcoal burner's cottage: a plain one-storey cabin of weathered weatherboard in a timber frame on
+// a rubble plinth, under a low shingle roof, a squat stone chimney and a window or two - now and then
+// a lean-to out of a side for the tools. Inside, one room to live in round the hearth.
+{
+  name: "Burner's Cottage",
+  type: "house",
+  house: {
+    tile: [2.6, 3.0],
+    width: [3, 4],
+    depth: [2, 3],
+    plan: {
+      type: "cabin",
+      cabin: {
+        leanTos: [{ walls: ["side"], chance: 0.5, depth: [2, 2], length: [2, 2], roof: "shingleLeanTo" }],
+        porches: [],
+      },
+    },
+    storeys: [1, 1],
+    wallHeight: [3.8, 4.2],
+    plinth: [0.4, 0.6],
+    plinthOutset: 0.4,
+    framing: "timberFrame",
+    roof: "shedRoof",
+    doors: [{ part: "timberDoor", weight: 1 }],
+    wallExtras: [
+      { part: "stoneChimney", priority: 2, chance: 0.8, maxCount: 1, walls: ["side", "back"] },
+      { part: "timberWindow", priority: 1, chance: 0.4 },
+    ],
+    // One room, lived in round the hearth.
+    interior: {
+      type: "rooms",
+      rooms: {
+        exits: [1, 1],
+        fakeDoors: 0,
+        grow: 1,
+        rooms: [{ room: "burnersRoom", priority: 10, tiles: [4, 12], grow: 1.5, minSide: 2, at: "entrance" }],
+      },
+    },
+    litWindows: 0.6,
+    parts: {
+      // Weatherboard left bare, weathered brown to grey.
+      walls: { material: "planks", tints: [[0.8, 0.72, 0.62], [0.7, 0.66, 0.6], [0.62, 0.56, 0.5]] },
+      timber: { material: "timber", tints: [[0.45, 0.42, 0.4], [0.6, 0.56, 0.52]] },
+      stone: { material: "rubbleStone", tints: [[1, 1, 1], [0.9, 0.9, 0.88]] },
+      roof: { material: "woodShingles", tints: [[0.72, 0.74, 0.76], [0.85, 0.85, 0.85]] },
+      plinth: { material: "rubbleStone", tints: [[1, 1, 1], [0.88, 0.88, 0.86]] },
+      door: { material: "doorBoards", tints: [[0.7, 0.62, 0.55], [0.6, 0.54, 0.48]] },
+      glass: { material: "glass", tints: [[1, 1, 1]] },
+    },
+  },
+}
