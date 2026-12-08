@@ -5,7 +5,7 @@ import type { CellPoint } from "../cells/cellGrid";
 import type { TerrainSampler } from "../terrain/terrainSampler";
 import type { SettlementSite } from "../settlements/settlementSites";
 import { CELL_SPACING } from "../cells/config";
-import { deriveSeed, mulberry32 } from "../rng";
+import { deriveSeed, mulberry32, shuffled } from "../rng";
 import type { FeatureKindDef } from "./featureTypes";
 import { evaluateQuarry, quarryEntrance, quarryFootprint, type QuarryShape } from "./quarry";
 import { evaluateCompound, planCompound, type CompoundSite, type SeaShore } from "./compound";
@@ -554,7 +554,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
       if (!spot) {
         // A mine with no slope to go into: a mound raised for it, in a cell still open.
         if (kinds[index].compound?.adit) {
-          const tryCells = cells.filter((cell) => open.has(cell) && shares[cell].has(index)).sort(() => rng() - 0.5);
+          const tryCells = shuffled(cells.filter((cell) => open.has(cell) && shares[cell].has(index)), rng);
           const cell = tryCells.find((c) => { const mound = moundMine(index, c); if (mound) place(c, mound, "no slope suited: a mound raised"); return mound !== null; });
           if (cell !== undefined) { count.set(index, (count.get(index) ?? 0) + 1); target--; continue; }
         }
@@ -577,7 +577,7 @@ export function placeFeatures({ seed, cellSites, sampleTerrain, kinds, rolls, se
     const zs = from && zoneStates.get(from.zone);
     if (!from || !zs || from.tries >= MAX_REPLACEMENTS) return null;
     rejected.add(old);
-    const order = [from.index, ...[...zs.weight.keys()].filter((i) => i !== from.index && !zs.out.has(i)).sort(() => zs.rng() - 0.5)];
+    const order = [from.index, ...shuffled([...zs.weight.keys()].filter((i) => i !== from.index && !zs.out.has(i)), zs.rng)];
     for (const index of order) {
       const spot = drawSpot(index, zs, clear);
       if (!spot) continue;
