@@ -94,6 +94,8 @@ interface Segment {
   profile: RoadProfile | null;
   /** A path that leaves the ground at its own height (RoadClass.ungraded). */
   ungraded: boolean;
+  /** Metres of level ground added either side (RoadClass.levelPadding). */
+  levelPadding: number;
   /** Wholly on a bridge. */
   bridged: boolean;
   /** Its road's bridges, by arc length - its cross-section fades out toward their ends too. */
@@ -177,6 +179,7 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
         taperEnds: link.taperEnds ?? true,
         profile: link.roadClass ? (ROAD_CLASSES.find((c) => c.id === link.roadClass)?.profile ?? null) : null,
         ungraded: ROAD_CLASSES.find((c) => c.id === link.roadClass)?.ungraded ?? false,
+        levelPadding: ROAD_CLASSES.find((c) => c.id === link.roadClass)?.levelPadding ?? 0,
         bridged: (link.bridges ?? []).some(([s0, s1]) => travelled >= s0 - 1e-3 && travelled + lengths[i] <= s1 + 1e-3),
         bridges: link.bridges ?? [],
         abutsStart: false,
@@ -257,18 +260,20 @@ export function createRoadField(links: RoadLine[], searchRadius: number, endTape
       // The abutment: past an approach's end at a bridge, the distance is to the edge of its level
       // ground, measured on from the bridge's start - so the bank starts there, not a half-width on.
       let from = distance;
+      // The edge of its level ground, in the same scaled units: its own half-width and any verge past it.
+      const level = ROAD_HALF_WIDTH + segment.levelPadding / width;
       if ((along > 1 && segment.abutsEnd) || (along < 0 && segment.abutsStart)) {
         const length = Math.sqrt(segment.lengthSq);
         const beyond = ((along > 1 ? along - 1 : -along) * length) / width;
         const across = Math.abs(px * segment.dz - pz * segment.dx) / length / width;
-        from = ROAD_HALF_WIDTH + Math.hypot(Math.max(0, across - ROAD_HALF_WIDTH), beyond);
+        from = level + Math.hypot(Math.max(0, across - level), beyond);
       }
       const height = segment.h0 + (segment.h1 - segment.h0) * u;
       // The shoulder is as wide as it has to be to get from the road's level back to the ground's at
       // ROAD_SIDE_SLOPE, so its gradient is the constant and its width follows. A fixed width would be
       // a wall wherever the cut or fill happened to be deep.
       const shoulder = Math.min(ROAD_SHOULDER_MAX, Math.max(ROAD_SHOULDER_MIN, Math.abs(ground - height) / ROAD_SIDE_SLOPE));
-      const blend = (1 - smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + shoulder, from)) * grading;
+      const blend = (1 - smoothstep(level, level + shoulder, from)) * grading;
       if (blend <= 0) continue;
       amount = Math.max(amount, blend);
       // Falling off steeply with distance, so on a road's own middle the others hardly count.

@@ -104,6 +104,8 @@ no longer do so.
 - **Abandoned tracks don't grade the ground** (2026-12-05; tracks too until 2026-12-08, when the owner had them graded
   like roads, now that features' roads are mostly tracks): paint and a little wear, the land at its own height, but
   for the approach to a bridge (`RoadClass.ungraded`).
+- **A track's level verge** (2026-12-08, the owner): a track levels 1 m more ground either side of its own
+  (`RoadClass.levelPadding`, roadField.ts), the painted track no wider.
 - A rim gate by a river is turned away from it.
 - Inns are still the pass after all roads, until the zone-by-zone choosing.
 

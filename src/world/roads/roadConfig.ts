@@ -158,6 +158,9 @@ export interface RoadClass {
   profile: RoadProfile;
   /** A path only: painted and a little worn, the ground left at its own height (but up to a bridge). */
   ungraded?: boolean;
+  /** Metres of level ground added either side, past its own (ROAD_HALF_WIDTH times its width): a verge,
+   *  the painted road no wider. */
+  levelPadding?: number;
 }
 
 /**
@@ -194,7 +197,8 @@ export const ROAD_CLASSES: readonly RoadClass[] = [
   // Worn into the ground, no made edge.
   // Graded into the ground like the others (the owner, 2026-12-08): only an abandoned one is left at the
   // ground's own level.
-  { id: "track", minTraffic: 0, width: 0.5, profile: { crown: 0, ditch: null, sink: 0.45, median: 0 } },
+  // A metre of level verge either side (the owner, 2026-12-08).
+  { id: "track", minTraffic: 0, width: 0.5, levelPadding: 1, profile: { crown: 0, ditch: null, sink: 0.45, median: 0 } },
   // Never picked by traffic (no traffic reaches Infinity): a stretch is given it when every route over
   // it leads to a place whose road block says `condition: "abandoned"` (see roadNetwork.ts). A
   // narrower track, trodden hardly at all, grass through its middle, painted as overgrown.
