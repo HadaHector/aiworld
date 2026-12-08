@@ -15,33 +15,33 @@
   compound: {
     // Gentle ground in a wood (the wood is what it burns), well out from any settlement.
     site: { grade: [0, 0.2], cover: [0.35, 1], fromSettlements: 200, share: 0.04 },
-    // How much room it takes along its road: the kilns' row is some 30 m long.
-    yard: { radius: [28, 34] },
+    // How much room it takes along its road: the kilns' row is up to some 60 m long.
+    yard: { radius: [42, 46] },
     // Its buildings' and props' ground trodden to earth, fraying out into the wood floor 3 m past them.
     pads: { slope: 0.18, blend: [1.5, 10], spill: { material: "track", reach: 3 } },
     arrangement: "roadside",
-    // The cottages on one side; the kilns' row on the other.
+    // The cottage on one side; the kilns' row on the other.
     oneSide: true,
-    // A cottage always, a second now and then; a shed for the tools by chance.
+    // One cottage; a shed for the tools by chance.
     buildings: [
       { building: "burnersCottage", count: [1, 1], required: true },
-      { building: "burnersCottage", count: [1, 1], chance: 0.4 },
       { building: "toolShed", count: [1, 1], chance: 0.35 },
     ],
     props: [
-      // The kilns in a row across the road from the cottages: one or two charcoal kilns burning, often
-      // an empty one, and the lime kiln - its eye to the road, its ramp back into the wood.
-      { prop: "charcoalKiln", count: [1, 2], at: "row" },
+      // The kilns in a row across the road from the cottage, 3-6 of them, 2 m apart at least: two to
+      // four charcoal kilns burning, often an empty one, and the lime kiln - its eye to the road, its
+      // ramp back into the wood.
+      { prop: "charcoalKiln", count: [2, 4], at: "row" },
       { prop: "charcoalKilnEmpty", count: [1, 1], at: "row", chance: 0.7 },
-      { prop: "limeKiln", count: [1, 1], at: "row", chance: 0.9 },
-      // Round the kilns and the cottages: charcoal drawn out in heaps, limestone waiting, burnt lime.
+      { prop: "limeKiln", count: [1, 1], at: "row" },
+      // Round the kilns and the cottage: charcoal drawn out in heaps, limestone waiting, burnt lime.
       { prop: "charcoalHeap", count: [1, 2], at: "yard" },
       { prop: "limestonePile", count: [1, 2], at: "yard" },
       { prop: "limeHeap", count: [0, 1], at: "yard", chance: 0.7 },
       // Cordwood stacked about, further back.
       { prop: "firewoodStack", count: [2, 3], at: "yardEdge" },
       { prop: "logStack", count: [1, 2], at: "yardEdge" },
-      // Sacks of charcoal by the cottages, stores and a wood corner; a fire by the road.
+      // Sacks of charcoal by the cottage, stores and a wood corner; a fire by the road.
       { prop: "sack", count: [1, 3], at: "byBuilding", building: "burnersCottage" },
       { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.5 },
       { group: "woodCorner", count: [1, 1], at: "byBuilding", building: "burnersCottage", chance: 0.7 },

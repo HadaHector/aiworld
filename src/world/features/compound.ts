@@ -1520,6 +1520,8 @@ function groundAhead(sampleTerrain: TerrainSampler, yard: CompoundLayout["yard"]
 
 /** A prop keeps this far from anything else - a building, another prop. */
 const PROP_GAP = 0.6;
+/** Between the props of a roadside compound's row (anchor `row`): room to walk round each kiln. */
+const ROW_GAP = 2;
 /** And this far from a boundary's line (a wall's middle). */
 const WALL_PROP_GAP = 0.9;
 /** And clear of the ground before a building's front, this deep - its door's approach. */
@@ -1644,6 +1646,7 @@ function placeProps(
   // The boundary's gates are down already, and its wall in the way.
   const props: PlacedProp[] = [...boundary.gates];
   /** The footprints of what is down already. */
+  const rowBoxes: Box[] = [];
   const down: Box[] = boundary.gates.map((gate): Box => ({ x: gate.x, z: gate.z, ax: gate.frontZ, az: -gate.frontX, hw: gate.halfWidth, hd: gate.halfDepth }));
   const walled = (box: Box): boolean => boundary.walls.some((run) => lineToBox(run.points, box) < WALL_PROP_GAP);
   const droppedProps: string[] = [];
@@ -1946,6 +1949,7 @@ function placeProps(
       let bestSpread = -Infinity;
       for (const c of candidates) {
         const box = boxAt(c);
+        if (c.row && rowBoxes.some((other) => boxGap(box, other) < ROW_GAP)) continue;
         if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true))) continue;
         const score = spread(box) + rng() * 2;
         if (score > bestSpread) {
@@ -1969,6 +1973,7 @@ function placeProps(
       looseProps.push(...set);
       if (entry.at === "shore") for (const prop of set) SHORE_PROPS.add(prop);
       down.push(bestBox!);
+      if (best.row) rowBoxes.push(bestBox!);
     }
   }
   return { props, droppedProps, looseProps };

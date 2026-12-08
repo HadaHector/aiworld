@@ -1093,16 +1093,17 @@ wooden cottages for the burners (after a first pass of turf huts); the charcoal 
   - `charcoalHeap`, `limeHeap`, `limestonePile`: the ore pile's generator with other stone - black lumps, white
     burnt lime, pale quarried blocks.
 - **The feature** (`features/charcoalBurners.json5`, the owner's call 2026-12-08: a stretch of road, not a yard):
-  a `roadside` compound with `oneSide: true` - a cottage always, a second now and then, a tool shed by chance, all on
-  one side of the road, fronting it; on the other side the kilns in a row (`at: "row"`), fronting the road: 1-2
-  burning charcoal kilns, often an empty one, the lime kiln (its eye to the road, its ramp back into the wood).
+  a `roadside` compound with `oneSide: true` - one cottage (the owner's call), a tool shed by chance, on one side of
+  the road, fronting it; on the other side 3-6 kilns in a row (`at: "row"`, at least 2 m apart: `ROW_GAP`),
+  fronting the road: 2-4 burning charcoal kilns, often an empty one, the lime kiln (its eye to the road, its ramp
+  back into the wood). It takes 42-46 m of road each way, for a row up to some 60 m long.
   Charcoal and lime heaps and limestone piles about the kilns, cordwood and log stacks along the edges, sacks and
-  wood piles by the cottages, sometimes a campfire. Like the inn it is not rolled: it takes 0.04 of the wooded land
+  wood piles by the cottage, sometimes a campfire. Like the inn it is not rolled: it takes 0.04 of the wooded land
   cells (cover 0.35-1, gentle, 200 m from settlements) whose biome lists it and that a road passes - bluebell and
   autumn wood, snowy taiga, maquis.
 - Checked: model shots of each piece (lit, overdraw: no overlaps); 16 roadside layouts from the layout probe (the
-  cottages and the kilns on opposite sides in all 16; a burning kiln in every one, the lime kiln in 14, an empty
-  kiln in 13; nothing dropped). Not yet looked at in a world (no world runs that day), so how many a world gets is
+  cottage and the kilns on opposite sides in all of them; 4-6 kilns in each, at least 2.4 m apart; nothing
+  dropped). Not yet looked at in a world (no world runs that day), so how many a world gets is
   unseen.
 - Not yet: the kiln into a bank as FEATURES.md first meant (and a lime kiln site of its own in the maquis and the
   moor), the burners themselves as people, a cold or abandoned site.
