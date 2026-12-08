@@ -403,6 +403,8 @@ export const limeKiln: PropGenerator = {
       // The coping along its top, and its low end.
       b.faceToward([p(xi, lip, z1 + 0.6), p(xo, lip, z1 + 0.6), p(xo, H + lip, z0), p(xi, H + lip, z0)], [0, L, H], dressed);
       b.faceToward([p(xi, foot, z1 + 0.6), p(xo, foot, z1 + 0.6), p(xo, lip, z1 + 0.6), p(xi, lip, z1 + 0.6)], [0, 0, -1], stone);
+      // Its top end, where it stands over the kiln's top.
+      b.faceToward([p(xi, H - 0.05, z0), p(xo, H - 0.05, z0), p(xo, H + lip, z0), p(xi, H + lip, z0)], [0, 0, 1], stone);
       shape.solid([p(xi, 0, z1 + 0.6), p(xo, 0, z1 + 0.6), p(xi, 0, z0), p(xo, 0, z0), p(xi, lip, z1 + 0.6), p(xo, lip, z1 + 0.6), p(xi, H + lip, z0), p(xo, H + lip, z0)]);
     }
     // In the way: the earth whole.
