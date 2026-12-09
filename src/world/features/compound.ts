@@ -71,6 +71,10 @@ export interface CompoundSite {
   yardPolygon: CellPoint[] | null;
   /** How far the yard reaches from its middle: `yardRadius`, or a polygon's furthest corner. */
   yardReach: number;
+  /** What it covers, once laid out, round its middle - a lane compound's: the hull round its fields,
+   *  lane and buildings - its clearing measured from that (compoundGap) in place of its yard's round.
+   *  Set by its layout; null (or missing) till then, and for the others. */
+  covered?: CellPoint[] | null;
   /** A `rows` one's yard's width (its yardRadius half its length); 0 for the others. */
   yardWidth: number;
   /** The circle it stands within: its gates are on it, and other roads keep out of it. */
@@ -522,6 +526,7 @@ export function evaluateCompound(
 
 /** Distance past a compound's yard, 0 inside it. */
 export function compoundGap(site: CompoundSite, x: number, z: number): number {
+  if (site.covered) return polygonGap(site.covered, x - site.x, z - site.z);
   if (site.yardPolygon) return polygonGap(site.yardPolygon, x - site.x, z - site.z);
   return Math.max(0, Math.hypot(x - site.x, z - site.z) - site.yardRadius);
 }
@@ -1899,6 +1904,14 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
     { walls, gates: fieldGates }, undefined, groundAhead(sampleTerrain, null, buildings, padBlend),
     { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox, strips: crops.map((crop) => ({ crop: crop.prop, box: { x: crop.x, z: crop.z, ax: across.x, az: across.z, hw: crop.halfWidth + FIELD_HEADLAND, hd: crop.halfDepth + FIELD_HEADLAND } })) },
   );
+  // Its clearing the shape of what it covers (the owner: not a round), not the round its plan was
+  // measured in - the hull round its fences, its lane and its buildings (their reach round each).
+  const covered: CellPoint[] = [...corners, ...nodes];
+  for (const house of buildings) {
+    const reach = Math.hypot(house.width, house.depth) / 2;
+    for (let k = 0; k < 8; k++) covered.push({ x: house.x + Math.cos((k * Math.PI) / 4) * reach, z: house.z + Math.sin((k * Math.PI) / 4) * reach });
+  }
+  site.covered = convexHull(covered.map((p) => ({ x: p.x - x, z: p.z - z })));
   return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [...crops, ...treeProps, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, laneSpill: spec.pads.spill, walls, looseProps };
 }
 

@@ -1229,6 +1229,11 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
   draped prop's model is its own, shared with none (worldData.ts: no propKey). So a strip of 46-64 m keeps
   2.5-6 m of rise across it on the workbench's hills. The farms may stand on steeper ground for it: grade up
   to 0.13 (field farm, 0.07 before) and 0.14 (homestead, 0.09).
+- **Its clearing the shape of the farm** (the owner, in a world: not a regular round): once laid out, a lane
+  compound's site gets `covered` - the convex hull round its fences, its lane's nodes and its buildings (their
+  reach round each) - and compoundGap measures its clearing (and the workbench's wood) from that, not from
+  the round its plan was sized in. The clearing's widths (`clearing: [15, 30]`) are as before, out from the
+  hull. Homestead and field farm both.
 - **Props in the field** (`at: "field"`) stand inside one strip, clear of its fences (never across a hedge
   between two), the strip picked by its size; an entry's `crops` (prop ids) keeps it to the strips growing
   those.
