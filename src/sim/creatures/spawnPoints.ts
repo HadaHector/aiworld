@@ -50,6 +50,8 @@ interface OccupiedSite {
   x: number;
   z: number;
   radius: number;
+  /** How far the whole feature reaches: a compound's buildings stand outside its yard. */
+  extent: number;
   key: string;
 }
 
@@ -96,6 +98,10 @@ const GRADE_REACH = 2;
  *  round this wide. */
 const OCCUPANT_GRADE = 0.3;
 const OCCUPANT_APART = 5;
+/** How far past a feature's own radius its occupants spread. */
+const OCCUPANT_REACH = 10;
+/** The turn between one occupant's share of the ground and the next: they never line up. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const MOUTH_OUT = 10;
 const MOUTH_ROUND = 12;
 /** How much a group's counts grow or shrink with its feature's yard against the radius they are for. */
@@ -166,7 +172,7 @@ export function createSpawnPointField(
   /** Whether (x, z) is within an occupied feature's reach: its yard and the round outside it. */
   function occupiedAt(x: number, z: number): boolean {
     for (const site of sitesOfFeatures()) {
-      if (Math.hypot(site.x - x, site.z - z) > site.radius + 16) continue;
+      if (Math.hypot(site.x - x, site.z - z) > site.extent + OCCUPANT_REACH + 6) continue;
       const point = occupiedCache.get(site.key);
       if (point) return true;
     }
@@ -311,17 +317,17 @@ export function createSpawnPointField(
     for (const layout of world.compoundLayouts) {
       const feature = world.features[layout.featureId];
       if (!feature || !occupied.has(feature.kind.id)) continue;
-      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: layout.yard.x, z: layout.yard.z, radius: layout.yard.radius, key: `${dimension}/f/${feature.id}` });
+      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: layout.yard.x, z: layout.yard.z, radius: layout.yard.radius, extent: Math.max(layout.yard.radius, ...layout.buildings.map((b) => Math.hypot(b.x - layout.yard.x, b.z - layout.yard.z))), key: `${dimension}/f/${feature.id}` });
     }
     for (const feature of world.features) {
       if (!feature.quarry || !occupied.has(feature.kind.id)) continue;
       const q = feature.quarry;
-      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: q.x, z: q.z, radius: Math.min(q.halfLength, q.halfWidth), key: `${dimension}/f/${feature.id}` });
+      list.push({ kind: feature.kind.id, site: feature.id, siteName: feature.name ?? "", x: q.x, z: q.z, radius: Math.min(q.halfLength, q.halfWidth), extent: Math.min(q.halfLength, q.halfWidth), key: `${dimension}/f/${feature.id}` });
     }
     if (occupied.has("caveMouth")) {
       world.caveMouths.forEach((m, i) => {
         if (m.style && m.style !== "cave") return;
-        list.push({ kind: "caveMouth", site: i, siteName: "", x: m.x - m.ux * MOUTH_OUT, z: m.z - m.uz * MOUTH_OUT, radius: MOUTH_ROUND, key: `${dimension}/f/cave${i}` });
+        list.push({ kind: "caveMouth", site: i, siteName: "", x: m.x - m.ux * MOUTH_OUT, z: m.z - m.uz * MOUTH_OUT, radius: MOUTH_ROUND, extent: MOUTH_ROUND, key: `${dimension}/f/cave${i}` });
       });
     }
     return (featureSites = list);
@@ -363,38 +369,68 @@ export function createSpawnPointField(
       if (occupantGround(px, pz, tries < 25 ? OCCUPANT_GRADE : config.maxSlope)) anchor = { x: px, z: pz };
     }
     if (anchor) taken.push(anchor);
-    /** A spot for one member: its feature's middle for one that stands there, else a free one by `at`. */
-    const spotFor = (centre: boolean): { x: number; z: number } | null => {
-      for (let tries = 0; tries < 60; tries++) {
-        let r: number;
-        if (centre) r = tries === 0 ? 0 : Math.min(site.radius, 1 + tries * 0.5);
-        else if (group.at === "yard") r = site.radius * 0.85 * Math.sqrt(random());
-        else if (group.at === "edge") r = site.radius * (0.7 + random() * 0.35);
-        else r = site.radius + 5 + random() * 11;
-        const a = random() * Math.PI * 2;
-        const px = site.x + Math.sin(a) * r, pz = site.z + Math.cos(a) * r;
-        if (taken.some((t) => Math.hypot(t.x - px, t.z - pz) < OCCUPANT_APART)) continue;
-        // Level ground first; past half the tries, any a creature may stand on (a hillside before a cave).
-        if (!occupantGround(px, pz, tries < 30 ? OCCUPANT_GRADE : config.maxSlope)) continue;
-        taken.push({ x: px, z: pz });
-        return { x: px, z: pz };
-      }
-      return null;
-    };
-    const members: SpawnMember[] = [];
+    // Who there is, counted first: the ground is shared out among them.
+    const roster: { member: (typeof camp.members)[number]; kind: CreatureKind }[] = [];
     for (const member of camp.members) {
       const kinds = member.kinds.map((id) => rules.kinds.get(id)!);
       const kind = kinds.find((k) => k.habitat.has(zone.biome)) ?? kinds[0];
       if (!kind) continue;
       const rolled = rollRange(member.count, random);
       const n = member.centre ? rolled : Math.max(rolled > 0 ? 1 : 0, Math.round(rolled * scale));
-      for (let m = 0; m < n; m++) {
-        const home = spotFor(member.centre);
-        if (!home) continue;
-        const level = Math.max(1, rollRange(band, random) + kind.levelOffset + member.levelOffset);
-        members.push({ key: `${site.key}/${members.length}`, kind, level, name: member.name, homeX: home.x, homeZ: home.z, spread: Math.max(4, site.radius * 0.5), wander: camp.wander, respawn: camp.respawn });
-      }
+      for (let m = 0; m < n; m++) roster.push({ member, kind });
     }
+    // The whole feature and OCCUPANT_REACH round it - for a group standing outside the yard, only
+    // what is outside it.
+    const outer = site.extent + OCCUPANT_REACH;
+    const inner = group.at === "yard" ? 0 : group.at === "edge" ? site.radius * 0.7 : site.radius;
+    const spread = roster.filter((r) => !r.member.centre).length;
+    const turn = random() * Math.PI * 2;
+    let share = 0;
+    /** A spot for one member: its feature's middle for one that stands there, else one in its own
+     *  share of the ground - shares of equal area, a golden angle apart, so the density is even. */
+    const spotFor = (centre: boolean): { x: number; z: number } | null => {
+      const k = centre ? 0 : share++;
+      const slotR = Math.sqrt(inner * inner + ((k + 0.5) / Math.max(1, spread)) * (outer * outer - inner * inner));
+      const slotA = turn + k * GOLDEN_ANGLE;
+      for (let tries = 0; tries < 60; tries++) {
+        let px: number, pz: number;
+        const a = random() * Math.PI * 2;
+        if (centre) {
+          const r = tries === 0 ? 0 : Math.min(site.radius, 1 + tries * 0.5);
+          px = site.x + Math.sin(a) * r;
+          pz = site.z + Math.cos(a) * r;
+        } else {
+          // Near its share first, looking wider the longer nothing there will do.
+          const off = (3 + tries * 0.5) * Math.sqrt(random());
+          px = site.x + Math.sin(slotA) * slotR + Math.sin(a) * off;
+          pz = site.z + Math.cos(slotA) * slotR + Math.cos(a) * off;
+          const r = Math.hypot(px - site.x, pz - site.z);
+          if (r > outer || r < inner) continue;
+        }
+        if (taken.some((t) => Math.hypot(t.x - px, t.z - pz) < OCCUPANT_APART)) continue;
+        // In the yard, level ground first; past half the tries, and anywhere round it (the banks of a
+        // levelled yard, a hillside before a cave), any a creature may stand on.
+        const inYard = Math.hypot(px - site.x, pz - site.z) <= site.radius;
+        if (!occupantGround(px, pz, inYard && tries < 30 ? OCCUPANT_GRADE : config.maxSlope)) continue;
+        taken.push({ x: px, z: pz });
+        return { x: px, z: pz };
+      }
+      return null;
+    };
+    // Those of the middle take their places first; the rest keep off them.
+    const homes = new Array<{ x: number; z: number } | null>(roster.length).fill(null);
+    for (const centre of [true, false]) {
+      roster.forEach((r, i) => {
+        if (r.member.centre === centre) homes[i] = spotFor(centre);
+      });
+    }
+    const members: SpawnMember[] = [];
+    roster.forEach(({ member, kind }, i) => {
+      const home = homes[i];
+      if (!home) return;
+      const level = Math.max(1, rollRange(band, random) + kind.levelOffset + member.levelOffset);
+      members.push({ key: `${site.key}/${members.length}`, kind, level, name: member.name, homeX: home.x, homeZ: home.z, spread: Math.max(4, site.radius * 0.5), wander: camp.wander, respawn: camp.respawn });
+    });
     if (members.length === 0) return null;
     return {
       key: site.key,
@@ -444,6 +480,8 @@ export function createSpawnPointField(
 /** A spot for a member coming back: within its spread of its point, from a stream of its key and
  *  how many times it has come back (see CREATURES.md, *Death, corpses and respawn*). */
 export function respawnSpot(point: SpawnPoint, member: SpawnMember, counter: number, isOpen?: (x: number, z: number) => boolean): { x: number; z: number } {
+  // A feature's occupants come back each to its own spot, so they stay spread over it.
+  if (point.feature) return { x: member.homeX, z: member.homeZ };
   const random = mulberry32(deriveSeed(hashString(member.key), counter + 1));
   for (let tries = 0; tries < 6; tries++) {
     const angle = random() * Math.PI * 2;
