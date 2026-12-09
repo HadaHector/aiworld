@@ -1,5 +1,6 @@
 import { compileOutputs } from "../terrain/pipeline/pipelineCompiler";
 import type { PipelineDef } from "../terrain/pipeline/pipelineTypes";
+import { PAINTED_TEXTURES } from "../props/paintedTextures";
 
 export const TEXTURE_RESOLUTION = 1024;
 
@@ -27,7 +28,11 @@ const DEFAULT_ROUGHNESS = 0.8;
  *    about 0.5 below the typical surface and bumps 0.5 above use the whole range.
  */
 export interface TextureDef {
-  pipeline: PipelineDef;
+  /** Null for a painted one. */
+  pipeline: PipelineDef | null;
+  /** A painted texture's name (props/paintedTextures.ts) - its colour and cut-out drawn stroke by
+   *  stroke, as the foliage is - in a pipeline's place; or none. */
+  painted?: string;
   /** How pronounced the baked bump reads - 0 disables it. */
   bumpStrength: number;
 }
@@ -77,7 +82,11 @@ export function writeProceduralTexturePixels(colorBuffer: Uint8Array, normalBuff
   // texture tile, so the wrap is just another interior pixel boundary. Without it the wrap is a
   // hard discontinuity in both color and normals, and because TEXTURE_WORLD_TILE_SIZE divides
   // CHUNK_SIZE it lands exactly on chunk boundaries - which is what "chunk border seams" were.
-  const compiled = compileOutputs(texture.pipeline, seed, `texture-${materialId}`, { tilePeriod: TEXTURE_RESOLUTION });
+  if (texture.painted) {
+    writePaintedPixels(colorBuffer, normalBuffer, layerIndex, seed, texture, layout);
+    return;
+  }
+  const compiled = compileOutputs(texture.pipeline!, seed, `texture-${materialId}`, { tilePeriod: TEXTURE_RESOLUTION });
 
   const diffuse = compiled.output("diffuse");
   if (diffuse === undefined || diffuse.type !== "color") {
@@ -141,6 +150,38 @@ export function writeProceduralTexturePixels(colorBuffer: Uint8Array, normalBuff
       // A surface's blue is its roughness: z is rebuilt from x and y where it is drawn.
       normalBuffer[pixelIndex + 2] = roughnesses ? roughnesses[y * TEXTURE_RESOLUTION + x] : (nz * invLen * 0.5 + 0.5) * 255;
       normalBuffer[pixelIndex + 3] = clamp01(centerHeight + shift) * 255;
+    }
+  }
+}
+
+/** A painted texture (see TextureDef.painted): its colour, its cut-out in a surface's alpha, its
+ *  lightness as its height - bumped as a pipeline's - and an even roughness. */
+function writePaintedPixels(colorBuffer: Uint8Array, normalBuffer: Uint8Array, layerIndex: number, seed: number, texture: TextureDef, layout: TextureLayout): void {
+  const paint = PAINTED_TEXTURES[texture.painted!];
+  if (!paint) throw new Error(`No painted texture "${texture.painted}"`);
+  const { rgba, height } = paint(seed);
+  const size = TEXTURE_RESOLUTION;
+  const layerOffset = layerIndex * size * size * 4;
+  const surface = layout === "surface";
+  const rough = DEFAULT_ROUGHNESS * 255;
+  const shift = storedHeightShift(Float64Array.from(height));
+  const wrap = size - 1;
+  const bumpGain = texture.bumpStrength * (size / BUMP_REFERENCE_RESOLUTION);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const at = layerOffset + i * 4;
+      colorBuffer[at] = rgba[i * 4];
+      colorBuffer[at + 1] = rgba[i * 4 + 1];
+      colorBuffer[at + 2] = rgba[i * 4 + 2];
+      colorBuffer[at + 3] = surface ? rgba[i * 4 + 3] : rough;
+      const nx = -(height[y * size + ((x + 1) & wrap)] - height[i]) * bumpGain;
+      const ny = -(height[((y + 1) & wrap) * size + x] - height[i]) * bumpGain;
+      const invLen = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      normalBuffer[at] = (nx * invLen * 0.5 + 0.5) * 255;
+      normalBuffer[at + 1] = (ny * invLen * 0.5 + 0.5) * 255;
+      normalBuffer[at + 2] = surface ? rough : (invLen * 0.5 + 0.5) * 255;
+      normalBuffer[at + 3] = clamp01(height[i] + shift) * 255;
     }
   }
 }

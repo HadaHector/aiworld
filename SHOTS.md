@@ -23,6 +23,8 @@ Writes `shots/core_weapons_sword.png` (gitignored) and prints the report. The as
 | `play=<clip>` | the animation (the Play menu's value, e.g. `gait`, `attack`, `clip.swing`). |
 | `mode=lit,backface,...` | looks, a row each: `lit` (the game's), `backface` (back faces red), `id` (a colour per material or building layer), `uv` (checker; magenta = no UVs), `normals`, `overdraw` (layers add up, depth ignored: z-fighting glows), `silhouette` (white shape, plus a 64 px icon in the corner), `unlit` (standard materials only). |
 | `size=1600x1000` | the image size. |
+| `wood=edge` | a feature's wood only at the edge of its clearing: a big feature's framing camera stands out in the wood, looking through it; `wood=off`, no trees at all (open ground). |
+| `zoom=4` | each view this many times nearer than its framing - the middle of a big subject (a field of crops) up close. |
 | `tab=<view>` | the workbench's own view tab (`tiers`, `armoury`, `lineup`, `placed`, ...). |
 | `seed=N`, `herd=3`, `tint=#c08040`, ... | anything else goes to the workbench URL as its option. |
 | `out=path.png` | where to write. |

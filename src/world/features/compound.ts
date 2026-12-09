@@ -142,6 +142,9 @@ export interface CompoundLayout {
   /** The ground under and round each of its buildings and props painted (its kind's pads.spill), or
    *  none. */
   padSpill: Spill | null;
+  /** Its lanes painted with this too, over the zone's road surface - a farm's lanes are dirt
+   *  track whatever the biome's roads are (the owner, 2026-12-09) - or not (most compounds). */
+  laneSpill?: Spill | null;
   /** Its boundary's runs, between its buildings and openings (see WallRun) - none without one. */
   walls: WallRun[];
   /** A mine's track (CompoundSite.adit): from the yard's middle out to just before its adit's mouth.
@@ -1758,6 +1761,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
     halfDepth: plan.crop.halfDepth,
     group: -100,
     up: [0, 1, 0],
+    bare: true,
   };
 
   // Its gate: on a side of the fence along the lane, where it is nearest a building's door - a path
@@ -1802,7 +1806,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
     { walls, gates: fieldGates }, undefined, groundAhead(sampleTerrain, null, buildings, padBlend),
     { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox },
   );
-  return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [crop, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, walls, looseProps };
+  return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [crop, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, laneSpill: spec.pads.spill, walls, looseProps };
 }
 
 /** A path ends this far out from the door it leads to. */

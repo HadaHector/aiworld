@@ -1,13 +1,16 @@
 import type { PropContext, PropGenerator } from "../propGenerator";
+import type { PropParam } from "../propTypes";
 import { ORIGIN, moved } from "../propShapes";
 import type { Vec3 } from "../../buildings/buildingGeometry";
 import type { Paint } from "../../buildings/buildingTypes";
 
 /**
  * A farm's field and what stands in it (FEATURES.md, *Homestead*): the crop - the whole field in one
- * prop, its plants in rows running front to back (+z, the front, toward the farm's lane) on ridges of
- * earth, its soil painted by its spill - and the scarecrow. A little over life size (GEOMETRY.md), so
- * the rows read from the lane.
+ * prop, its plants in rows running front to back (+z, the front, toward the farm's lane), its soil
+ * painted by its spill - and the scarecrow. Most of a crop is cut already (the owner, 2026-12-09: a
+ * fifth as many plants, on a field three times the size): a block of it still standing on one side,
+ * a few plants left behind in the rest. Leaves and heads are painted cards (props/paintedTextures.ts),
+ * as the foliage is. A little over life size (GEOMETRY.md), so they read from the lane.
  */
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -17,47 +20,35 @@ const unit = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const plus = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const flip = (a: Vec3): Vec3 => [-a[0], -a[1], -a[2]];
 
-/** A flat quad (or triangle) with its own normal - both faces when `twoSided`: a leaf seen from
- *  under. Its texture laid from its first corner, u along `tangent`, in metres. */
-function sheet(ctx: PropContext, corners: Vec3[], paint: Paint, twoSided: boolean): void {
-  const n = unit(cross(sub(corners[1], corners[0]), sub(corners[2], corners[0])));
+/** A flat quad laid by hand: its texture coordinates (`uvs`, 0-1 over a material one unit across)
+ *  one per corner, u running along its first edge. One-sided: a cut-out is drawn from both. */
+function quad(ctx: PropContext, corners: Vec3[], uvs: [number, number][], paint: Paint): void {
+  const n = unit(cross(sub(corners[1], corners[0]), sub(corners[3], corners[0])));
   const t = unit(sub(corners[1], corners[0]));
-  const bi = cross(n, t);
-  const uvs = corners.map((p): [number, number] => {
-    const d = sub(p, corners[0]);
-    return [d[0] * t[0] + d[1] * t[1] + d[2] * t[2], d[0] * bi[0] + d[1] * bi[1] + d[2] * bi[2]];
-  });
   ctx.shape.b.raw(corners, corners.map(() => n), corners.map(() => t), uvs, paint);
-  if (twoSided) ctx.shape.b.raw([...corners].reverse(), corners.map(() => flip(n)), corners.map(() => t), [...uvs].reverse(), paint);
 }
 
 /**
- * A leaf from `base` out along `dir` (level), `length` long and `width` across at its widest: its
- * spine rising (or falling) as `lift` says at each point along it (0-1), its edges cupped up by
- * `cup`, in `segments` pieces - pointed at its tip, narrowing to its stalk; or, `round`, broad to its
- * end (a cabbage's outer leaf).
+ * A painted leaf on a card (a cut-out material's 2x2 atlas, `cell` 0-3, its stalk at the cell's
+ * foot): from `base` out along `dir` (level), `length` long and `width` across, its spine rising (or
+ * falling) as `lift` says at each point along it (0-1), its edges cupped up by `cup`, bent in
+ * `segments` pieces.
  */
-function leaf(ctx: PropContext, base: Vec3, dir: Vec3, length: number, width: number, lift: (t: number) => number, cup: number, segments: number, paint: Paint, twoSided = true, round = false): void {
+function card(ctx: PropContext, base: Vec3, dir: Vec3, length: number, width: number, lift: (t: number) => number, cup: number, segments: number, cell: number, paint: Paint): void {
   const side: Vec3 = unit([-dir[2], 0, dir[0]]);
-  const spine = (t: number): Vec3 => [base[0] + dir[0] * length * t, base[1] + lift(t), base[2] + dir[2] * length * t];
-  const half = (t: number): number => (round ? width * 0.5 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) * (2 * t - 1) * 0.8)) : width * 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.92)), 0.7));
-  const edge = (t: number, s: number): Vec3 => plus(plus(spine(t), side, s * half(t)), [0, 1, 0], cup * half(t) / Math.max(1e-6, width * 0.5));
+  const u0 = (cell % 2) * 0.5;
+  const v0 = Math.floor(cell / 2) * 0.5;
+  const at = (t: number, s: number): Vec3 => {
+    const spine: Vec3 = [base[0] + dir[0] * length * t, base[1] + lift(t), base[2] + dir[2] * length * t];
+    return plus(plus(spine, side, s * width * 0.5), [0, 1, 0], cup * Math.abs(s));
+  };
+  // Its texture's v runs down the cell: its foot (the stalk) at the bottom.
+  const v = (t: number): number => v0 + (1 - t) * 0.5;
   for (let i = 0; i < segments; i++) {
     const t0 = i / segments;
     const t1 = (i + 1) / segments;
-    if (i === segments - 1 && !round) sheet(ctx, [edge(t0, -1), edge(t0, 1), spine(t1)], paint, twoSided);
-    else sheet(ctx, [edge(t0, -1), edge(t0, 1), edge(t1, 1), edge(t1, -1)], paint, twoSided);
-  }
-}
-
-/** Earth ridges, one under each row, running front to back (z) from -hd to hd - `rows` of them at
- *  these x - `rise` high and `half` across at their foot. */
-function ridges(ctx: PropContext, xs: number[], hd: number, rise: number, half: number, soil: Paint): void {
-  for (const x of xs) {
-    sheet(ctx, [[x - half, 0, -hd], [x - half, 0, hd], [x, rise, hd], [x, rise, -hd]], soil, false);
-    sheet(ctx, [[x, rise, -hd], [x, rise, hd], [x + half, 0, hd], [x + half, 0, -hd]], soil, false);
+    quad(ctx, [at(t0, -1), at(t0, 1), at(t1, 1), at(t1, -1)], [[u0, v(t0)], [u0 + 0.5, v(t0)], [u0 + 0.5, v(t1)], [u0, v(t1)]], paint);
   }
 }
 
@@ -68,20 +59,45 @@ function rowsAcross(hw: number, gap: number): number[] {
 }
 
 /**
- * A field of cabbages: in rows front to back on low ridges, each a round head nested in a rosette of
- * broad outer leaves curling up - now and then one gone. Walked through.
+ * Which of a field's plants still stand (row `i` of `rows`, plant `j` of `along` in it): the crop is
+ * cut row by row from one side, its `left` share still standing on the other - the last of it part
+ * cut, from the front - and of the cut rows only a `straggler` now and then left; in what stands a
+ * plant `missing` (never came) now and then.
+ */
+function standing(ctx: PropContext, rows: number, along: number): (i: number, j: number) => boolean {
+  const left = ctx.range("left") * rows;
+  const fromLeft = ctx.rng() < 0.5;
+  const full = Math.floor(left);
+  const part = left - full;
+  return (i, j) => {
+    const k = fromLeft ? i : rows - 1 - i;
+    if (k < full || (k === full && j / along < part)) return !ctx.chance("missing");
+    return ctx.chance("straggler");
+  };
+}
+
+/** The params every crop of rows shares. */
+const FIELD_PARAMS: Record<"width" | "depth" | "left" | "straggler" | "missing", PropParam> = {
+  width: { kind: "range", default: [46, 64], min: 4, doc: "the field across its front" },
+  depth: { kind: "range", default: [32, 46], min: 4, doc: "the field front to back" },
+  left: { kind: "range", default: [0.05, 0.09], min: 0, doc: "the share of its rows still standing, on one side" },
+  straggler: { kind: "chance", default: 0.03, doc: "how likely a plant of the cut rows was left" },
+  missing: { kind: "chance", default: 0.05, doc: "how likely a plant of the standing rows is gone (never came)" },
+};
+
+/**
+ * A field of cabbages: in rows front to back, each a round head nested in a rosette of broad outer
+ * leaves curling up - most of them cut. Walked through.
  */
 export const cabbageField: PropGenerator = {
-  doc: "A field of cabbages in rows on low ridges - round heads in rosettes of curling outer leaves.",
+  doc: "A field of cabbages in rows, mostly cut - round heads in rosettes of painted, curling outer leaves.",
   params: {
-    width: { kind: "range", default: [20, 28], min: 4, doc: "the field across its front" },
-    depth: { kind: "range", default: [14, 20], min: 4, doc: "the field front to back" },
-    rowGap: { kind: "range", default: [1.9, 2.1], min: 0.5, doc: "between its rows" },
-    plantGap: { kind: "range", default: [1.8, 2.0], min: 0.4, doc: "between the plants along a row" },
+    ...FIELD_PARAMS,
+    rowGap: { kind: "range", default: [3.1, 3.6], min: 0.5, doc: "between its rows" },
+    plantGap: { kind: "range", default: [2.2, 2.6], min: 0.4, doc: "between the plants along a row" },
     head: { kind: "range", default: [0.42, 0.5], min: 0.05, doc: "a head's radius" },
-    missing: { kind: "chance", default: 0.06, doc: "how likely a plant is gone (cut, or never came)" },
   },
-  parts: ["leaf", "head", "soil"],
+  parts: ["leaf", "head"],
   build(ctx) {
     const { rng, far } = ctx;
     const hw = ctx.range("width") / 2;
@@ -91,52 +107,53 @@ export const cabbageField: PropGenerator = {
     const headR = ctx.range("head");
     const leafPaint = ctx.paint("leaf");
     const headPaint = ctx.paint("head");
-    const soil = ctx.paint("soil");
     const xs = rowsAcross(hw, rowGap);
-    ridges(ctx, xs, hd, 0.2, rowGap * 0.4, soil);
     const along = Math.max(1, Math.floor((hd * 2) / plantGap));
-    for (const x of xs) {
+    const stands = standing(ctx, xs.length, along);
+    ctx.shape.b.reach([[-hw, 0, -hd], [hw, 0, hd]]);
+    xs.forEach((x, i) => {
       for (let j = 0; j < along; j++) {
-        if (ctx.chance("missing")) continue;
-        const z = -((along - 1) * plantGap) / 2 + j * plantGap + (rng() - 0.5) * 0.1;
-        const size = 0.85 + rng() * 0.3;
-        const r = headR * size;
-        const at: Vec3 = [x + (rng() - 0.5) * 0.2, 0.16, z];
+        if (!stands(i, j)) continue;
+        const z = -((along - 1) * plantGap) / 2 + j * plantGap + (rng() - 0.5) * 0.15;
+        const r = headR * (0.85 + rng() * 0.3);
+        const at: Vec3 = [x + (rng() - 0.5) * 0.25, 0.1, z];
         // The head: a ball a little flattened, its foot sunk among the leaves.
         ctx.shape.lathe(moved(ORIGIN, at), [[r * 0.55, 0], [r * 0.95, r * 0.4], [r, r * 0.75], [r * 0.7, r * 1.25], [0, r * 1.45]], headPaint, { sides: far ? 5 : 8 });
-        // The outer leaves round it, curling up.
-        const leaves = far ? 3 : 5;
+        // The outer leaves round it, spreading low and curling up at their ends; and (near) a few
+        // more cupped up close round the head.
         const spin = rng() * Math.PI * 2;
-        for (let k = 0; k < leaves; k++) {
-          const a = spin + (k / leaves) * Math.PI * 2 + (rng() - 0.5) * 0.4;
-          const dir: Vec3 = [Math.cos(a), 0, Math.sin(a)];
-          const length = r * (2.0 + rng() * 0.5);
-          const rise = r * (0.9 + rng() * 0.6);
-          leaf(ctx, plus(at, dir, r * 0.2), dir, length, length * 0.9, (t) => t * r * 0.15 + t * t * rise, r * 0.35, far ? 1 : 3, leafPaint, !far, true);
-        }
+        const ring = (count: number, from: number, length: number, rise: number, flat: number, offset: number): void => {
+          for (let k = 0; k < count; k++) {
+            const a = spin + ((k + offset) / count) * Math.PI * 2 + (rng() - 0.5) * 0.4;
+            const dir: Vec3 = [Math.cos(a), 0, Math.sin(a)];
+            const l = length * (0.9 + rng() * 0.25);
+            const up = rise * (0.8 + rng() * 0.4);
+            card(ctx, plus(at, dir, from), dir, l, l * 0.95, (t) => -0.06 + t * flat + t * t * up, r * 0.12, far ? 1 : 2, Math.floor(rng() * 4), leafPaint);
+          }
+        };
+        ring(far ? 5 : 7, r * 0.2, r * 2.9, r * 0.6, r * 0.25, 0);
+        if (!far) ring(3, r * 0.1, r * 1.7, r * 1.1, r * 0.5, 0.5);
       }
-    }
+    });
   },
 };
 
 /**
  * A field of sunflowers: tall stems in rows front to back, a few broad leaves down each, and a heavy
  * head nodding - every one of them facing the same way, as a field of them does, toward its front
- * and a little aside. Walked through.
+ * and a little aside - most of them cut. Walked through.
  */
 export const sunflowerField: PropGenerator = {
-  doc: "A field of sunflowers in rows - tall stems, broad leaves, heavy heads all facing one way.",
+  doc: "A field of sunflowers in rows, mostly cut - tall stems, painted leaves, heavy painted heads all facing one way.",
   params: {
-    width: { kind: "range", default: [20, 28], min: 4, doc: "the field across its front" },
-    depth: { kind: "range", default: [14, 20], min: 4, doc: "the field front to back" },
-    rowGap: { kind: "range", default: [1.9, 2.2], min: 0.5, doc: "between its rows" },
-    plantGap: { kind: "range", default: [1.6, 1.9], min: 0.3, doc: "between the plants along a row" },
+    ...FIELD_PARAMS,
+    rowGap: { kind: "range", default: [3.0, 3.5], min: 0.5, doc: "between its rows" },
+    plantGap: { kind: "range", default: [2.2, 2.6], min: 0.3, doc: "between the plants along a row" },
     height: { kind: "range", default: [2.8, 3.4], min: 0.5, doc: "a plant's height" },
-    head: { kind: "range", default: [0.42, 0.52], min: 0.05, doc: "a head's radius, its seeds" },
+    head: { kind: "range", default: [0.42, 0.52], min: 0.05, doc: "a head's radius to its petals' tips" },
     facing: { kind: "range", default: [-0.5, 0.5], doc: "which way the heads face, radians off its front" },
-    missing: { kind: "chance", default: 0.05, doc: "how likely a plant is gone" },
   },
-  parts: ["stem", "leaf", "seeds", "petals", "soil"],
+  parts: ["stem", "leaf", "face", "back"],
   build(ctx) {
     const { rng, far } = ctx;
     const hw = ctx.range("width") / 2;
@@ -148,86 +165,65 @@ export const sunflowerField: PropGenerator = {
     const facing = ctx.range("facing");
     const stem = ctx.paint("stem");
     const leafPaint = ctx.paint("leaf");
-    const seeds = ctx.paint("seeds");
-    const petals = ctx.paint("petals");
-    const soil = ctx.paint("soil");
+    const facePaint = ctx.paint("face");
+    const backPaint = ctx.paint("back");
     const xs = rowsAcross(hw, rowGap);
-    ridges(ctx, xs, hd, 0.18, rowGap * 0.35, soil);
     const along = Math.max(1, Math.floor((hd * 2) / plantGap));
-    for (const x of xs) {
+    const stands = standing(ctx, xs.length, along);
+    ctx.shape.b.reach([[-hw, 0, -hd], [hw, 0, hd]]);
+    xs.forEach((x, i) => {
       for (let j = 0; j < along; j++) {
-        if (ctx.chance("missing")) continue;
-        const z = -((along - 1) * plantGap) / 2 + j * plantGap + (rng() - 0.5) * 0.12;
+        if (!stands(i, j)) continue;
+        const z = -((along - 1) * plantGap) / 2 + j * plantGap + (rng() - 0.5) * 0.15;
         const h = tall * (0.82 + rng() * 0.28);
-        const r = headR * (0.85 + rng() * 0.3);
-        const foot: Vec3 = [x + (rng() - 0.5) * 0.12, 0.05, z];
+        const r = headR * 2 * (0.85 + rng() * 0.3);
+        const foot: Vec3 = [x + (rng() - 0.5) * 0.15, 0, z];
         // The stem leans a little, bending over at its top toward the way it faces.
         const a = facing + (rng() - 0.5) * 0.5;
-        const face: Vec3 = unit([Math.sin(a), -0.05 - rng() * 0.3, Math.cos(a)]);
+        const face: Vec3 = unit([Math.sin(a), -0.05 - rng() * 0.25, Math.cos(a)]);
         const top: Vec3 = [foot[0] + face[0] * 0.3, h, foot[2] + face[2] * 0.3];
         ctx.shape.beam(ORIGIN, foot, top, 0.1, 0.1, stem, { taper: [1, 0.7] });
         // Its leaves down the stem, broad, drooping.
-        if (!far) {
-          const count = 3 + Math.floor(rng() * 2);
-          for (let k = 0; k < count; k++) {
-            const t = 0.3 + (k / count) * 0.5;
-            const at: Vec3 = [foot[0] + (top[0] - foot[0]) * t, foot[1] + (top[1] - foot[1]) * t, foot[2] + (top[2] - foot[2]) * t];
-            const b = rng() * Math.PI * 2;
-            const dir: Vec3 = [Math.cos(b), 0, Math.sin(b)];
-            const length = 0.65 + rng() * 0.2;
-            leaf(ctx, at, dir, length, length * 0.8, (u) => u * 0.2 - u * u * 0.5, 0.05, 2, leafPaint);
-          }
+        const count = far ? 2 : 4 + Math.floor(rng() * 2);
+        for (let k = 0; k < count; k++) {
+          const t = 0.25 + (k / count) * 0.55;
+          const at: Vec3 = [foot[0] + (top[0] - foot[0]) * t, foot[1] + (top[1] - foot[1]) * t, foot[2] + (top[2] - foot[2]) * t];
+          const b = rng() * Math.PI * 2;
+          const dir: Vec3 = [Math.cos(b), 0, Math.sin(b)];
+          const length = 1.05 + rng() * 0.3 - t * 0.3;
+          card(ctx, at, dir, length, length * 0.85, (u) => u * 0.25 - u * u * 0.55, 0.06, far ? 1 : 2, Math.floor(rng() * 4), leafPaint);
         }
-        // The head: its back, its disc of seeds, its ring of petals - facing `face`.
-        const centre = plus(top, face, 0.06);
+        // The head: its face and its back, two cards a little apart, facing `face` - on a short neck
+        // bent over from the stem's top.
+        const centre = plus(top, face, 0.1);
+        ctx.shape.beam(ORIGIN, top, plus(centre, face, -0.04), 0.08, 0.08, stem);
         const side = unit(cross(face, [0, 1, 0]));
         const up = unit(cross(side, face));
-        const ring = (radius: number, k: number, n: number, ahead = 0): Vec3 => {
-          const t = (k / n) * Math.PI * 2;
-          return plus(plus(plus(centre, side, Math.cos(t) * radius), up, Math.sin(t) * radius), face, ahead);
-        };
-        const n = far ? 6 : 10;
-        sheet(ctx, Array.from({ length: n }, (_, k) => ring(r, k, n, 0.02)), seeds, false);
-        sheet(ctx, Array.from({ length: n }, (_, k) => ring(r * 1.05, n - k, n, -0.06)), leafPaint, false);
-        const petalCount = far ? 8 : 16;
-        for (let k = 0; k < petalCount; k++) {
-          const t0 = k - 0.45;
-          const t1 = k + 0.45;
-          const tip = ring(r * (1.85 + rng() * 0.25), k, petalCount, 0.07);
-          sheet(ctx, [ring(r * 0.92, t0, petalCount), ring(r * 0.92, t1, petalCount), tip], petals, !far);
-        }
+        const corner = (s: number, t: number, ahead: number): Vec3 => plus(plus(plus(centre, side, s * r), up, t * r), face, ahead);
+        const uvs: [number, number][] = [[1, 1], [0, 1], [0, 0], [1, 0]];
+        quad(ctx, [corner(-1, -1, 0.02), corner(1, -1, 0.02), corner(1, 1, 0.02), corner(-1, 1, 0.02)], uvs, facePaint);
+        quad(ctx, [corner(-1, -1, -0.02), corner(1, -1, -0.02), corner(1, 1, -0.02), corner(-1, 1, -0.02)], uvs, backPaint);
       }
-    }
+    });
   },
 };
 
 /**
  * A field of grain: the standing crop is its soil's own (its spill's material grows it as grass); the
- * prop is only its headland - a low bank of earth round its edge, where the plough turned. Walked over.
+ * prop draws nothing - it only gives the field its size, for its spill and the farm's plan. Walked
+ * through.
  */
 export const grainField: PropGenerator = {
-  doc: "A field of grain - the crop is its soil's grass; this is its headland, a low bank round its edge.",
+  doc: "A field of grain - the crop is its soil's grass; the prop draws nothing, only gives the field its size.",
   params: {
-    width: { kind: "range", default: [20, 28], min: 4, doc: "the field across its front" },
-    depth: { kind: "range", default: [14, 20], min: 4, doc: "the field front to back" },
+    width: FIELD_PARAMS.width,
+    depth: FIELD_PARAMS.depth,
   },
-  parts: ["soil"],
+  parts: [],
   build(ctx) {
     const hw = ctx.range("width") / 2;
     const hd = ctx.range("depth") / 2;
-    const soil = ctx.paint("soil");
-    const rise = 0.18;
-    const out = 0.5;
-    const corners: [number, number][] = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
-    for (let i = 0; i < 4; i++) {
-      const [ax, az] = corners[i];
-      const [bx, bz] = corners[(i + 1) % 4];
-      // Out from the middle on this side, and in.
-      const ox = Math.sign(ax + bx) * out;
-      const oz = Math.sign(az + bz) * out;
-      sheet(ctx, [[ax, rise, az], [bx, rise, bz], [bx + ox, 0, bz + oz], [ax + ox, 0, az + oz]], soil, false);
-      sheet(ctx, [[ax - ox, 0, az - oz], [bx - ox, 0, bz - oz], [bx, rise, bz], [ax, rise, az]], soil, false);
-    }
+    ctx.shape.b.reach([[-hw, 0, -hd], [hw, 0, hd]]);
   },
 };
 

@@ -1,6 +1,6 @@
 // A field of grain: the standing crop is its ground's - its spill paints the field with grainField,
-// which grows wheat as its grass; the prop itself is only the headland's low bank round its edge.
-// Walked through (FEATURES.md, *Homestead*).
+// which grows wheat as its grass; the prop draws nothing, only gives the field its size. Walked through
+// (FEATURES.md, *Homestead*).
 {
   name: "Grain field",
   type: "grainField",
@@ -8,7 +8,5 @@
   collide: false,
   ground: "level",
   spill: { material: "grainField", reach: 0.4 },
-  parts: {
-    soil: { material: "graveEarth", tints: [[0.8, 0.7, 0.56]] },
-  },
+  parts: {},
 }

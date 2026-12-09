@@ -137,6 +137,8 @@ const DEFAULT_OPTIONS: Options = {
   sky: "",
   shape: "hills",
   grass: "on",
+  // A feature's wood: "on", "edge" (only round its clearing) or "off" (open ground) - for shots.
+  wood: "on",
   ground: "",
   variant: "0",
   lod: "near",
@@ -1334,7 +1336,10 @@ async function preview3d(token: number, asset: Asset, view: ViewDef, content: Wo
       setStatus(`No preview for a ${kind.type} yet - only compounds. The JSON checks out.`);
       return;
     }
-    site = { size: built.size, heightAt: built.heightAt, placed: built.placed, ground: built.ground, trees: built.trees, farTrees: built.farTrees, far, pads: options.pads === "on" ? built.pads : undefined };
+    // `wood=edge`: only the wood's edge round its clearing - so a big feature's shot is not taken
+    // through the trees between it and the camera; `wood=off`: none (open ground - a meadow's farm).
+    const edge = (list: typeof built.trees): typeof built.trees => (options.wood === "off" ? [] : options.wood === "edge" ? list.filter((tree) => Math.hypot(tree.x, tree.z) < built.woodEdge) : list);
+    site = { size: built.size, heightAt: built.heightAt, placed: built.placed, ground: built.ground, trees: edge(built.trees), farTrees: edge(built.farTrees), far, pads: options.pads === "on" ? built.pads : undefined };
   } else if (isCharacterFolder(asset.folder)) {
     ground = groundMaterial(content, asset);
     if (grassOn) grass = ground.grass;

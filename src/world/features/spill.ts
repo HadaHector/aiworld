@@ -1,4 +1,5 @@
 import { smoothstep } from "../mathUtils";
+import { ROAD_HALF_WIDTH } from "../roads/roadConfig";
 import type { BuildingDef } from "../buildings/buildingTypes";
 import type { PropDef, Spill } from "../props/propTypes";
 import type { CompoundLayout } from "./compound";
@@ -40,6 +41,9 @@ interface Patch {
 }
 
 const BUCKET_SIZE = 32;
+/** How much of a lane's half width (ROAD_HALF_WIDTH times its widthScale) its painted spill covers
+ *  in full - its reach fading it out past that. */
+const LANE_PAINT_SHARE = 0.3;
 /** How far a spill's edge wanders in and out, as a share of its reach - so it is no drawn line. */
 const FRAY = 0.35;
 
@@ -79,8 +83,22 @@ export function createSpillField(layouts: readonly CompoundLayout[], materials: 
   }
   // The pads' own after - so where both reach in full, a prop's own (sawdust) is what shows.
   for (const layout of layouts) {
-    for (const prop of layout.props) if (!prop.on) add(layout.padSpill, prop.x, prop.z, prop.frontX, prop.frontZ, prop.halfWidth, prop.halfDepth);
+    for (const prop of layout.props) if (!prop.on && !prop.bare) add(layout.padSpill, prop.x, prop.z, prop.frontX, prop.frontZ, prop.halfWidth, prop.halfDepth);
     for (const house of layout.buildings) add(layout.padSpill, house.x, house.z, house.frontX, house.frontZ, house.width / 2, house.depth / 2);
+    // Its lanes, where it paints them (CompoundLayout.laneSpill): a patch to each stretch, as wide as
+    // a road paints its middle.
+    const lane = layout.laneSpill;
+    if (!lane) continue;
+    for (const line of layout.lanes) {
+      const half = ROAD_HALF_WIDTH * LANE_PAINT_SHARE * (line.widthScale ?? 1);
+      for (let i = 0; i + 1 < line.points.length; i++) {
+        const a = line.points[i];
+        const b = line.points[i + 1];
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        if (length < 1e-6) continue;
+        patches.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, ux: (b.x - a.x) / length, uz: (b.z - a.z) / length, hw: length / 2, hd: half, reach: lane.reach, material: materials.indexOf(lane.material) });
+      }
+    }
   }
 
   const buckets = new Map<number, Patch[]>();

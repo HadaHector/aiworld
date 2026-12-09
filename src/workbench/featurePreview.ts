@@ -39,6 +39,9 @@ export interface FeaturePreview {
   /** The wood round it: near the clearing in full, further out as the world draws distant trees. */
   trees: TreePlacement[];
   farTrees: TreePlacement[];
+  /** How far out from its middle the wood's edge round its clearing goes - the trees inside it are
+   *  those a shot with `wood=edge` keeps (a big feature's framing camera stands out in the wood). */
+  woodEdge: number;
   /** The biome it grows in - its light, its trees. */
   biome: BiomeDefinition | null;
   layout: CompoundLayout;
@@ -58,6 +61,8 @@ const COVER_TRIES = 200;
 const INLAND = 25;
 /** Trees further than this past the clearing's edge are drawn as the world draws distant ones. */
 const NEAR_WOOD = 20;
+/** Metres of wood past its clearing's outer edge a `wood=edge` shot keeps (FeaturePreview.woodEdge). */
+const WOOD_EDGE = 6;
 
 export function buildFeaturePreview(
   kind: FeatureKindDef,
@@ -268,5 +273,5 @@ export function buildFeaturePreview(
       trees.push({ x: tree.x, y: heightAt(tree.x, tree.z), z: tree.z, kind: tree.kind, scale: tree.scale, rotation: tree.rotation, tint: tree.tint, area: 0, shade: tree.shadeRoll });
     }
   }
-  return { size, heightAt, placed, lines, pads: padList, trees, farTrees, biome, layout, ground: { materialBlender, sampleTerrain: (x, z) => sampleAt(x, z, true) } };
+  return { size, heightAt, placed, lines, pads: padList, trees, farTrees, woodEdge: site.radius + outer + WOOD_EDGE, biome, layout, ground: { materialBlender, sampleTerrain: (x, z) => sampleAt(x, z, true) } };
 }

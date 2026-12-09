@@ -1,0 +1,12 @@
+// A sunflower's back, painted (props/paintedTextures.ts): its petals' paler undersides, a ring of
+// pointed green bracts and the ribbed green back of the disc - the same outline as its face
+// (sunflowerHead). Cut out; one card behind the face's. Props only.
+{
+  name: "Sunflower Back",
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
+  shine: 0.04,
+  daylight: 0.35, // petals let the light through
+  texture: { painted: "sunflowerBack", bumpStrength: 0.6 },
+}

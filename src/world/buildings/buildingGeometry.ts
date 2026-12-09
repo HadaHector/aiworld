@@ -83,6 +83,18 @@ export class ModelBuilder {
     }
   }
 
+  /** Reaches these points without drawing anything - a model whose size is more than it draws (a
+   *  grain field: its crop is its ground's grass). */
+  reach(points: Vec3[]): void {
+    for (const [x, y, z] of points) {
+      this.minX = Math.min(this.minX, x);
+      this.maxX = Math.max(this.maxX, x);
+      this.minZ = Math.min(this.minZ, z);
+      this.maxZ = Math.max(this.maxZ, z);
+      this.maxY = Math.max(this.maxY, y);
+    }
+  }
+
   /**
    * A polygon laid entirely by hand: a normal, a tangent (the way its texture's u runs) and texture
    * coordinates (metres, as everywhere else) per corner - a strip of a round log, shaded smooth

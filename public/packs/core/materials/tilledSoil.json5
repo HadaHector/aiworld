@@ -1,5 +1,6 @@
 // Tilled soil: a farm field's dug and hoed earth between its rows - dark, crumbly, in small clods
-// with finer tilth between, a little damp in patches; a few weeds coming up green in it (its grass).
+// with finer tilth between, a little damp in soft patches - even, so a big field does not read as
+// camouflage; a few weeds coming up green in it (its grass).
 // Painted under a field's crop by the crop prop's spill (props/cabbageField.json5, sunflowerField).
 {
   name: "Tilled Soil",
@@ -18,13 +19,13 @@
         { output: "clodRaw", op: "sample", noise: "clods" },
         { output: "clodTop", op: "mask", input: "clodRaw", at: 0.55, off: -0.45 },
         { output: "dampRaw", op: "sample", noise: "damp" },
-        { output: "dampMask", op: "mask", input: "dampRaw", at: 0.2, off: 0.6 },
-        { output: "soilDark", op: "color", value: [0.17, 0.12, 0.08] },
-        { output: "soilLight", op: "color", value: [0.3, 0.22, 0.15] },
+        { output: "dampMask", op: "mask", input: "dampRaw", at: -0.3, off: 1.2 },
+        { output: "soilDark", op: "color", value: [0.2, 0.145, 0.1] },
+        { output: "soilLight", op: "color", value: [0.27, 0.2, 0.14] },
         { output: "soil", op: "mix", a: "soilDark", b: "soilLight", t: "mottleMask" },
         { output: "clodColor", op: "color", value: [0.36, 0.27, 0.19] },
         { output: "clodded", op: "mix", a: "soil", b: "clodColor", t: "clodTop" },
-        { output: "wetColor", op: "color", value: [0.13, 0.095, 0.065] },
+        { output: "wetColor", op: "color", value: [0.16, 0.115, 0.08] },
         { output: "diffuse", op: "mix", a: "clodded", b: "wetColor", t: "dampMask" },
         { output: "roughness", op: "constant", value: 0.85 },
         { output: "bed", op: "constant", value: 0.3 },

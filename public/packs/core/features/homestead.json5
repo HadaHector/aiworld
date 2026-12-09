@@ -16,11 +16,14 @@
     arrangement: "lane",
     // The farmhouse always and a barn nearly always; a granary, a shed for the tools, a stable by chance.
     buildings: [
+      // A bigger farm, a field three times the size (the owner, 2026-12-09): more of them along its lane.
       { building: "farmhouse", count: [1, 1], required: true },
-      { building: "barn", count: [1, 1], chance: 0.6 },
-      { building: "stoneBarn", count: [1, 1], chance: 0.35 },
-      { building: "granary", count: [1, 1], chance: 0.35 },
-      { building: "toolShed", count: [1, 1], chance: 0.4 },
+      { building: "barn", count: [1, 2], chance: 0.85 },
+      { building: "stoneBarn", count: [1, 1], chance: 0.45 },
+      { building: "granary", count: [1, 1], chance: 0.55 },
+      { building: "stable", count: [1, 1], chance: 0.4 },
+      { building: "toolShed", count: [1, 2], chance: 0.6 },
+      { building: "cottage", count: [1, 1], chance: 0.3 }, // the farmhand's
     ],
     // Its one field: cabbages, sunflowers or grain - fenced, a gate toward the house.
     field: {

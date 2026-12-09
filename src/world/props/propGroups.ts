@@ -30,6 +30,9 @@ export interface PlacedProp {
   /** Which way its up points: straight up, or - for one lying on the slope - the ground's normal
    *  under it. Filled in with its height. */
   up: [number, number, number];
+  /** No pad spill painted under it (CompoundLayout.padSpill) - a farm's field: its own soil only, not
+   *  the yard's trodden earth fighting it all over. */
+  bare?: boolean;
 }
 
 /** A group's (or a lone prop's) members, rolled, in the group's own space - its front toward +z -

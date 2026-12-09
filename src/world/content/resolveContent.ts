@@ -67,6 +67,7 @@ import {
   type QuestPlaceDef,
 } from "../features/featureTypes";
 import { MAX_YARD_ARC } from "../features/yardShape";
+import { PAINTED_TEXTURES } from "../props/paintedTextures";
 import {
   BUILDING_GENERATORS,
   TENT_STYLES,
@@ -2198,7 +2199,14 @@ function readColorAdjust(obj: RawObject, reader: Reader, path: string): ColorAdj
 export function readTexture(raw: unknown, reader: Reader, path: string): TextureDef {
   const failed = raw === FAILED_GENERATOR;
   const texture = failed ? { bumpStrength: 0, pipeline: FAILED_GENERATOR } : reader.object(raw, path);
-  reader.onlyKeys(texture, path, ["bumpStrength", "pipeline"]);
+  reader.onlyKeys(texture, path, ["bumpStrength", "pipeline", "painted"]);
+  // Painted (props/paintedTextures.ts): drawn in a pipeline's place.
+  if (texture.painted !== undefined) {
+    const painted = reader.string(texture, "painted", path);
+    if (!PAINTED_TEXTURES[painted]) reader.fail(`${path}.painted`, `no painted texture "${painted}" - one of ${Object.keys(PAINTED_TEXTURES).join(", ")}`);
+    if (texture.pipeline !== undefined) reader.fail(`${path}.pipeline`, "a painted texture has no pipeline");
+    return { bumpStrength: reader.number(texture, "bumpStrength", path, { min: 0 }), pipeline: null, painted };
+  }
   return {
     bumpStrength: reader.number(texture, "bumpStrength", path, { min: 0 }),
     pipeline: readPipeline(texture.pipeline, reader, `${path}.pipeline`, { texture: true, requiredOutputs: ["diffuse"] }),

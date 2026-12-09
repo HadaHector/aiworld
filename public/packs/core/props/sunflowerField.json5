@@ -1,5 +1,6 @@
-// A field of sunflowers: tall stems in rows, broad leaves, heavy gold-rimmed heads all turned the
-// same way, toward the lane. The whole field in one; walked through (FEATURES.md, *Homestead*).
+// A field of sunflowers: tall stems in rows, broad leaves, heavy heads all turned the same way, toward
+// the lane - most of it cut already: a block still standing, a few left in the stubble.
+// The whole field in one; walked through (FEATURES.md, *Homestead*).
 {
   name: "Sunflower field",
   type: "sunflowerField",
@@ -9,9 +10,8 @@
   spill: { material: "tilledSoil", reach: 0.6 },
   parts: {
     stem: { material: "plantLeaf", tints: [[1.1, 1.1, 1]] },
-    leaf: { material: "plantLeaf", tints: [[1, 1, 1], [0.9, 0.95, 0.9]] },
-    seeds: { material: "seedHead", tints: [[1, 1, 1]] },
-    petals: { material: "petal", tints: [[1.15, 1.1, 1], [1.1, 1.02, 0.9]] },
-    soil: { material: "graveEarth", tints: [[0.72, 0.64, 0.56]] },
+    leaf: { material: "sunflowerLeaf", tints: [[1, 1, 1], [0.92, 0.96, 0.9]] },
+    face: { material: "sunflowerHead", tints: [[1.2, 1.15, 1.05]] },
+    back: { material: "sunflowerBack", tints: [[1, 1, 1]] },
   },
 }

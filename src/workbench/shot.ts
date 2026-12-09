@@ -67,6 +67,9 @@ export function setShotNames(list: string[]): void {
 
 /** Whether the page was opened to take shots. */
 export const shotMode = new URLSearchParams(location.search).has("shot");
+/** `zoom=N`: each view N times nearer than the framing gives - a close look at the middle of a big
+ *  subject (a field of crops). */
+const ZOOM = Math.max(0.1, Number(new URLSearchParams(location.search).get("zoom")) || 1);
 
 export function installShot(host: ShotHost): Record<string, unknown> {
   // Time stands still unless a shot moves it: every animation steps by the engine's delta.
@@ -385,7 +388,7 @@ function frame(stage: Stage, view: { alpha: number; beta: number; head?: boolean
     d = Math.max(d, Math.abs(Vector3.Dot(r, dir)));
   }
   const tan = Math.tan(FOV / 2);
-  camera.radius = Math.max(h / tan, w / (tan * aspect)) * 1.12 + d;
+  camera.radius = (Math.max(h / tan, w / (tan * aspect)) * 1.12 + d) / ZOOM;
   camera.minZ = Math.max(0.01, camera.radius / 1000);
   camera.lowerRadiusLimit = null;
   camera.upperRadiusLimit = null;

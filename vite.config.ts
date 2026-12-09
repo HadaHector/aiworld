@@ -60,6 +60,8 @@ function textureCodeFiles(): string[] {
   return [
     "src/world/materials/textureGen.ts",
     "src/world/materials/textureBake.worker.ts",
+    "src/world/props/paintedTextures.ts",
+    "src/world/foliage/treeTextures.ts",
     "src/world/terrain/noise.ts",
     "src/world/rng.ts",
     ...readdirSync(pipelineDir).filter((name) => name.endsWith(".ts")).map((name) => `src/world/terrain/pipeline/${name}`),

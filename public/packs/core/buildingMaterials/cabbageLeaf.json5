@@ -1,43 +1,12 @@
-// A cabbage's leaf: waxy blue-green, a pale midrib and veins branching off it, paler where the leaf
-// is thick near its heart. Tinted for the outer leaves (darker, bluer) and the tight head (paler).
-// Props only; its veins twice life size.
+// A cabbage's outer leaves, painted (props/paintedTextures.ts, as the foliage is): four broad, round,
+// waxy blue-green leaves in a 2x2 atlas, thick pale midribs and veins fanning from them, waved edges,
+// two eaten into by caterpillars. Cut out; drawn on cards. Props only.
 {
   name: "Cabbage Leaf",
-  propsOnly: true,
-  textureSize: 256,
-  size: [0.6, 0.6],
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
   shine: 0.08,
-  texture: {
-    bumpStrength: 1.6,
-    pipeline: {
-      noises: [
-        { name: "veins", type: "worley", tileCycles: 7, amplitude: 1, mode: "edge", warp: 0.35, sizeJitter: 0.3 },
-        { name: "mottle", type: "fbm", octaves: 3, tileCycles: 4, amplitude: 1, persistence: 0.5, lacunarity: 2 },
-        { name: "puckers", type: "worley", tileCycles: 18, amplitude: 1, mode: "f1", warp: 0.2, sizeJitter: 0.3 },
-      ],
-      steps: [
-        { output: "veinRaw", op: "sample", noise: "veins" },
-        { output: "vein", op: "mask", input: "veinRaw", at: 0, off: 0.1 },
-        { output: "mottleRaw", op: "sample", noise: "mottle" },
-        { output: "puckerRaw", op: "sample", noise: "puckers" },
-        {
-          output: "tone",
-          op: "colorRamp",
-          input: "mottleRaw",
-          stops: [
-            { at: -1, color: [0.3, 0.46, 0.36] },
-            { at: 0, color: [0.4, 0.56, 0.44] },
-            { at: 1, color: [0.52, 0.66, 0.5] },
-          ],
-        },
-        { output: "veinColor", op: "color", value: [0.74, 0.82, 0.66] },
-        { output: "diffuse", op: "mix", a: "tone", b: "veinColor", t: "vein" },
-        { output: "roughness", op: "constant", value: 0.55 },
-        { output: "veinBump", op: "scale", input: "vein", factor: 0.5 },
-        { output: "puckerBump", op: "scale", input: "puckerRaw", factor: 0.4 },
-        { output: "height", op: "add", a: "veinBump", b: "puckerBump" },
-      ],
-      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
-    },
-  },
+  daylight: 0.2,
+  texture: { painted: "cabbageLeaf", bumpStrength: 0.6 },
 }

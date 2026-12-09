@@ -5,7 +5,7 @@ import { FROND_STALK_HALF_WIDTH, FROND_STALK_SHARE, type BushTexture, type Conif
 export const FOLIAGE_TEXTURE_SIZE = 1024;
 
 /** A rectangle of the atlas nothing may be painted outside of - one cell. */
-interface Clip {
+export interface Clip {
   x0: number;
   y0: number;
   x1: number;
@@ -16,7 +16,7 @@ interface Clip {
  * Paints anti-aliased leaves and stems into an atlas, each over whatever is already there, keeping
  * coverage apart from colour so the finished atlas can fill its empty pixels (see `finish`).
  */
-class Painter {
+export class Painter {
   readonly size: number;
   readonly coverage: Float32Array;
   readonly rgb: Float32Array;

@@ -1,0 +1,12 @@
+// A sunflower's leaves, painted (props/paintedTextures.ts, as the foliage is): four broad, toothed,
+// heart-shaped leaves in a 2x2 atlas, pale veins arching from the midrib, one yellowing. Cut out;
+// drawn on cards. Props only.
+{
+  name: "Sunflower Leaf",
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
+  shine: 0.05,
+  daylight: 0.25,
+  texture: { painted: "sunflowerLeaf", bumpStrength: 0.6 },
+}

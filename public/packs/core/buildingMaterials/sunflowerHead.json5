@@ -1,0 +1,12 @@
+// A sunflower's face, painted (props/paintedTextures.ts): two rings of golden petals round a disc of
+// dark florets in their spirals, yellow at its rim. Cut out; one card, its back sunflowerBack's.
+// Props only.
+{
+  name: "Sunflower Head",
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
+  shine: 0.04,
+  daylight: 0.35, // petals let the light through
+  texture: { painted: "sunflowerHead", bumpStrength: 0.8 },
+}

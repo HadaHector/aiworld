@@ -1,5 +1,6 @@
-// A field of cabbages: rows of round heads in rosettes of blue-green outer leaves, on low ridges of
-// tilled earth, a few weeds between. The whole field in one; walked through (FEATURES.md, *Homestead*).
+// A field of cabbages: rows of round heads in rosettes of blue-green outer leaves on tilled earth, a
+// few weeds between - most of it cut already: a block still standing, a few left behind.
+// The whole field in one; walked through (FEATURES.md, *Homestead*).
 {
   name: "Cabbage field",
   type: "cabbageField",
@@ -8,8 +9,7 @@
   ground: "level",
   spill: { material: "tilledSoil", reach: 0.6 },
   parts: {
-    leaf: { material: "cabbageLeaf", tints: [[0.78, 0.84, 0.9], [0.7, 0.8, 0.82], [0.82, 0.88, 0.8]] },
-    head: { material: "cabbageLeaf", tints: [[1.08, 1.12, 0.98], [1.02, 1.08, 0.94]] },
-    soil: { material: "graveEarth", tints: [[0.72, 0.64, 0.56]] },
+    leaf: { material: "cabbageLeaf", tints: [[1, 1, 1], [0.92, 0.96, 1], [1.04, 1.04, 0.96]] },
+    head: { material: "cabbageHead", tints: [[1.08, 1.12, 0.98], [1.02, 1.08, 0.94]] },
   },
 }

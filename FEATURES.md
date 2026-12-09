@@ -1115,8 +1115,11 @@ wooden cottages for the burners (after a first pass of turf huts); the charcoal 
 The owner's sketch and calls: not a yard but a lane of its own, the buildings along one side of it, the field on
 the other, in the bend; its roads come in at the lane's ends and bend - those that are needed, not all; one crop
 to a field, a variant per farm (cabbages and sunflowers as meshes in rows, grain as grass); a scarecrow; the
-field's fence a wooden rail fence or a drystone wall, at random; its gate turned to the buildings; then the
-crops cut to a fifth (fewer, bigger plants).
+field's fence a wooden rail fence or a drystone wall, at random; its gate turned to the buildings. Then, on the
+first look (2026-12-09): the field two to three times bigger each way; a fifth as many plants even so, as if
+most were cut or stolen, the rows further apart; the sunflowers' heads (both sides) and leaves and the
+cabbages' leaves painted as the foliage is, not plain materials; no earth ridges under the rows, no bank round
+the grain; the farm's lanes dirt, not the zone's stone road; more buildings for the bigger farm.
 
 - **The `lane` arrangement** (compound.ts, `planLane` / `layoutLane`): planned before the roads - the crop rolled
   and measured, its fence 0.8 m round it, and the lane (half a road wide) along the field's front, straight, or
@@ -1129,28 +1132,46 @@ crops cut to a fifth (fewer, bigger plants).
   building's door; a path runs square out from it to the lane (layoutBoundary opens the gate where that path
   crosses the fence). Its `yard`/`yardEdge` props go in strips along the lane on the buildings' side; its
   clearing reaches over all it covers (its plan's yardRadius is that round).
+- **Its lanes are painted with its pads' spill** (`track`), over whatever the zone's road surface is
+  (CompoundLayout.laneSpill, spill.ts: a patch to each stretch of each lane, 0.3 of its half width in full). The
+  roads coming in to it are the zone's own roads (cobbles in the autumn wood).
 - **The field** (`compound.field`: `crops`, each with a weight, and a `boundary` as any compound's): the crop is
-  one prop, the whole field - `ground: "level"`, walked through, its soil painted by its spill.
-  - `cabbageField` (props/generators/crops.ts): rows 2 m apart front to back on ridges of earth, a plant every
-    1.8-2 m: a round head (lathe) in a rosette of five broad, curling outer leaves, two-sided; 6% gone.
-    Leaves `cabbageLeaf` (waxy blue-green, veined), ridges `graveEarth`, soil `tilledSoil` (dark clods, a few
-    green weeds as its grass). About 10k triangles near, 3.5k far.
-  - `sunflowerField`: rows about 2 m apart, a plant every 1.6-1.9 m, 2.8-3.4 m tall: a stem, broad drooping
-    leaves, a head - seeds (`seedHead`), a back, sixteen petals (`petal`) - every head facing one rolled way
-    within 30 degrees of the field's front, toward the lane. About 6.6k triangles near.
+  one prop, the whole field, 46-64 m across and 32-46 m deep - `ground: "level"`, walked through, its soil
+  painted by its spill and nothing else (a placed prop's `bare`: no pad spill under it).
+  - Most of a crop is cut (crops.ts's `standing`): cut row by row from one side, 5-9% of its rows still standing
+    on the other - the last of them part cut - and 3% of the cut rows' plants left behind. So a field holds
+    20-50 plants, a block and a scatter.
+  - `cabbageField` (props/generators/crops.ts): rows 3.1-3.6 m apart, a plant every 2.2-2.6 m: a round head
+    (lathe, `cabbageHead`) in a rosette of seven broad outer leaves spreading low and three cupped round the
+    head, each a painted card (`cabbageLeaf`). 2.5-6.7k vertices near (19.4k before).
+  - `sunflowerField`: rows 3-3.5 m apart, a plant every 2.2-2.6 m, 2.8-3.4 m tall: a stem, four or five
+    painted leaf cards (`sunflowerLeaf`) drooping off it, a head of two cards back to back on a short neck -
+    its face (`sunflowerHead`) and its back (`sunflowerBack`) - every head facing one rolled way within 30
+    degrees of the field's front, toward the lane. About 2k vertices near (15.4k before).
   - `grainField`: the crop is its spill's material, `grainField` - a gold stubbly ground growing `wheat`
-    (grass/wheat.json5: dense, 1.25 m, upright, eared) and a few poppies; the prop is only its headland, a
-    low bank round the edge.
+    (grass/wheat.json5: dense, 1.25 m, upright, eared) and a few poppies; the prop draws nothing, only gives
+    the field its size (ModelBuilder.reach: bounds without geometry). The workbench's feature preview grows
+    only its ground's own grass, so it shows the gold ground without the wheat; a world grows it.
+  - `tilledSoil` (the cabbages' and sunflowers' spill): dark crumbly earth, damp in soft patches, weeds
+    coming up in it.
   - `scarecrow` (anchor `field`): an old coat on a cross of poles, straw (`straw`) at its cuffs and hem, a
     sacking head with two dark eyes, a battered hat mostly.
+- **Painted textures** (props/paintedTextures.ts): a props-only material's `texture: { painted: <name> }` in
+  place of a pipeline - its colour and cut-out drawn stroke by stroke with the foliage's own painter
+  (treeTextures.ts's Painter), its height its lightness. `sunflowerLeaf` and `cabbageLeaf` are 2x2 atlases of
+  leaves (stalk at a cell's foot; crops.ts's `card` lays one on a bent strip); `sunflowerHead` is a face of two
+  rings of petals round a disc of florets set by the golden angle; `sunflowerBack` the same petals paler, a
+  ring of green bracts and the ribbed green disc. All cut out (drawn from both sides) and letting some
+  daylight through. Their code is in the texture cache's hash (vite.config.ts).
 - **The feature** (`features/homestead.json5`): open gentle ground (grade up to 0.09, cover up to 0.4); a
-  farmhouse always, a barn (0.6), a stone barn (0.35), a granary (0.35), a tool shed (0.4); cabbages,
-  sunflowers or grain (weights 1, 1, 1.2); the fence a rail fence or a drystone wall with a field gate; a
-  well, a trough, a dung heap, firewood and sacks and fodder by the buildings; 1-3 roads to settlements.
-  Biomes: meadow 1, frost steppe 0.6 (each its first feature list), autumn wood 0.5, heather moor 0.5.
-- Checked: model shots of each crop and the scarecrow; the homestead in the workbench (feature shots are now
-  framed on the feature, not the wood round it - workbench/shot.ts - so they are no longer fogged); 24
-  layouts from the layout probe: a farmhouse, a field and its gate in every one, the scarecrow in 22, nothing
-  dropped. Not yet looked at in a world.
+  farmhouse always, one or two barns (0.85), a stone barn (0.45), a granary (0.55), a stable (0.4), one or two
+  tool sheds (0.6), a farmhand's cottage (0.3) - 3-6 buildings; cabbages, sunflowers or grain (weights 1, 1,
+  1.2); the fence a rail fence or a drystone wall with a field gate; a well, a trough, a dung heap, firewood and
+  sacks and fodder by the buildings; 1-3 roads to settlements. Biomes: meadow 1, frost steppe 0.6 (each its
+  first feature list), autumn wood 0.5, heather moor 0.5.
+- Checked: model shots of each crop (`zoom=`, SHOTS.md) and the painted textures as PNGs; the homestead in the
+  workbench (feature shots framed on the feature, not the wood round it - workbench/shot.ts; `wood=off` for
+  open ground: the autumn wood the preview grows it in has giant trees that hang over a farm this size); 24
+  layouts from the layout probe: a farmhouse, a field and its gate in every one, 4.9 buildings on average, the
+  scarecrow in 20, no building dropped that was required. Not yet looked at in a world.
 - Not yet: a second field (or a kitchen garden by the house), more crops (ploughed, stubble, hay), animals.
-
