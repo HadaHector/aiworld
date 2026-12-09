@@ -1,0 +1,16 @@
+// A scarecrow in a farm's field: an old coat on a cross of poles, straw at its cuffs and hem, a
+// sacking head, a battered hat.
+{
+  name: "Scarecrow",
+  type: "scarecrow",
+  variants: 6,
+  ground: "plumb",
+  parts: {
+    pole: { material: "roundLog", tints: [[1, 1, 1], [0.88, 0.84, 0.8]] },
+    coat: { material: "cloth", tints: [[0.42, 0.34, 0.26], [0.3, 0.34, 0.42], [0.4, 0.42, 0.3], [0.5, 0.26, 0.2]] },
+    sacking: { material: "cloth", tints: [[0.78, 0.68, 0.5], [0.7, 0.62, 0.46]] },
+    straw: { material: "straw", tints: [[1, 1, 1], [0.92, 0.88, 0.8]] },
+    hat: { material: "cloth", tints: [[0.22, 0.2, 0.18], [0.36, 0.3, 0.22]] },
+    dark: { tints: [[0.06, 0.05, 0.04]] },
+  },
+}

@@ -1,0 +1,11 @@
+// Wheat: a crop's stalks, close set and all of a height, upright, each with its ear - shoulder high
+// (over life size, as everything is), so a field of it is a gold block the wind runs over together.
+// Seen from the lane and the road, so it fades out late.
+{
+  width: 0.7,
+  height: 1.25,
+  sway: 0.22,
+  fadeStart: 70,
+  fadeEnd: 320,
+  blades: { count: 30, minHeight: 0.82, maxHeight: 0.98, baseWidth: 2.2, lean: 0.06, fan: false, seedHeads: true },
+}

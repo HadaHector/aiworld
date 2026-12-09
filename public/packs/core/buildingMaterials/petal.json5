@@ -1,0 +1,37 @@
+// A flower's petal - a sunflower's: bright yellow, fine streaks running along it, a little deeper
+// gold at its base. Near its full colour; a tint deepens or pales it. Props only.
+{
+  name: "Petal",
+  propsOnly: true,
+  textureSize: 128,
+  size: [0.3, 0.3],
+  shine: 0.12,
+  texture: {
+    bumpStrength: 0.6,
+    pipeline: {
+      noises: [
+        { name: "streaks", type: "fbm", octaves: 2, tileCycles: 20, amplitude: 1, persistence: 0.5, lacunarity: 2, stretch: [1, 8] },
+        { name: "mottle", type: "fbm", octaves: 2, tileCycles: 3, amplitude: 1, persistence: 0.5, lacunarity: 2 },
+      ],
+      steps: [
+        { output: "streakRaw", op: "sample", noise: "streaks" },
+        { output: "mottleRaw", op: "sample", noise: "mottle" },
+        {
+          output: "tone",
+          op: "colorRamp",
+          input: "mottleRaw",
+          stops: [
+            { at: -1, color: [0.86, 0.6, 0.06] },
+            { at: 1, color: [0.98, 0.8, 0.14] },
+          ],
+        },
+        { output: "streak", op: "mask", input: "streakRaw", at: 0.3, off: 0.4 },
+        { output: "streakColor", op: "color", value: [0.82, 0.54, 0.05] },
+        { output: "diffuse", op: "mix", a: "tone", b: "streakColor", t: "streak" },
+        { output: "roughness", op: "constant", value: 0.7 },
+        { output: "height", op: "scale", input: "streakRaw", factor: 0.3 },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}

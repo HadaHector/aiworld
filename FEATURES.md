@@ -30,7 +30,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 | Feature | Size | Sits on | Best in | Needs | Fun | Cost |
 |---|---|---|---|---|---|---|
 | Hermit's hut / woodsman's cabin | S | a clearing, a ledge | (Woodland), cloud forest, windswept fell | 1 | 2 | 1 |
-| Homestead / croft: house, barn, yard, a field or two | M | gentle ground | meadow, autumn wood, frost steppe, heather moor | 1, 5 | 3 | 2 |
+| Homestead / croft: house, barn, yard, a field or two (first pass built, one field: `features/homestead.json5`, a `lane` compound - see *Homestead* below) | M | gentle ground | meadow, autumn wood, frost steppe, heather moor | 1, 5 | 3 | 2 |
 | Manor with walled gardens and an avenue | L | a gentle rise | meadow, bluebell wood, maquis | 1, 4, 5 | 4 | 4 |
 | Hunting lodge | S-M | wood edge | snowy taiga, autumn wood, bluebell wood | 1, 3 | 2 | 2 |
 | Nomad camp: yurts or tents, corrals, a fire | M | flat open ground | frost steppe, savanna, sand sea, polar desert | 1, 3, 7 | 4 | 3 |
@@ -380,7 +380,7 @@ Nothing in it is specific to logging: the homestead, the sheepfold and the coach
 | `row` | in a line along the lane, facing it | trapper's camp, waystation |
 | `scatter` | loosely spaced, turned freely | nomad camp, army camp |
 
-`ring` is built for the logging camp, `rows` for the churchyard (and `roadside`, not in this table, for the coaching inn and the charcoal burners; `oneSide: true` keeps its buildings to one side of the road, the other left for `row` props). Each of the others is built with the first compound that
+`ring` is built for the logging camp, `rows` for the churchyard (and `roadside`, not in this table, for the coaching inn and the charcoal burners; `oneSide: true` keeps its buildings to one side of the road, the other left for `row` props; and `lane`, not in it either, for the homestead - see *Homestead*). Each of the others is built with the first compound that
 needs it, so there is something to test it against.
 
 **Entrances**, each with a kind:
@@ -511,6 +511,8 @@ the settlement layout is:
    - `row`: a roadside compound's: in a row along its road, on the side its buildings leave free (with
      `oneSide: true` the buildings all take one side), fronting the road, set back as the buildings are - from
      the middle out, each beside the last (the charcoal burners' kilns);
+   - `field`: a `lane` compound's: in its field, among the crop, 2 m in from the fence, facing its front (the
+     scarecrow);
    - `shore`, `beach`: on the water's edge / the strip behind it, for a compound with `nearSea`;
    - `clearing`: scattered in the cut-over ring, turned at random, sat on the slope.
 
@@ -1107,3 +1109,48 @@ wooden cottages for the burners (after a first pass of turf huts); the charcoal 
   unseen.
 - Not yet: the kiln into a bank as FEATURES.md first meant (and a lime kiln site of its own in the maquis and the
   moor), the burners themselves as people, a cold or abandoned site.
+
+## Homestead (2026-12-09, task #22)
+
+The owner's sketch and calls: not a yard but a lane of its own, the buildings along one side of it, the field on
+the other, in the bend; its roads come in at the lane's ends and bend - those that are needed, not all; one crop
+to a field, a variant per farm (cabbages and sunflowers as meshes in rows, grain as grass); a scarecrow; the
+field's fence a wooden rail fence or a drystone wall, at random; its gate turned to the buildings; then the
+crops cut to a fifth (fewer, bigger plants).
+
+- **The `lane` arrangement** (compound.ts, `planLane` / `layoutLane`): planned before the roads - the crop rolled
+  and measured, its fence 0.8 m round it, and the lane (half a road wide) along the field's front, straight, or
+  (0.65) bent round its side too; its free ends run 8 m past the field, more (up to 30) if the buildings' widths
+  need the room, else the optional buildings are dropped. After the roads it is turned (72 ways, and mirrored)
+  so its ends and bend come nearest the gates its roads arrived at, no road's lane across the field; each gate
+  gets a lane to its nearest node. The buildings stand along the lane's outer side, fronts to it, 3 m back,
+  6 m clear of its ends and bend, each where the ground needs least cut and fill and near its leg's middle, a
+  path to each door. The field's gate is on a side facing the lane, 3 m from its corners, where it is nearest a
+  building's door; a path runs square out from it to the lane (layoutBoundary opens the gate where that path
+  crosses the fence). Its `yard`/`yardEdge` props go in strips along the lane on the buildings' side; its
+  clearing reaches over all it covers (its plan's yardRadius is that round).
+- **The field** (`compound.field`: `crops`, each with a weight, and a `boundary` as any compound's): the crop is
+  one prop, the whole field - `ground: "level"`, walked through, its soil painted by its spill.
+  - `cabbageField` (props/generators/crops.ts): rows 2 m apart front to back on ridges of earth, a plant every
+    1.8-2 m: a round head (lathe) in a rosette of five broad, curling outer leaves, two-sided; 6% gone.
+    Leaves `cabbageLeaf` (waxy blue-green, veined), ridges `graveEarth`, soil `tilledSoil` (dark clods, a few
+    green weeds as its grass). About 10k triangles near, 3.5k far.
+  - `sunflowerField`: rows about 2 m apart, a plant every 1.6-1.9 m, 2.8-3.4 m tall: a stem, broad drooping
+    leaves, a head - seeds (`seedHead`), a back, sixteen petals (`petal`) - every head facing one rolled way
+    within 30 degrees of the field's front, toward the lane. About 6.6k triangles near.
+  - `grainField`: the crop is its spill's material, `grainField` - a gold stubbly ground growing `wheat`
+    (grass/wheat.json5: dense, 1.25 m, upright, eared) and a few poppies; the prop is only its headland, a
+    low bank round the edge.
+  - `scarecrow` (anchor `field`): an old coat on a cross of poles, straw (`straw`) at its cuffs and hem, a
+    sacking head with two dark eyes, a battered hat mostly.
+- **The feature** (`features/homestead.json5`): open gentle ground (grade up to 0.09, cover up to 0.4); a
+  farmhouse always, a barn (0.6), a stone barn (0.35), a granary (0.35), a tool shed (0.4); cabbages,
+  sunflowers or grain (weights 1, 1, 1.2); the fence a rail fence or a drystone wall with a field gate; a
+  well, a trough, a dung heap, firewood and sacks and fodder by the buildings; 1-3 roads to settlements.
+  Biomes: meadow 1, frost steppe 0.6 (each its first feature list), autumn wood 0.5, heather moor 0.5.
+- Checked: model shots of each crop and the scarecrow; the homestead in the workbench (feature shots are now
+  framed on the feature, not the wood round it - workbench/shot.ts - so they are no longer fogged); 24
+  layouts from the layout probe: a farmhouse, a field and its gate in every one, the scarecrow in 22, nothing
+  dropped. Not yet looked at in a world.
+- Not yet: a second field (or a kitchen garden by the house), more crops (ploughed, stubble, hay), animals.
+

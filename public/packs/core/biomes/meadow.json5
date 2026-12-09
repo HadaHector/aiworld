@@ -11,6 +11,8 @@
   lakeChance: 0.05,
   borderType: "mountain",
   settlement: ["farmVillage", "marketTown"],
+  // Open farmland: homesteads in some cells, their fields round them.
+  features: [{ feature: "homestead", odds: 1 }],
   height: { generator: "detailHeight", amplitude: { range: [9, 17] }, frequency: { range: [0.0016, 0.0026] }, offset: 7.5 },
   trees: {
     oneOf: [

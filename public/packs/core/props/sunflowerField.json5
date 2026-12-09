@@ -1,0 +1,17 @@
+// A field of sunflowers: tall stems in rows, broad leaves, heavy gold-rimmed heads all turned the
+// same way, toward the lane. The whole field in one; walked through (FEATURES.md, *Homestead*).
+{
+  name: "Sunflower field",
+  type: "sunflowerField",
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "tilledSoil", reach: 0.6 },
+  parts: {
+    stem: { material: "plantLeaf", tints: [[1.1, 1.1, 1]] },
+    leaf: { material: "plantLeaf", tints: [[1, 1, 1], [0.9, 0.95, 0.9]] },
+    seeds: { material: "seedHead", tints: [[1, 1, 1]] },
+    petals: { material: "petal", tints: [[1.15, 1.1, 1], [1.1, 1.02, 0.9]] },
+    soil: { material: "graveEarth", tints: [[0.72, 0.64, 0.56]] },
+  },
+}

@@ -1,0 +1,42 @@
+// A green plant's leaf and stem - a sunflower's: mid green, rough and hairy, fine veins netting it,
+// mottled lighter and darker. Props only.
+{
+  name: "Plant Leaf",
+  propsOnly: true,
+  textureSize: 256,
+  size: [0.5, 0.5],
+  shine: 0.05,
+  texture: {
+    bumpStrength: 1.2,
+    pipeline: {
+      noises: [
+        { name: "veins", type: "worley", tileCycles: 9, amplitude: 1, mode: "edge", warp: 0.3, sizeJitter: 0.3 },
+        { name: "mottle", type: "fbm", octaves: 3, tileCycles: 5, amplitude: 1, persistence: 0.55, lacunarity: 2 },
+        { name: "hairs", type: "fbm", octaves: 2, tileCycles: 64, amplitude: 1, persistence: 0.5, lacunarity: 2 },
+      ],
+      steps: [
+        { output: "veinRaw", op: "sample", noise: "veins" },
+        { output: "vein", op: "mask", input: "veinRaw", at: 0, off: 0.08 },
+        { output: "mottleRaw", op: "sample", noise: "mottle" },
+        { output: "hairRaw", op: "sample", noise: "hairs" },
+        {
+          output: "tone",
+          op: "colorRamp",
+          input: "mottleRaw",
+          stops: [
+            { at: -1, color: [0.16, 0.3, 0.08] },
+            { at: 0, color: [0.24, 0.4, 0.12] },
+            { at: 1, color: [0.34, 0.5, 0.16] },
+          ],
+        },
+        { output: "veinColor", op: "color", value: [0.4, 0.55, 0.22] },
+        { output: "diffuse", op: "mix", a: "tone", b: "veinColor", t: "vein" },
+        { output: "roughness", op: "constant", value: 0.9 },
+        { output: "veinBump", op: "scale", input: "vein", factor: 0.5 },
+        { output: "hairBump", op: "scale", input: "hairRaw", factor: 0.2 },
+        { output: "height", op: "add", a: "veinBump", b: "hairBump" },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}

@@ -47,6 +47,7 @@ import {
   COMPOUND_ARRANGEMENTS,
   COMPOUND_PLACES,
   type GravesSpec,
+  type FieldSpec,
   PROP_ANCHORS,
   type BoundaryOpeningSpec,
   type CompoundBoundarySpec,
@@ -1789,7 +1790,7 @@ function readQuarry(quarry: RawObject, reader: Reader): QuarrySpec {
 
 /** A compound's block - see CompoundSpec. */
 function readCompound(compound: RawObject, reader: Reader, buildings: Map<string, BuildingDef>, props: Map<string, PropDef>, groups: Map<string, PropGroupDef>): CompoundSpec {
-  reader.onlyKeys(compound, "compound", ["site", "yard", "pads", "arrangement", "oneSide", "trails", "buildings", "props", "boundary", "graves", "adit"]);
+  reader.onlyKeys(compound, "compound", ["site", "yard", "pads", "arrangement", "oneSide", "trails", "buildings", "props", "boundary", "graves", "adit", "field"]);
   // How its level ground blends back - the settlements' own unless it says.
   const padsRaw = compound.pads === undefined ? {} : reader.object(compound.pads, "compound.pads");
   reader.onlyKeys(padsRaw, "compound.pads", ["slope", "blend", "spill"]);
@@ -1818,6 +1819,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
   } else if (yard.points !== undefined || yard.weights !== undefined || yard.elongate !== undefined) reader.fail("compound.yard", "`points`, `weights` and `elongate` are for `shape: \"polygon\"`");
   if (compound.oneSide !== undefined && compound.arrangement !== "roadside") reader.fail("compound.oneSide", "is for a `roadside` compound");
   if (polygon && compound.arrangement !== "ring") reader.fail("compound.yard.shape", "a polygon yard is for a `ring` compound");
+  if ((compound.field !== undefined) !== (compound.arrangement === "lane")) reader.fail("compound.field", "a `lane` compound has a field, and only it");
   const cover = reader.range(site, "cover", "compound.site", { allowEqual: true });
   if (cover[0] < 0 || cover[1] > 1) reader.fail("compound.site.cover", `expected a range within 0-1, got [${cover[0]}, ${cover[1]}]`);
   const trails = reader.optionalArray(compound, "trails", "compound").map((raw, i): CompoundTrailSpec => {
@@ -1895,12 +1897,36 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
       const at = reader.oneOf(entry, "at", path, PROP_ANCHORS);
       const distance: [number, number] = entry.distance === undefined ? [0, 0] : reader.range(entry, "distance", path, { allowEqual: true });
       if (at === "row" && compound.arrangement !== "roadside") reader.fail(joinPath(path, "at"), "a row is along a `roadside` compound's road");
+      if (at === "field" && compound.arrangement !== "lane") reader.fail(joinPath(path, "at"), "a field is a `lane` compound's");
       if (at === "road" && entry.distance === undefined) reader.fail(joinPath(path, "distance"), "a prop by the road needs a distance out along it");
       return [{ placed, count, chance: reader.optionalNumber(entry, "chance", path, 1, { min: 0, max: 1 }), at, building, distance }];
     }),
     boundary: compound.boundary === undefined ? null : readBoundary(compound.boundary, reader, props),
     graves: compound.graves === undefined ? null : readGraves(compound.graves, reader, props, groups),
+    field: compound.field === undefined ? null : readField(compound.field, reader, props),
   };
+}
+
+/** A `lane` compound's `field` - see FieldSpec. */
+function readField(raw: unknown, reader: Reader, props: Map<string, PropDef>): FieldSpec | null {
+  const path = "compound.field";
+  const obj = reader.object(raw, path);
+  reader.onlyKeys(obj, path, ["crops", "boundary"]);
+  const crops = reader.array(obj, "crops", path).flatMap((rawCrop, i): FieldSpec["crops"] => {
+    const at = `${path}.crops[${i}]`;
+    const entry = reader.object(rawCrop, at);
+    reader.onlyKeys(entry, at, ["prop", "weight"]);
+    const id = reader.string(entry, "prop", at);
+    const prop = props.get(id);
+    if (!prop) {
+      reader.fail(`${at}.prop`, `no prop "${id}" (known: ${[...props.keys()].join(", ") || "none"})`);
+      return [];
+    }
+    return [{ prop, weight: reader.optionalNumber(entry, "weight", at, 1, { min: 0.0001 }) }];
+  });
+  if (crops.length === 0) reader.fail(`${path}.crops`, "names one crop prop at least");
+  const boundary = readBoundary(obj.boundary, reader, props, `${path}.boundary`);
+  return boundary && crops.length > 0 ? { crops, boundary } : null;
 }
 
 /** A `rows` compound's `graves` - see GravesSpec. */
@@ -1937,8 +1963,7 @@ function readGraves(raw: unknown, reader: Reader, props: Map<string, PropDef>, g
 }
 
 /** A compound's `boundary`: its wall (a line prop) and its openings - see CompoundBoundarySpec. */
-function readBoundary(raw: unknown, reader: Reader, props: Map<string, PropDef>): CompoundBoundarySpec | null {
-  const path = "compound.boundary";
+function readBoundary(raw: unknown, reader: Reader, props: Map<string, PropDef>, path = "compound.boundary"): CompoundBoundarySpec | null {
   const obj = reader.object(raw, path);
   reader.onlyKeys(obj, path, ["wall", "openings"]);
   // One prop, or a list of them to roll between: a fold's wall may be drystone or rails.

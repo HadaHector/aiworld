@@ -1,0 +1,38 @@
+// A sunflower's face: its seeds packed tight - dark brown cells with paler rims, a little purple-black
+// in places. Props only; the cells twice life size.
+{
+  name: "Seed Head",
+  propsOnly: true,
+  textureSize: 256,
+  size: [0.4, 0.4],
+  shine: 0.08,
+  texture: {
+    bumpStrength: 2.0,
+    pipeline: {
+      noises: [
+        { name: "seeds", type: "worley", tileCycles: 26, amplitude: 1, mode: "f1", warp: 0.15, sizeJitter: 0.15 },
+        { name: "mottle", type: "fbm", octaves: 2, tileCycles: 3, amplitude: 1, persistence: 0.5, lacunarity: 2 },
+      ],
+      steps: [
+        { output: "seedRaw", op: "sample", noise: "seeds" },
+        { output: "rim", op: "mask", input: "seedRaw", at: 0.45, off: 0.35 },
+        { output: "mottleRaw", op: "sample", noise: "mottle" },
+        {
+          output: "tone",
+          op: "colorRamp",
+          input: "mottleRaw",
+          stops: [
+            { at: -1, color: [0.16, 0.09, 0.05] },
+            { at: 1, color: [0.3, 0.18, 0.08] },
+          ],
+        },
+        { output: "rimColor", op: "color", value: [0.34, 0.24, 0.1] },
+        { output: "diffuse", op: "mix", a: "tone", b: "rimColor", t: "rim" },
+        { output: "roughness", op: "constant", value: 0.8 },
+        { output: "bed", op: "constant", value: 1 },
+        { output: "height", op: "subtract", a: "bed", b: "rim" },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}

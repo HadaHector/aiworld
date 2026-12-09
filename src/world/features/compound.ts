@@ -90,6 +90,19 @@ export interface CompoundSite {
   /** A roadside compound's road: the angles (from its middle) it leaves the yard at either way -
    *  its two ways in, kept free as a ring's gates are. Empty for one the roads come to. */
   roadAngles: number[];
+  /** A `lane` compound's plan (see LanePlan); none for the others. */
+  lane?: LanePlan;
+}
+
+/**
+ * A `lane` compound (a farm) as planned, in its own frame round its middle, before it is turned to
+ * its roads: its lane's `nodes` - its ends, and its bend if it has one (an L) - and its field's crop,
+ * rolled and measured: its middle, and its half-extents across its front and front to back - its
+ * front toward the lane's first leg, -z.
+ */
+export interface LanePlan {
+  nodes: CellPoint[];
+  crop: { prop: PropDef; variant: number; x: number; z: number; halfWidth: number; halfDepth: number };
 }
 
 /** A way into a compound: a road's gate, or a trail's start, and the direction it leaves in. */
@@ -258,6 +271,8 @@ export function planCompound(
     const across = yardWidth / 2 + ROWS_WALL_SET_BACK + reach("side");
     return { yardRadius, yardPolygon: null, yardReach: yardRadius, yardWidth, radius: Math.hypot(along, across) + RING_MARGIN, buildings, trails, sea: null, seed: Math.floor(rng() * 0x7fffffff) };
   }
+
+  if (spec.arrangement === "lane") return planLane(kind, worldSeed, rng, buildings, trails);
 
   // A road running through takes the rim twice, as two gates would.
   const entrances = (spec.arrangement === "roadside" ? 2 : (kind.road?.links[1] ?? 0)) + trails.length;
@@ -558,6 +573,7 @@ export function layoutCompound(
   worldSeed: number,
 ): CompoundLayout {
   if (site.roadAngles.length > 0) return layoutRoadside(featureId, kind, site, roadLines, sampleTerrain, worldSeed);
+  if (site.lane) return layoutLane(featureId, kind, site, gates, roadLines, sampleTerrain, worldSeed);
   if (kind.compound!.arrangement === "rows") return layoutRows(featureId, kind, site, gates, roadLines, sampleTerrain, worldSeed);
   if (site.yardPolygon) return layoutPolygonRing(featureId, kind, site, gates, roadLines, sampleTerrain, worldSeed);
   const rng = mulberry32(deriveSeed(site.seed, COMPOUND_LAYOUT_SALT));
@@ -1460,6 +1476,335 @@ function layoutRoadside(featureId: number, kind: FeatureKindDef, site: CompoundS
   return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props, droppedProps, padBlend, padSpill: kind.compound!.pads.spill, walls: [], looseProps };
 }
 
+// --- A `lane` compound: a farm ---
+
+/** A farm's lane is this wide, times a road's (its level ground's half-width ROAD_HALF_WIDTH times it). */
+const FARM_LANE_WIDTH = 0.5;
+/** Its field's fence stands this far past the lane's level ground; its buildings' fronts this far. */
+const FARM_FENCE_GAP = 1;
+const FARM_SETBACK = 3;
+/** The fence runs this far out round the crop. */
+const FIELD_HEADLAND = 0.8;
+/** The lane runs on this far past the field at its free ends. */
+const LANE_OVERHANG = 8;
+/** Buildings keep this far from the lane's ends and bend along it - room for a road to come in. */
+const LANE_NODE_CLEARANCE = 6;
+/** How likely a farm's lane is bent once (an L), its field in the bend - else straight. */
+const LANE_BEND_CHANCE = 0.65;
+/** Its plan's lane is lengthened this much at a time, up to LANE_MAX_GROWTH, till its buildings fit. */
+const LANE_GROWTH_STEP = 2;
+const LANE_MAX_GROWTH = 30;
+/** A farm's circle reaches this far past its furthest corner. */
+const LANE_MARGIN = 8;
+/** A lane's points are laid this far apart at most, each at the ground's height there. */
+const LANE_POINT_STEP = 5;
+/** How many ways round a farm is tried turned (and each mirrored), to bring its lane's ends to its roads. */
+const LANE_TURNS = 72;
+/** A gate is kept this far from the fence's corners. */
+const FIELD_GATE_CORNER = 3;
+
+/**
+ * Plans a `lane` compound (a farm, see LanePlan): its crop rolled and measured, its fence round it,
+ * and its lane along the front of the field - and, bent, on round its side - set back past the
+ * fence; long enough, its free ends run on past the field, that its buildings fit along its outer
+ * side - else its optional buildings dropped. Its middle is the middle of all it covers.
+ */
+function planLane(kind: FeatureKindDef, worldSeed: number, rng: () => number, buildings: CompoundBuilding[], trails: CompoundSite["trails"]): Omit<CompoundSite, "x" | "z" | "height" | "roadAngles"> {
+  const field = kind.compound!.field!;
+  const total = field.crops.reduce((sum, c) => sum + c.weight, 0);
+  let pick = rng() * total;
+  const crop = field.crops.find((c) => (pick -= c.weight) < 0) ?? field.crops[field.crops.length - 1];
+  const variant = Math.floor(rng() * crop.prop.variants);
+  const size = measureProp(crop.prop, worldSeed, variant);
+  const bent = rng() < LANE_BEND_CHANCE;
+  const laneHalf = ROAD_HALF_WIDTH * FARM_LANE_WIDTH;
+  // The fence's half-extents; the lane's legs' lines (z of the first, x of the bend's).
+  const fw = size.halfWidth + FIELD_HEADLAND;
+  const fd = size.halfDepth + FIELD_HEADLAND;
+  const legZ = -(fd + laneHalf + FARM_FENCE_GAP);
+  const legX = fw + laneHalf + FARM_FENCE_GAP;
+  const nodesFor = (grow: number): CellPoint[] => {
+    const over = LANE_OVERHANG + grow;
+    return bent ? [{ x: -fw - over, z: legZ }, { x: legX, z: legZ }, { x: legX, z: fd + over }] : [{ x: -fw - over, z: legZ }, { x: fw + over, z: legZ }];
+  };
+  // Room along the outer side: each leg's length less the clearance at its ends.
+  const room = (nodes: CellPoint[]): number => {
+    let sum = 0;
+    for (let i = 0; i + 1 < nodes.length; i++) sum += Math.max(0, Math.hypot(nodes[i + 1].x - nodes[i].x, nodes[i + 1].z - nodes[i].z) - LANE_NODE_CLEARANCE * 2);
+    return sum;
+  };
+  const needs = (): number => buildings.reduce((sum, b) => sum + b.width + BUILDING_GAP, 0);
+  let grow = 0;
+  while (needs() > room(nodesFor(grow)) * RIM_FILL) {
+    if (grow < LANE_MAX_GROWTH) {
+      grow += LANE_GROWTH_STEP;
+      continue;
+    }
+    const optional = buildings.map((b) => !b.required).lastIndexOf(true);
+    if (optional < 0) break;
+    buildings.splice(optional, 1);
+  }
+  let nodes = nodesFor(grow);
+  // All it covers: the fence, the lane, and the buildings' depth out past its outer side.
+  const deepest = Math.max(0, ...buildings.map((b) => Math.max(b.depth, b.width)));
+  const out = laneHalf + FARM_SETBACK + deepest;
+  const xs = [-fw, fw, ...nodes.map((n) => n.x)];
+  const zs = [-fd, fd, ...nodes.map((n) => n.z), legZ - out];
+  if (bent) xs.push(legX + out);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  nodes = nodes.map((n) => ({ x: n.x - cx, z: n.z - cz }));
+  const reach = Math.hypot((Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...zs) - Math.min(...zs)) / 2);
+  return {
+    // Its "yard" for its clearing (compoundGap): the round all of it covers - farmland, the wood
+    // cleared off it long ago. (It is laid out with no yard of its own: see layoutLane.)
+    yardRadius: reach,
+    yardPolygon: null,
+    yardReach: reach,
+    yardWidth: 0,
+    radius: reach + LANE_MARGIN,
+    buildings,
+    trails,
+    sea: null,
+    seed: Math.floor(rng() * 0x7fffffff),
+    lane: { nodes, crop: { prop: crop.prop, variant, x: -cx, z: -cz, halfWidth: size.halfWidth, halfDepth: size.halfDepth } },
+  };
+}
+
+/** A line through `points` with a point every LANE_POINT_STEP at most, each at the ground's height
+ *  there - its first and last at `from` and `to`, if given - smoothed a little. */
+function groundLine(points: CellPoint[], widthScale: number, sampleTerrain: TerrainSampler, from?: number, to?: number): RoadLine {
+  const dense: CellPoint[] = [points[0]];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / LANE_POINT_STEP));
+    for (let k = 1; k <= steps; k++) dense.push({ x: a.x + ((b.x - a.x) * k) / steps, z: a.z + ((b.z - a.z) * k) / steps });
+  }
+  const raw = dense.map((p) => sampleTerrain(p.x, p.z).height);
+  const heights = raw.map((h, i) => (i === 0 || i === raw.length - 1 ? h : (raw[i - 1] + h * 2 + raw[i + 1]) / 4));
+  if (from !== undefined) heights[0] = from;
+  if (to !== undefined) heights[heights.length - 1] = to;
+  return { points: dense, heights, widthScale, taperEnds: false };
+}
+
+/** A way along a line from its start (see WayOut) - a farm's lane's leg. */
+function wayAlong(line: RoadLine): WayOut {
+  const lengths = [0];
+  for (let i = 1; i < line.points.length; i++) lengths.push(lengths[i - 1] + Math.hypot(line.points[i].x - line.points[i - 1].x, line.points[i].z - line.points[i - 1].z));
+  return { line, lengths, start: 0, direction: 1 };
+}
+
+/**
+ * Lays a `lane` compound out (a farm - see LanePlan): turned (and mirrored) the way that brings its
+ * lane's ends and bend nearest the gates its roads arrived at, no road's lane in across its field;
+ * a lane in from each gate to the nearest of them. Its buildings along the lane's outer side, fronts
+ * to it, set back, each where the ground needs the least cut and fill and as near its leg's middle as
+ * it can, with a path to its door. Its crop in the lane's inner side, its fence round it, and a gate
+ * in the fence where it is nearest a building's door, a path out from it to the lane. Its props about
+ * them (see placeProps: its yard the strip along the lane before the buildings).
+ */
+function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite, gates: SettlementGate[], roadLines: RoadLine[], sampleTerrain: TerrainSampler, worldSeed: number): CompoundLayout {
+  const rng = mulberry32(deriveSeed(site.seed, COMPOUND_LAYOUT_SALT));
+  const spec = kind.compound!;
+  const plan = site.lane!;
+  const { x, z } = site;
+  const laneHalf = ROAD_HALF_WIDTH * FARM_LANE_WIDTH;
+  const fw = plan.crop.halfWidth + FIELD_HEADLAND;
+  const fd = plan.crop.halfDepth + FIELD_HEADLAND;
+
+  // Its turn: the one whose nodes are nearest the gates, no gate's lane across the field.
+  let turn = { angle: rng() * Math.PI * 2, mirror: 1, cost: Infinity };
+  for (let k = 0; k < LANE_TURNS; k++) {
+    for (const mirror of [1, -1]) {
+      const angle = (k / LANE_TURNS) * Math.PI * 2;
+      const c = Math.cos(angle);
+      const sn = Math.sin(angle);
+      const place = (p: CellPoint): CellPoint => ({ x: x + p.x * mirror * c - p.z * sn, z: z + p.x * mirror * sn + p.z * c });
+      const nodes = plan.nodes.map(place);
+      const centre = place(plan.crop);
+      const fieldBox: Box = { x: centre.x, z: centre.z, ax: mirror * c, az: mirror * sn, hw: fw, hd: fd };
+      let cost = rng() * 0.5;
+      for (const gate of gates) {
+        const node = nodes.reduce((best, n) => (Math.hypot(n.x - gate.x, n.z - gate.z) < Math.hypot(best.x - gate.x, best.z - gate.z) ? n : best));
+        cost += Math.hypot(node.x - gate.x, node.z - gate.z);
+        if (lineToBox([{ x: gate.x, z: gate.z }, node], fieldBox) < laneHalf) cost += 1000;
+      }
+      if (cost < turn.cost) turn = { angle, mirror, cost };
+    }
+  }
+  const c = Math.cos(turn.angle);
+  const sn = Math.sin(turn.angle);
+  const mirror = turn.mirror;
+  const place = (p: CellPoint): CellPoint => ({ x: x + p.x * mirror * c - p.z * sn, z: z + p.x * mirror * sn + p.z * c });
+  /** A direction in its own frame, turned as it is. */
+  const dir = (dx: number, dz: number): CellPoint => ({ x: dx * mirror * c - dz * sn, z: dx * mirror * sn + dz * c });
+  const nodes = plan.nodes.map(place);
+  const centre = place(plan.crop);
+  // The crop's +x (across its front) and its front (toward the lane's first leg).
+  const across = dir(1, 0);
+  const front = dir(0, -1);
+  const fieldBox: Box = { x: centre.x, z: centre.z, ax: across.x, az: across.z, hw: fw, hd: fd };
+
+  // The lane, and a lane in from each gate to its nearest node.
+  const lane = groundLine(nodes, FARM_LANE_WIDTH, sampleTerrain);
+  const nodeHeights = nodes.map((n) => sampleTerrain(n.x, n.z).height);
+  const lanes: RoadLine[] = [lane];
+  const entrances: CompoundEntrance[] = [];
+  for (const gate of gates) {
+    let nearest = 0;
+    nodes.forEach((n, i) => {
+      if (Math.hypot(n.x - gate.x, n.z - gate.z) < Math.hypot(nodes[nearest].x - gate.x, nodes[nearest].z - gate.z)) nearest = i;
+    });
+    entrances.push({ kind: "road", angle: Math.atan2(gate.z - z, gate.x - x) });
+    lanes.push(groundLine([{ x: gate.x, z: gate.z }, nodes[nearest]], FARM_LANE_WIDTH, sampleTerrain, gate.roadHeight ?? sampleTerrain(gate.x, gate.z).height, nodeHeights[nearest]));
+  }
+
+  // Its legs, each with its outer side: away from the field.
+  const legs = nodes.slice(0, -1).map((a, i) => {
+    const b = nodes[i + 1];
+    const way = wayAlong(groundLine([a, b], FARM_LANE_WIDTH, sampleTerrain));
+    const length = way.lengths[way.lengths.length - 1];
+    const dx = (b.x - a.x) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
+    const dz = (b.z - a.z) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
+    // The side (of -dz, dx) the field is not on.
+    const side = (centre.x - a.x) * -dz + (centre.z - a.z) * dx > 0 ? -1 : 1;
+    return { way, length, side };
+  });
+  const heightOn = (way: WayOut) => (s: number): number => {
+    const { lengths } = way;
+    let i = 1;
+    while (i < lengths.length - 1 && lengths[i] < s) i++;
+    const t = Math.max(0, Math.min(1, (s - lengths[i - 1]) / Math.max(1e-6, lengths[i] - lengths[i - 1])));
+    return way.line.heights[i - 1] + (way.line.heights[i] - way.line.heights[i - 1]) * t;
+  };
+
+  // The buildings along the outer side.
+  const nearbyRoads = roadLines.filter((line) => distanceToLine(line.points, x, z) < site.radius + TRAIL_ROAD_CLEARANCE);
+  const buildings: House[] = [];
+  const doors: CellPoint[] = [];
+  const footprints: Box[] = [];
+  let dropped = 0;
+  let droppedRequired = 0;
+  for (const building of site.buildings) {
+    type Spot = { house: House; box: Box; leg: number; s: number; cost: number };
+    let best: Spot | null = null;
+    let bestAny: Spot | null = null;
+    for (let index = 0; index < legs.length; index++) {
+      const leg = legs[index];
+      for (let s = LANE_NODE_CLEARANCE + building.width / 2; s <= leg.length - LANE_NODE_CLEARANCE - building.width / 2; s += ROADSIDE_STEP) {
+        const p = alongWay(leg.way, s);
+        if (!p) continue;
+        const nx = -p.dz * leg.side;
+        const nz = p.dx * leg.side;
+        const out = laneHalf + FARM_SETBACK + building.depth / 2;
+        const cx = p.x + nx * out;
+        const cz = p.z + nz * out;
+        const box: Box = { x: cx, z: cz, ax: p.dx, az: p.dz, hw: building.width / 2, hd: building.depth / 2 };
+        if (footprints.some((other) => boxGap(other, box) < BUILDING_GAP)) continue;
+        if (boxGap(fieldBox, box) < BUILDING_GAP) continue;
+        if (lanes.some((line) => lineToBox(line.points, box) < ROAD_HALF_WIDTH * (line.widthScale ?? 1) + 0.5)) continue;
+        if (nearbyRoads.some((line) => lineToBox(line.points, box) < ROAD_HALF_WIDTH * (line.widthScale ?? 1) + 1)) continue;
+        const samples: number[] = [];
+        let dry = true;
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) {
+          const sample = sampleTerrain(cx + p.dx * box.hw * a + nx * box.hd * b, cz + p.dz * box.hw * a + nz * box.hd * b);
+          if (!sample.isLand || sample.lakeFactor > MAX_LAKE_FACTOR) dry = false;
+          samples.push(sample.height);
+        }
+        if (!dry) continue;
+        const ground = samples.reduce((sum, h) => sum + h, 0) / samples.length;
+        let total = 0;
+        let worst = 0;
+        for (const h of samples) {
+          worst = Math.max(worst, Math.abs(h - ground));
+          total += Math.abs(h - ground);
+        }
+        // Level ground first, then near its leg's middle, and a little chance.
+        const cost = total / samples.length + Math.abs(s - leg.length / 2) * 0.02 + rng() * 0.3;
+        const house: House = { x: cx, z: cz, y: ground + HOUSE_FLOOR_ABOVE_STREET, frontX: -nx, frontZ: -nz, width: building.width, depth: building.depth, building: building.building, variant: building.variant };
+        const candidate: Spot = { house, box, leg: index, s, cost };
+        if (!bestAny || cost < bestAny.cost) bestAny = candidate;
+        if (worst <= HOUSE_MAX_CUT_FILL && (!best || cost < best.cost)) best = candidate;
+      }
+    }
+    const chosen: Spot | null = best ?? (building.required ? bestAny : null);
+    if (!chosen) {
+      dropped++;
+      if (building.required) droppedRequired++;
+      continue;
+    }
+    buildings.push(chosen.house);
+    footprints.push(chosen.box);
+    const way = legs[chosen.leg].way;
+    const path = pathToDoor(way, chosen.s, chosen.house, building.door, heightOn(way));
+    lanes.push(path);
+    doors.push(path.points[path.points.length - 1]);
+  }
+
+  // The crop, its front to the lane's first leg.
+  const crop: PlacedProp = {
+    prop: plan.crop.prop,
+    variant: plan.crop.variant,
+    x: centre.x,
+    z: centre.z,
+    y: 0,
+    frontX: front.x,
+    frontZ: front.z,
+    on: null,
+    lift: 0,
+    reach: Math.hypot(plan.crop.halfWidth, plan.crop.halfDepth),
+    halfWidth: plan.crop.halfWidth,
+    halfDepth: plan.crop.halfDepth,
+    group: -100,
+    up: [0, 1, 0],
+  };
+
+  // Its gate: on a side of the fence along the lane, where it is nearest a building's door - a path
+  // out from it square across to the lane.
+  const sides = legs.map((leg) => {
+    const p = alongWay(leg.way, leg.length / 2)!;
+    // The fence's side facing this leg: out from the field's middle toward it.
+    const toward = { x: p.x - centre.x, z: p.z - centre.z };
+    const alongFront = Math.abs(toward.x * front.x + toward.z * front.z) > Math.abs(toward.x * across.x + toward.z * across.z);
+    const out = alongFront ? front : { x: across.x * Math.sign(toward.x * across.x + toward.z * across.z), z: across.z * Math.sign(toward.x * across.x + toward.z * across.z) };
+    const half = alongFront ? fw : fd;
+    const depth = alongFront ? fd : fw;
+    const run = alongFront ? across : front;
+    return { out, half, depth, run };
+  });
+  let gateAt: { p: CellPoint; out: CellPoint; score: number } | null = null;
+  for (const side of sides) {
+    for (let u = -side.half + FIELD_GATE_CORNER; u <= side.half - FIELD_GATE_CORNER; u += 0.5) {
+      const p = { x: centre.x + side.out.x * side.depth + side.run.x * u, z: centre.z + side.out.z * side.depth + side.run.z * u };
+      const score = Math.min(Infinity, ...doors.map((d) => Math.hypot(d.x - p.x, d.z - p.z))) + rng() * 0.5;
+      if (!gateAt || score < gateAt.score) gateAt = { p, out: side.out, score };
+    }
+  }
+  let walls: WallRun[] = [];
+  let fieldGates: PlacedProp[] = [];
+  if (gateAt) {
+    const { p, out } = gateAt;
+    const reachLane = laneHalf + FARM_FENCE_GAP;
+    const fieldPath = groundLine([{ x: p.x + out.x * reachLane, z: p.z + out.z * reachLane }, p], PATH_WIDTH, sampleTerrain);
+    lanes.push(fieldPath);
+    // Across the fence, so the boundary opens a gate there.
+    const crossing: RoadLine = { ...fieldPath, points: [fieldPath.points[0], { x: p.x - out.x * 2, z: p.z - out.z * 2 }] };
+    const outline = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: centre.x + across.x * fw * a + front.x * fd * b, z: centre.z + across.z * fw * a + front.z * fd * b }));
+    const boundary = layoutBoundary(spec.field!.boundary, worldSeed, rng, [], [crossing], [], sampleTerrain, outline);
+    walls = boundary.walls;
+    fieldGates = boundary.gates;
+  }
+
+  const padBlend = { slope: spec.pads.slope, min: spec.pads.blend[0], max: spec.pads.blend[1] };
+  const { props, droppedProps, looseProps } = placeProps(
+    spec, site, worldSeed, rng, buildings, lanes, [], nearbyRoads, sampleTerrain, { x, z, yardRadius: 0, rim: 0 },
+    { walls, gates: fieldGates }, undefined, groundAhead(sampleTerrain, null, buildings, padBlend),
+    { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox },
+  );
+  return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [crop, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, walls, looseProps };
+}
+
 /** A path ends this far out from the door it leads to. */
 const PATH_DOOR_GAP = 1.5;
 
@@ -1520,6 +1865,8 @@ function groundAhead(sampleTerrain: TerrainSampler, yard: CompoundLayout["yard"]
 
 /** A prop keeps this far from anything else - a building, another prop. */
 const PROP_GAP = 0.6;
+/** A farm's field's own props (`at: "field"`) keep this far in from its fence. */
+const FIELD_INSET = 2;
 /** Between the props of a roadside compound's row (anchor `row`): room to walk round each kiln. */
 const ROW_GAP = 2;
 /** And this far from a boundary's line (a wall's middle). */
@@ -1642,6 +1989,9 @@ function placeProps(
   rails?: CellPoint[],
   /** The ground as its own pads will leave it (see groundAhead) - what a prop is judged level on. */
   groundAt: (x: number, z: number) => number = (x, z) => sampleTerrain(x, z).height,
+  /** A `lane` compound's legs, each with its buildings' side, and its field's fence - kept clear by
+   *  all but its own (`at: "field"`). */
+  farm?: { legs: { way: WayOut; side: number }[]; field: Box },
 ): { props: PlacedProp[]; droppedProps: string[]; looseProps: PlacedProp[] } {
   // The boundary's gates are down already, and its wall in the way.
   const props: PlacedProp[] = [...boundary.gates];
@@ -1660,7 +2010,7 @@ function placeProps(
   const roadside = site.roadAngles.length > 0;
   // The ways across the yard: from where each lane and trail meets it to its middle. A roadside
   // one has no yard to cross - its paths are its lanes.
-  const paths: CellPoint[][] = roadside ? [] : [...lanes.map((line) => line.points[line.points.length - 1]), ...trails.map((line) => line.points[0])].map((end) => [end, { x: at.x, z: at.z }]);
+  const paths: CellPoint[][] = roadside || farm ? [] : [...lanes.map((line) => line.points[line.points.length - 1]), ...trails.map((line) => line.points[0])].map((end) => [end, { x: at.x, z: at.z }]);
   /** The lanes with a gate across them already. */
   const gated = new Set<RoadLine>();
   // The roads leading away from it, and those with a prop by them already.
@@ -1679,8 +2029,10 @@ function placeProps(
   // A gate stands across its lane: only the other ways are kept clear of it.
   // One set before a building's front stands on its apron, off the path to its door.
   // A mine's track is kept clear but by its carts, which stand on it.
-  const fits = (box: Box, limit: number | CellPoint[] | null, onTrail: RoadLine | null, acrossLane: RoadLine | null = null, onApron = false, onRails = false): boolean => {
+  const fits = (box: Box, limit: number | CellPoint[] | null, onTrail: RoadLine | null, acrossLane: RoadLine | null = null, onApron = false, onRails = false, inField = false): boolean => {
     if (rails && !onRails && lineToBox(rails, box) < RAIL_PROP_CLEARANCE) return false;
+    // A farm's field: its own props inside it, clear of its fence; every other one clear of it.
+    if (farm && (inField ? corners(box).some((p) => polygonGap(corners({ ...farm.field, hw: farm.field.hw - FIELD_INSET, hd: farm.field.hd - FIELD_INSET }), p.x, p.z) > 0) : boxGap(farm.field, box) < PROP_GAP)) return false;
     if (footprintSlope(box, groundAt) > PROP_MAX_SLOPE) return false;
     // Within a round of this radius, or - a polygon yard - inside that polygon.
     if (limit !== null && corners(box).some((p) => (typeof limit === "number" ? Math.hypot(p.x - at.x, p.z - at.z) > limit : polygonGap(limit, p.x - at.x, p.z - at.z) > 0))) return false;
@@ -1729,7 +2081,7 @@ function placeProps(
       const long = arranged.box.hd * 2 >= SHORE_LONG;
       /** Candidates: where, which way it faces, the trail it lies by, and how far from the middle it
        *  may reach (null: no matter). */
-      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean; row?: boolean }[] = [];
+      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean; row?: boolean; field?: boolean }[] = [];
       /** Where its footprint lies, set down as a candidate says. */
       const boxAt = (c: (typeof candidates)[number]): Box => {
         const length = Math.hypot(c.fx, c.fz) || 1;
@@ -1738,7 +2090,34 @@ function placeProps(
         const { cx, cz, hw, hd } = arranged.box;
         return { x: c.x + fz * cx + fx * cz, z: c.z - fx * cx + fz * cz, ax: fz, az: -fx, hw, hd };
       };
-      if (roadside && (entry.at === "yard" || entry.at === "yardEdge") && ways.length > 0) {
+      if (farm && (entry.at === "yard" || entry.at === "yardEdge")) {
+        // A farm's yard: the strip along its lane on its buildings' side, before their fronts -
+        // further back for its edge - turned freely.
+        for (const leg of farm.legs) {
+          const length = leg.way.lengths[leg.way.lengths.length - 1];
+          const near = ROAD_HALF_WIDTH * (leg.way.line.widthScale ?? 1) + r + 0.5;
+          const offsets = entry.at === "yard" ? [near, near + 1.5, near + 3] : [near + 7, near + 10, near + 14];
+          for (let t = 0; t <= length; t += YARD_STEP) {
+            const p = alongWay(leg.way, t);
+            if (!p) continue;
+            for (const off of offsets) {
+              const turn = rng() * Math.PI * 2;
+              candidates.push({ x: p.x - p.dz * leg.side * off, z: p.z + p.dx * leg.side * off, fx: Math.sin(turn), fz: Math.cos(turn), trail: null, limit: null });
+            }
+          }
+        }
+      } else if (entry.at === "field") {
+        // In a farm's field, among the crop, facing out over its front.
+        if (!farm) continue;
+        const { field } = farm;
+        const fx = field.az;
+        const fz = -field.ax;
+        for (let k = 0; k < 40; k++) {
+          const u = (rng() * 2 - 1) * (field.hw - FIELD_INSET);
+          const w = (rng() * 2 - 1) * (field.hd - FIELD_INSET);
+          candidates.push({ x: field.x + field.ax * u + fx * w, z: field.z + field.az * u + fz * w, fx: -fx, fz: -fz, trail: null, limit: null, field: true });
+        }
+      } else if (roadside && (entry.at === "yard" || entry.at === "yardEdge") && ways.length > 0) {
         // A roadside one's yard: the strip either side of its road, between it and the fronts -
         // further out for its edge - turned freely.
         const way = ways[0];
@@ -1950,7 +2329,7 @@ function placeProps(
       for (const c of candidates) {
         const box = boxAt(c);
         if (c.row && rowBoxes.some((other) => boxGap(box, other) < ROW_GAP)) continue;
-        if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true))) continue;
+        if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true, c.field === true))) continue;
         const score = spread(box) + rng() * 2;
         if (score > bestSpread) {
           bestSpread = score;
@@ -1958,7 +2337,7 @@ function placeProps(
           bestBox = box;
           // Along a building or a trail, the first that fits - near the front, near the yard; a gate
           // on the first lane it fits.
-          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road" || entry.at === "row" || (entry.at === "shore" && long)) break;
+          if (entry.at === "byBuilding" || entry.at === "front" || entry.at === "trail" || entry.at === "gate" || entry.at === "road" || entry.at === "row" || entry.at === "field" || (entry.at === "shore" && long)) break;
         }
       }
       if (!best) {

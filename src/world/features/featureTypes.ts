@@ -58,8 +58,11 @@ export interface QuarrySpec {
  *  through - sited after the roads, on one (a coaching inn), its two ways in where the road
  *  crosses its rim; `rows`, a long yard - a churchyard - a building at its head and one at its
  *  foot (CompoundBuildingSpec.place), a path between their doors down its middle, its graves in
- *  rows either side (CompoundSpec.graves), its way in from its road across one long side. */
-export const COMPOUND_ARRANGEMENTS = ["ring", "roadside", "rows"] as const;
+ *  rows either side (CompoundSpec.graves), its way in from its road across one long side; `lane`, a
+ *  farm - a lane of its own, straight or bent once (an L), its buildings along its outer side, fronts
+ *  to it, its field (CompoundSpec.field) in the lane's inner side, against the bend; its roads come to the
+ *  lane's ends and bend, those that are used. */
+export const COMPOUND_ARRANGEMENTS = ["ring", "roadside", "rows", "lane"] as const;
 export type CompoundArrangement = (typeof COMPOUND_ARRANGEMENTS)[number];
 
 /** Where a compound's trail leads: `clearing` - out into the ground round it, the way furthest from
@@ -118,9 +121,13 @@ export interface CompoundBuildingSpec {
  *   drawn up;
  * - `row`: a roadside compound's: in a row along its road, on the side its buildings leave free (see
  *   CompoundSpec.oneSide), fronts to the road, set back as the buildings are - from its middle out,
- *   each beside the last (kilns along a burners' road).
+ *   each beside the last (kilns along a burners' road);
+ * - `field`: a `lane` compound's: in its field, among the crop, turned to face the lane (a scarecrow).
+ *
+ * A `lane` compound's `yard` and `yardEdge` are the strips along its lane on its buildings' side - its
+ * `yardEdge` further back.
  */
-export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails", "shore", "beach", "row"] as const;
+export const PROP_ANCHORS = ["yard", "yardEdge", "byBuilding", "front", "trail", "gate", "road", "rails", "shore", "beach", "row", "field"] as const;
 export type PropAnchor = (typeof PROP_ANCHORS)[number];
 
 /** A prop, or a group of them, a compound sets down: `count` of it (rolled), each with `chance`,
@@ -192,6 +199,17 @@ export interface YardPolygonSpec {
 }
 
 /**
+ * A `lane` compound's field: one crop prop (`crops`, each as likely as its weight over their sum) - the
+ * whole field in one, its rows and its soil (its spill) - laid in the lane's inner side, and a boundary
+ * round it (a wall or fence, rolled among its walls) with a gate where the path from the lane comes in:
+ * an opening `at: "road"`, its gate turned to the nearest of the buildings.
+ */
+export interface FieldSpec {
+  crops: { prop: PropDef; weight: number }[];
+  boundary: CompoundBoundarySpec;
+}
+
+/**
  * A compound: a yard with buildings standing round it, its entrances where its roads arrive (its
  * `road` block decides how many) and its trails lead off. No streets - one open space everything
  * faces. Each range is rolled per compound.
@@ -226,6 +244,8 @@ export interface CompoundSpec {
   boundary: CompoundBoundarySpec | null;
   /** A `rows` compound's graves, or none. */
   graves: GravesSpec | null;
+  /** A `lane` compound's field (see FieldSpec); none for the others. */
+  field: FieldSpec | null;
 }
 
 /**

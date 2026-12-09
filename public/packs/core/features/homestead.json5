@@ -1,0 +1,67 @@
+// A homestead: a croft standing on its own lane - a farmhouse and a barn along the lane's outer side,
+// fronts to it, now and then a granary or a shed; and in the lane's inner side its field, fenced with
+// a drystone wall or a rail fence, a field gate where the path from the house comes in, a scarecrow
+// standing in the crop. The lane runs straight or bends once round the field; the roads that come to
+// it come in at its ends or its bend (FEATURES.md, *Homestead*).
+{
+  name: "Homestead",
+  type: "compound",
+  compound: {
+    // Open, gentle ground: a field wants it nearly level, and the trees cleared long ago.
+    site: { grade: [0, 0.09], cover: [0, 0.4] },
+    // (A lane compound has no yard: the strip along its lane before the buildings is its yard.)
+    yard: { radius: [0, 0] },
+    // Its buildings' and props' ground trodden to earth, fraying out 2 m past them.
+    pads: { slope: 0.15, blend: [1.5, 10], spill: { material: "track", reach: 2 } },
+    arrangement: "lane",
+    // The farmhouse always and a barn nearly always; a granary, a shed for the tools, a stable by chance.
+    buildings: [
+      { building: "farmhouse", count: [1, 1], required: true },
+      { building: "barn", count: [1, 1], chance: 0.6 },
+      { building: "stoneBarn", count: [1, 1], chance: 0.35 },
+      { building: "granary", count: [1, 1], chance: 0.35 },
+      { building: "toolShed", count: [1, 1], chance: 0.4 },
+    ],
+    // Its one field: cabbages, sunflowers or grain - fenced, a gate toward the house.
+    field: {
+      crops: [
+        { prop: "cabbageField", weight: 1 },
+        { prop: "sunflowerField", weight: 1 },
+        { prop: "grainField", weight: 1.2 },
+      ],
+      boundary: {
+        wall: ["drystoneWall", "railFence"],
+        openings: [{ at: "road", gate: "fieldGate" }],
+      },
+    },
+    props: [
+      { prop: "scarecrow", count: [1, 1], at: "field", chance: 0.85 },
+      // About the yard: a well, a trough, a dung heap behind; firewood and sacks by the house.
+      { prop: "well", count: [1, 1], at: "yard", chance: 0.6 },
+      { prop: "trough", count: [1, 1], at: "yard", chance: 0.6 },
+      { prop: "dungHeap", count: [1, 1], at: "yardEdge", chance: 0.6 },
+      { prop: "firewoodStack", count: [1, 2], at: "byBuilding", building: "farmhouse" },
+      { group: "woodCorner", count: [0, 1], at: "byBuilding", building: "farmhouse", chance: 0.6 },
+      { group: "fodderPile", count: [1, 2], at: "byBuilding" },
+      { group: "storePile", count: [0, 1], at: "byBuilding", chance: 0.6 },
+      { prop: "barrel", count: [0, 2], at: "yard" },
+      { prop: "sack", count: [1, 3], at: "byBuilding" },
+    ],
+  },
+  // Trees and bushes cleared round it, growing back by 30.
+  clearing: [15, 30],
+  stumps: 0,
+  // Its place in the road network: a croft's worth - a road at the least, three at most, which come
+  // in at its lane's ends and bend, to a settlement by preference.
+  road: { importance: 1, links: [1, 3], wants: ["settlement"], maxLength: 2500 },
+  quest: {
+    tags: ["farm", "work", "remote"],
+    objects: [
+      { name: "Sack of Grain", tags: ["material", "work"] },
+      { name: "Lost Hen", tags: ["lost"] },
+      { name: "Cabbage", tags: ["material"] },
+    ],
+    people: ["farmer"],
+    text: "the homestead at {name}",
+  },
+}

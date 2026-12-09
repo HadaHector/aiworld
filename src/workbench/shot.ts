@@ -24,6 +24,11 @@ export const SHOT_VIEWS = Object.keys(VIEWS);
 
 /** The stage's own furniture - everything else on it is the subject. */
 const NOT_SUBJECT = /^(grid|groundPatch|sky|grass|colliders|colliderEdges|line_|yard_|plan_|door_|lattice|shotFigure)/;
+/** A feature's scenery - the wood round its clearing, bushes, rocks: not what a feature's shot is
+ *  framed on, or the camera stands back past the whole patch, out in the fog. */
+const SCENERY = /(_wood|_leaves)$|^(bush|rock)_/;
+/** The meshes a shot is framed on: in a feature's, its own, not the wood round it. */
+const framedOn = (meshes: AbstractMesh[], folder: string): AbstractMesh[] => (folder === "features" ? meshes.filter((mesh) => !SCENERY.test(mesh.name)) : meshes);
 /** A narrow lens: little perspective, so proportions read true. */
 const FOV = 0.35;
 /** Time steps when a shot moves time on: the animations' frame delta. */
@@ -145,7 +150,8 @@ export function installShot(host: ShotHost): Record<string, unknown> {
         }
         stepTo(stage, cell.t);
         const subject = subjectMeshes(scene);
-        const box = boundsOf(reference ? [...subject, reference] : subject);
+        const framed = framedOn(subject, host.folder());
+        const box = boundsOf(reference ? [...framed, reference] : framed);
         // Views turn with the subject: "front" looks at the way its first figure faces.
         const ahead = [...rootsOf(subject).keys()][0]?.getDirection(Vector3.Forward());
         const turn = ahead ? Math.atan2(ahead.z, ahead.x) - Math.PI / 2 : 0;
@@ -316,7 +322,7 @@ function skin(mesh: Mesh, raw: ArrayLike<number>): Float32Array {
 /** A plain 1.8 m figure beside things that have no body to give their scale. */
 function addReference(scene: Scene, folder: string): AbstractMesh | null {
   if (["races", "gear", "outfits", "weapons", "beasts"].includes(folder)) return null;
-  const box = boundsOf(subjectMeshes(scene));
+  const box = boundsOf(framedOn(subjectMeshes(scene), folder));
   if (!box) return null;
   const figure = MeshBuilder.CreateCapsule("shotFigure", { height: 1.8, radius: 0.25 }, scene);
   const material = new StandardMaterial("shotFigure", scene);
