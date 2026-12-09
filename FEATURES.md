@@ -1138,9 +1138,10 @@ the grain; the farm's lanes dirt, not the zone's stone road; more buildings for 
 - **The field** (`compound.field`: `crops`, each with a weight, and a `boundary` as any compound's): the crop is
   one prop, the whole field, 46-64 m across and 32-46 m deep - `ground: "level"`, walked through, its soil
   painted by its spill and nothing else (a placed prop's `bare`: no pad spill under it).
-  - Most of a crop is cut (crops.ts's `standing`): cut row by row from one side, 5-9% of its rows still standing
-    on the other - the last of them part cut - and 3% of the cut rows' plants left behind. So a field holds
-    20-50 plants, a block and a scatter.
+  - Most of a crop is cut (crops.ts's `standing`): 1-3 ragged patches left standing inside the field, each 2-3
+    rows across and 3-6 plants along, its rows' ends a plant off each other, never on the edge rows (the
+    owner: a whole intact row along the edge looked strange), 15% of a patch gone; and 3% of the plants
+    elsewhere left behind. So a field holds 20-50 plants, a patch or few and a scatter.
   - `cabbageField` (props/generators/crops.ts): rows 3.1-3.6 m apart, a plant every 2.2-2.6 m: a round head
     (lathe, `cabbageHead`) in a rosette of seven broad outer leaves spreading low and three cupped round the
     head, each a painted card (`cabbageLeaf`). 2.5-6.7k vertices near (19.4k before).

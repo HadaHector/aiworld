@@ -8,8 +8,9 @@ import type { Paint } from "../../buildings/buildingTypes";
  * A farm's field and what stands in it (FEATURES.md, *Homestead*): the crop - the whole field in one
  * prop, its plants in rows running front to back (+z, the front, toward the farm's lane), its soil
  * painted by its spill - and the scarecrow. Most of a crop is cut already (the owner, 2026-12-09: a
- * fifth as many plants, on a field three times the size): a block of it still standing on one side,
- * a few plants left behind in the rest. Leaves and heads are painted cards (props/paintedTextures.ts),
+ * fifth as many plants, on a field three times the size): a few ragged patches of it left standing
+ * inside the field (not a whole row along its edge - the owner, the same day), a plant left behind
+ * here and there in the rest. Leaves and heads are painted cards (props/paintedTextures.ts),
  * as the foliage is. A little over life size (GEOMETRY.md), so they read from the lane.
  */
 
@@ -60,29 +61,40 @@ function rowsAcross(hw: number, gap: number): number[] {
 
 /**
  * Which of a field's plants still stand (row `i` of `rows`, plant `j` of `along` in it): the crop is
- * cut row by row from one side, its `left` share still standing on the other - the last of it part
- * cut, from the front - and of the cut rows only a `straggler` now and then left; in what stands a
- * plant `missing` (never came) now and then.
+ * cut, but here and there inside the field a ragged patch was left - `patches` of them, each across
+ * a few rows (`patchRows`) and some plants along (`patchLength`), its ends uneven, never on the
+ * field's edge rows - and elsewhere only a `straggler` now and then; in a patch a plant `missing`
+ * (cut, or never came) now and then.
  */
 function standing(ctx: PropContext, rows: number, along: number): (i: number, j: number) => boolean {
-  const left = ctx.range("left") * rows;
-  const fromLeft = ctx.rng() < 0.5;
-  const full = Math.floor(left);
-  const part = left - full;
+  const { rng } = ctx;
+  const patches = Array.from({ length: ctx.count("patches") }, () => {
+    const width = Math.min(Math.max(1, rows - 2), ctx.count("patchRows"));
+    const length = Math.min(Math.max(1, along - 2), ctx.count("patchLength"));
+    const row = 1 + Math.floor(rng() * Math.max(1, rows - 1 - width));
+    const at = 1 + Math.floor(rng() * Math.max(1, along - 1 - length));
+    // Each of its rows starts and ends a plant or so off the others.
+    const ends = Array.from({ length: width }, () => [at + Math.floor(rng() * 2.5) - 1, at + length - 1 + Math.floor(rng() * 2.5) - 1]);
+    return { row, ends };
+  });
   return (i, j) => {
-    const k = fromLeft ? i : rows - 1 - i;
-    if (k < full || (k === full && j / along < part)) return !ctx.chance("missing");
+    for (const patch of patches) {
+      const e = patch.ends[i - patch.row];
+      if (e && j >= e[0] && j <= e[1]) return !ctx.chance("missing");
+    }
     return ctx.chance("straggler");
   };
 }
 
 /** The params every crop of rows shares. */
-const FIELD_PARAMS: Record<"width" | "depth" | "left" | "straggler" | "missing", PropParam> = {
+const FIELD_PARAMS: Record<"width" | "depth" | "patches" | "patchRows" | "patchLength" | "straggler" | "missing", PropParam> = {
   width: { kind: "range", default: [46, 64], min: 4, doc: "the field across its front" },
   depth: { kind: "range", default: [32, 46], min: 4, doc: "the field front to back" },
-  left: { kind: "range", default: [0.05, 0.09], min: 0, doc: "the share of its rows still standing, on one side" },
-  straggler: { kind: "chance", default: 0.03, doc: "how likely a plant of the cut rows was left" },
-  missing: { kind: "chance", default: 0.05, doc: "how likely a plant of the standing rows is gone (never came)" },
+  patches: { kind: "count", default: [1, 3], min: 0, doc: "how many patches of it are left standing" },
+  patchRows: { kind: "count", default: [2, 3], min: 1, doc: "how many rows a patch is across" },
+  patchLength: { kind: "count", default: [3, 6], min: 1, doc: "how many plants a patch runs along its rows" },
+  straggler: { kind: "chance", default: 0.03, doc: "how likely a plant outside the patches was left" },
+  missing: { kind: "chance", default: 0.15, doc: "how likely a plant in a patch is gone" },
 };
 
 /**
