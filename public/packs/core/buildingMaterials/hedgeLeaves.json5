@@ -1,0 +1,11 @@
+// A hedge's leaf mass, painted (props/paintedTextures.ts, as the foliage is): small glossy hawthorn
+// leaves crowded every way over dark gaps, lighter where they lie on top, a few red haws - tiling.
+// Its body (props/generators/hedges.ts). Props only.
+{
+  name: "Hedge Leaves",
+  propsOnly: true,
+  textureSize: 512,
+  size: [1.6, 1.6],
+  shine: 0.06,
+  texture: { painted: "hedgeLeaves", bumpStrength: 1.2 },
+}

@@ -1,0 +1,12 @@
+// A hedge's sprigs, painted (props/paintedTextures.ts, as the foliage is): four sprays of hawthorn in
+// a 2x2 atlas, a woody twig forking, small leaves crowded at its tips, now and then a haw. Cut out;
+// drawn on cards sticking out of the hedge's body. Props only.
+{
+  name: "Hedge Sprig",
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
+  shine: 0.06,
+  daylight: 0.2,
+  texture: { painted: "hedgeSprig", bumpStrength: 0.6 },
+}

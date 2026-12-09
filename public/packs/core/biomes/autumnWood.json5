@@ -35,6 +35,7 @@
     { feature: "banditCamp", odds: 0.4 },
     { feature: "charcoalBurners", odds: 0.5 },
     { feature: "homestead", odds: 0.5 },
+    { feature: "fieldFarm", odds: 0.3 },
   ],
   // Each area its own lie of the land: a flat lowland wood, rolling wooded hills, or hill country
   // cut by wide valleys (the hills' basins: the hills scaled down to a gently rolling floor where a

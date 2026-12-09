@@ -1,0 +1,12 @@
+// A fallow strip: one strip of a field farm's (FEATURES.md, *Field farm*) left to rest a year - gone
+// to long grass and flowers (meadowLong). Draws nothing, only gives the strip its size.
+{
+  name: "Fallow strip",
+  type: "grainField",
+  grainField: { width: [16, 22], depth: [44, 60] },
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "meadowLong", reach: 0.4 },
+  parts: {},
+}

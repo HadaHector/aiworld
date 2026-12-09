@@ -1,0 +1,16 @@
+// A strip of cabbages: one strip of a field farm's (FEATURES.md, *Field farm*) - the cabbageField
+// generator's crop, long and narrow, its short end to the lane, between its neighbours' hedges or walls.
+{
+  name: "Cabbage strip",
+  type: "cabbageField",
+  // Long and narrow, its short end to the lane.
+  cabbageField: { width: [16, 22], depth: [44, 60] },
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "tilledSoil", reach: 0.6 },
+  parts: {
+    leaf: { material: "cabbageLeaf", tints: [[1, 1, 1], [0.92, 0.96, 1], [1.04, 1.04, 0.96]] },
+    head: { material: "cabbageHead", tints: [[1.08, 1.12, 0.98], [1.02, 1.08, 0.94]] },
+  },
+}

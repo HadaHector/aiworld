@@ -1,0 +1,60 @@
+// A field farm: strips of crops side by side along a farm lane, their short ends to it - cabbages,
+// sunflowers, grain, a ploughed strip, one gone fallow - each with its own gate off the lane, hedged
+// or walled from the next; a field barn or two across the lane. Nobody lives here: the farmer comes
+// out from the village (FEATURES.md, *Field farm*; the owner's calls, 2026-12-09).
+{
+  name: "Field farm",
+  type: "compound",
+  compound: {
+    // Open, nearly level ground: strips this long want it.
+    site: { grade: [0, 0.07], cover: [0, 0.35] },
+    yard: { radius: [0, 0] },
+    pads: { slope: 0.15, blend: [1.5, 10], spill: { material: "track", reach: 2 } },
+    arrangement: "lane",
+    // A barn always, a second by chance; now and then a stone barn or a shed for the tools.
+    buildings: [
+      { building: "barn", count: [1, 1], required: true },
+      { building: "barn", count: [1, 1], chance: 0.4 },
+      { building: "stoneBarn", count: [1, 1], chance: 0.3 },
+      { building: "toolShed", count: [1, 1], chance: 0.35 },
+    ],
+    field: {
+      strips: [3, 6],
+      crops: [
+        { prop: "cabbageStrip", weight: 1 },
+        { prop: "sunflowerStrip", weight: 1 },
+        { prop: "grainStrip", weight: 1.6 },
+        { prop: "ploughedStrip", weight: 0.7 },
+        { prop: "fallowStrip", weight: 0.6 },
+      ],
+      // Hedged mostly, walled in the stonier farms (the owner's calls).
+      boundary: {
+        wall: ["hedge", "hedge", "drystoneWall"],
+        openings: [{ at: "road", gate: "fieldGate" }],
+      },
+      // A tree left standing in the hedges now and then.
+      trees: { prop: "broadleaf", along: ["hedge"], spacing: 40, chance: 0.3 },
+    },
+    props: [
+      { prop: "scarecrow", count: [1, 2], at: "field", chance: 0.8 },
+      { group: "fodderPile", count: [1, 2], at: "byBuilding" },
+      { prop: "sack", count: [0, 2], at: "byBuilding" },
+      { prop: "barrel", count: [0, 1], at: "yard" },
+      { prop: "trough", count: [1, 1], at: "yard", chance: 0.4 },
+    ],
+  },
+  clearing: [15, 30],
+  stumps: 0,
+  // A track or two to the village its farmer comes from.
+  road: { importance: 1, links: [1, 2], wants: ["settlement"], maxLength: 2000 },
+  quest: {
+    tags: ["farm", "work", "remote"],
+    objects: [
+      { name: "Sack of Grain", tags: ["material", "work"] },
+      { name: "Lost Scythe", tags: ["lost"] },
+      { name: "Sheaf of Wheat", tags: ["material"] },
+    ],
+    people: ["farmer"],
+    text: "the fields at {name}",
+  },
+}

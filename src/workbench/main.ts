@@ -1338,7 +1338,7 @@ async function preview3d(token: number, asset: Asset, view: ViewDef, content: Wo
     }
     // `wood=edge`: only the wood's edge round its clearing - so a big feature's shot is not taken
     // through the trees between it and the camera; `wood=off`: none (open ground - a meadow's farm).
-    const edge = (list: typeof built.trees): typeof built.trees => (options.wood === "off" ? [] : options.wood === "edge" ? list.filter((tree) => Math.hypot(tree.x, tree.z) < built.woodEdge) : list);
+    const edge = (list: typeof built.trees): typeof built.trees => (options.wood === "off" ? list.filter((tree) => built.planted.includes(tree)) : options.wood === "edge" ? list.filter((tree) => Math.hypot(tree.x, tree.z) < built.woodEdge) : list);
     site = { size: built.size, heightAt: built.heightAt, placed: built.placed, ground: built.ground, trees: edge(built.trees), farTrees: edge(built.farTrees), far, pads: options.pads === "on" ? built.pads : undefined };
   } else if (isCharacterFolder(asset.folder)) {
     ground = groundMaterial(content, asset);

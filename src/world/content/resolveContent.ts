@@ -1912,7 +1912,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
 function readField(raw: unknown, reader: Reader, props: Map<string, PropDef>): FieldSpec | null {
   const path = "compound.field";
   const obj = reader.object(raw, path);
-  reader.onlyKeys(obj, path, ["crops", "boundary"]);
+  reader.onlyKeys(obj, path, ["crops", "boundary", "strips", "trees"]);
   const crops = reader.array(obj, "crops", path).flatMap((rawCrop, i): FieldSpec["crops"] => {
     const at = `${path}.crops[${i}]`;
     const entry = reader.object(rawCrop, at);
@@ -1927,7 +1927,21 @@ function readField(raw: unknown, reader: Reader, props: Map<string, PropDef>): F
   });
   if (crops.length === 0) reader.fail(`${path}.crops`, "names one crop prop at least");
   const boundary = readBoundary(obj.boundary, reader, props, `${path}.boundary`);
-  return boundary && crops.length > 0 ? { crops, boundary } : null;
+  const strips: [number, number] = obj.strips === undefined ? [1, 1] : reader.range(obj, "strips", path, { allowEqual: true });
+  if (strips[0] < 1 || !strips.every(Number.isInteger)) reader.fail(`${path}.strips`, "expected whole numbers, 1 at least");
+  let trees: FieldSpec["trees"] = null;
+  if (obj.trees !== undefined) {
+    const at = `${path}.trees`;
+    const t = reader.object(obj.trees, at);
+    reader.onlyKeys(t, at, ["prop", "along", "spacing", "chance"]);
+    const id = reader.string(t, "prop", at);
+    const prop = props.get(id);
+    if (!prop || prop.generator !== "treeMarker") reader.fail(`${at}.prop`, `no tree marker prop "${id}"`);
+    const along = reader.array(t, "along", at).map((v, i) => reader.string({ v }, "v", `${at}.along[${i}]`));
+    for (const wall of along) if (!props.has(wall)) reader.fail(`${at}.along`, `no prop "${wall}"`);
+    if (prop) trees = { prop, along, spacing: reader.number(t, "spacing", at, { min: 2 }), chance: reader.number(t, "chance", at, { min: 0, max: 1 }) };
+  }
+  return boundary && crops.length > 0 ? { crops, boundary, strips, trees } : null;
 }
 
 /** A `rows` compound's `graves` - see GravesSpec. */

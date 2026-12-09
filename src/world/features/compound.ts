@@ -96,13 +96,15 @@ export interface CompoundSite {
 
 /**
  * A `lane` compound (a farm) as planned, in its own frame round its middle, before it is turned to
- * its roads: its lane's `nodes` - its ends, and its bend if it has one (an L) - and its field's crop,
- * rolled and measured: its middle, and its half-extents across its front and front to back - its
- * front toward the lane's first leg, -z.
+ * its roads: its lane's `nodes` - its ends, and its bend if it has one (an L) - its field's crops,
+ * rolled and measured, one to each strip (one strip, a homestead's field): each one's middle, and its
+ * half-extents across its front and front to back - its front toward the lane's first leg, -z - side
+ * by side along the lane, their fronts in line; and the box round all their fences, `field`.
  */
 export interface LanePlan {
   nodes: CellPoint[];
-  crop: { prop: PropDef; variant: number; x: number; z: number; halfWidth: number; halfDepth: number };
+  crops: { prop: PropDef; variant: number; x: number; z: number; halfWidth: number; halfDepth: number }[];
+  field: { x: number; z: number; hw: number; hd: number };
 }
 
 /** A way into a compound: a road's gate, or a trail's start, and the direction it leaves in. */
@@ -1514,16 +1516,33 @@ const FIELD_GATE_CORNER = 3;
  */
 function planLane(kind: FeatureKindDef, worldSeed: number, rng: () => number, buildings: CompoundBuilding[], trails: CompoundSite["trails"]): Omit<CompoundSite, "x" | "z" | "height" | "roadAngles"> {
   const field = kind.compound!.field!;
-  const total = field.crops.reduce((sum, c) => sum + c.weight, 0);
-  let pick = rng() * total;
-  const crop = field.crops.find((c) => (pick -= c.weight) < 0) ?? field.crops[field.crops.length - 1];
-  const variant = Math.floor(rng() * crop.prop.variants);
-  const size = measureProp(crop.prop, worldSeed, variant);
+  // Its strips' crops, each rolled again - not the one beside it, where another can be.
+  const count = field.strips[0] + Math.floor(rng() * (field.strips[1] - field.strips[0] + 1));
+  const strips: { prop: PropDef; variant: number; halfWidth: number; halfDepth: number }[] = [];
+  for (let k = 0; k < count; k++) {
+    const before = strips[k - 1]?.prop;
+    const choices = field.crops.length > 1 && before ? field.crops.filter((c) => c.prop !== before) : field.crops;
+    const total = choices.reduce((sum, c) => sum + c.weight, 0);
+    let pick = rng() * total;
+    const crop = choices.find((c) => (pick -= c.weight) < 0) ?? choices[choices.length - 1];
+    const variant = Math.floor(rng() * crop.prop.variants);
+    const size = measureProp(crop.prop, worldSeed, variant);
+    strips.push({ prop: crop.prop, variant, halfWidth: size.halfWidth, halfDepth: size.halfDepth });
+  }
   const bent = rng() < LANE_BEND_CHANCE;
   const laneHalf = ROAD_HALF_WIDTH * FARM_LANE_WIDTH;
-  // The fence's half-extents; the lane's legs' lines (z of the first, x of the bend's).
-  const fw = size.halfWidth + FIELD_HEADLAND;
-  const fd = size.halfDepth + FIELD_HEADLAND;
+  // The fences' box, its half-extents - the strips side by side, sharing their fences, their fronts in
+  // line - and the lane's legs' lines (z of the first, x of the bend's).
+  const fw = strips.reduce((sum, strip) => sum + strip.halfWidth + FIELD_HEADLAND, 0);
+  const fd = Math.max(...strips.map((strip) => strip.halfDepth + FIELD_HEADLAND));
+  let left = -fw;
+  const crops = strips.map((strip) => {
+    const sw = strip.halfWidth + FIELD_HEADLAND;
+    const sd = strip.halfDepth + FIELD_HEADLAND;
+    const placed = { ...strip, x: left + sw, z: -fd + sd };
+    left += sw * 2;
+    return placed;
+  });
   const legZ = -(fd + laneHalf + FARM_FENCE_GAP);
   const legX = fw + laneHalf + FARM_FENCE_GAP;
   const nodesFor = (grow: number): CellPoint[] => {
@@ -1570,7 +1589,7 @@ function planLane(kind: FeatureKindDef, worldSeed: number, rng: () => number, bu
     trails,
     sea: null,
     seed: Math.floor(rng() * 0x7fffffff),
-    lane: { nodes, crop: { prop: crop.prop, variant, x: -cx, z: -cz, halfWidth: size.halfWidth, halfDepth: size.halfDepth } },
+    lane: { nodes, crops: crops.map((c) => ({ ...c, x: c.x - cx, z: c.z - cz })), field: { x: -cx, z: -cz, hw: fw, hd: fd } },
   };
 }
 
@@ -1613,8 +1632,8 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
   const plan = site.lane!;
   const { x, z } = site;
   const laneHalf = ROAD_HALF_WIDTH * FARM_LANE_WIDTH;
-  const fw = plan.crop.halfWidth + FIELD_HEADLAND;
-  const fd = plan.crop.halfDepth + FIELD_HEADLAND;
+  const fw = plan.field.hw;
+  const fd = plan.field.hd;
 
   // Its turn: the one whose nodes are nearest the gates, no gate's lane across the field.
   let turn = { angle: rng() * Math.PI * 2, mirror: 1, cost: Infinity };
@@ -1625,7 +1644,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
       const sn = Math.sin(angle);
       const place = (p: CellPoint): CellPoint => ({ x: x + p.x * mirror * c - p.z * sn, z: z + p.x * mirror * sn + p.z * c });
       const nodes = plan.nodes.map(place);
-      const centre = place(plan.crop);
+      const centre = place(plan.field);
       const fieldBox: Box = { x: centre.x, z: centre.z, ax: mirror * c, az: mirror * sn, hw: fw, hd: fd };
       let cost = rng() * 0.5;
       for (const gate of gates) {
@@ -1643,7 +1662,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
   /** A direction in its own frame, turned as it is. */
   const dir = (dx: number, dz: number): CellPoint => ({ x: dx * mirror * c - dz * sn, z: dx * mirror * sn + dz * c });
   const nodes = plan.nodes.map(place);
-  const centre = place(plan.crop);
+  const centre = place(plan.field);
   // The crop's +x (across its front) and its front (toward the lane's first leg).
   const across = dir(1, 0);
   const front = dir(0, -1);
@@ -1745,59 +1764,118 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
     doors.push(path.points[path.points.length - 1]);
   }
 
-  // The crop, its front to the lane's first leg.
-  const crop: PlacedProp = {
-    prop: plan.crop.prop,
-    variant: plan.crop.variant,
-    x: centre.x,
-    z: centre.z,
-    y: 0,
-    frontX: front.x,
-    frontZ: front.z,
-    on: null,
-    lift: 0,
-    reach: Math.hypot(plan.crop.halfWidth, plan.crop.halfDepth),
-    halfWidth: plan.crop.halfWidth,
-    halfDepth: plan.crop.halfDepth,
-    group: -100,
-    up: [0, 1, 0],
-    bare: true,
-  };
-
-  // Its gate: on a side of the fence along the lane, where it is nearest a building's door - a path
-  // out from it square across to the lane.
-  const sides = legs.map((leg) => {
-    const p = alongWay(leg.way, leg.length / 2)!;
-    // The fence's side facing this leg: out from the field's middle toward it.
-    const toward = { x: p.x - centre.x, z: p.z - centre.z };
-    const alongFront = Math.abs(toward.x * front.x + toward.z * front.z) > Math.abs(toward.x * across.x + toward.z * across.z);
-    const out = alongFront ? front : { x: across.x * Math.sign(toward.x * across.x + toward.z * across.z), z: across.z * Math.sign(toward.x * across.x + toward.z * across.z) };
-    const half = alongFront ? fw : fd;
-    const depth = alongFront ? fd : fw;
-    const run = alongFront ? across : front;
-    return { out, half, depth, run };
+  // The crops, one to each strip, their fronts to the lane's first leg.
+  const crops: PlacedProp[] = plan.crops.map((strip) => {
+    const at = place(strip);
+    return {
+      prop: strip.prop,
+      variant: strip.variant,
+      x: at.x,
+      z: at.z,
+      y: 0,
+      frontX: front.x,
+      frontZ: front.z,
+      on: null,
+      lift: 0,
+      reach: Math.hypot(strip.halfWidth, strip.halfDepth),
+      halfWidth: strip.halfWidth,
+      halfDepth: strip.halfDepth,
+      group: -100,
+      up: [0, 1, 0],
+      bare: true,
+    };
   });
-  let gateAt: { p: CellPoint; out: CellPoint; score: number } | null = null;
-  for (const side of sides) {
-    for (let u = -side.half + FIELD_GATE_CORNER; u <= side.half - FIELD_GATE_CORNER; u += 0.5) {
-      const p = { x: centre.x + side.out.x * side.depth + side.run.x * u, z: centre.z + side.out.z * side.depth + side.run.z * u };
-      const score = Math.min(Infinity, ...doors.map((d) => Math.hypot(d.x - p.x, d.z - p.z))) + rng() * 0.5;
-      if (!gateAt || score < gateAt.score) gateAt = { p, out: side.out, score };
+  /** A point of the field's own frame (x across, z front to back, -z its front) in the world. */
+  const inField = (u: number, v: number): CellPoint => ({ x: centre.x + across.x * u - front.x * v, z: centre.z + across.z * u - front.z * v });
+  const stripSpans = plan.crops.map((strip) => ({ left: strip.x - plan.field.x - strip.halfWidth - FIELD_HEADLAND, right: strip.x - plan.field.x + strip.halfWidth + FIELD_HEADLAND, depth: strip.halfDepth + FIELD_HEADLAND }));
+
+  // Its gates: one field's on a side of its fence along the lane, where it is nearest a building's
+  // door; a strip's in its own front, the same way. A path out from each square across to the lane.
+  const sides = plan.crops.length > 1
+    ? stripSpans.map((span) => ({ out: front, half: (span.right - span.left) / 2, depth: fd, run: across, offset: (span.left + span.right) / 2 }))
+    : legs.map((leg) => {
+      const p = alongWay(leg.way, leg.length / 2)!;
+      // The fence's side facing this leg: out from the field's middle toward it.
+      const toward = { x: p.x - centre.x, z: p.z - centre.z };
+      const alongFront = Math.abs(toward.x * front.x + toward.z * front.z) > Math.abs(toward.x * across.x + toward.z * across.z);
+      const out = alongFront ? front : { x: across.x * Math.sign(toward.x * across.x + toward.z * across.z), z: across.z * Math.sign(toward.x * across.x + toward.z * across.z) };
+      const half = alongFront ? fw : fd;
+      const depth = alongFront ? fd : fw;
+      const run = alongFront ? across : front;
+      return { out, half, depth, run, offset: 0 };
+    });
+  const crossings: RoadLine[] = [];
+  const pickGate = (candidates: typeof sides): void => {
+    let gateAt: { p: CellPoint; out: CellPoint; score: number } | null = null;
+    for (const side of candidates) {
+      for (let u = -side.half + FIELD_GATE_CORNER; u <= side.half - FIELD_GATE_CORNER; u += 0.5) {
+        const w = u + side.offset;
+        const p = { x: centre.x + side.out.x * side.depth + side.run.x * w, z: centre.z + side.out.z * side.depth + side.run.z * w };
+        const score = Math.min(Infinity, ...doors.map((d) => Math.hypot(d.x - p.x, d.z - p.z))) + rng() * (doors.length ? 0.5 : 20);
+        if (!gateAt || score < gateAt.score) gateAt = { p, out: side.out, score };
+      }
     }
-  }
-  let walls: WallRun[] = [];
-  let fieldGates: PlacedProp[] = [];
-  if (gateAt) {
+    if (!gateAt) return;
     const { p, out } = gateAt;
     const reachLane = laneHalf + FARM_FENCE_GAP;
     const fieldPath = groundLine([{ x: p.x + out.x * reachLane, z: p.z + out.z * reachLane }, p], PATH_WIDTH, sampleTerrain);
     lanes.push(fieldPath);
     // Across the fence, so the boundary opens a gate there.
-    const crossing: RoadLine = { ...fieldPath, points: [fieldPath.points[0], { x: p.x - out.x * 2, z: p.z - out.z * 2 }] };
-    const outline = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: centre.x + across.x * fw * a + front.x * fd * b, z: centre.z + across.z * fw * a + front.z * fd * b }));
-    const boundary = layoutBoundary(spec.field!.boundary, worldSeed, rng, [], [crossing], [], sampleTerrain, outline);
-    walls = boundary.walls;
-    fieldGates = boundary.gates;
+    crossings.push({ ...fieldPath, points: [fieldPath.points[0], { x: p.x - out.x * 2, z: p.z - out.z * 2 }] });
+  };
+  if (plan.crops.length > 1) for (const side of sides) pickGate([side]);
+  else pickGate(sides);
+
+  // The boundary round them all - its back stepped where the strips are not as deep - and a run of it
+  // between each two strips, of the same wall, from the front to the shallower one's back.
+  const outline: CellPoint[] = [inField(-fw, -fd), inField(fw, -fd)];
+  for (let k = stripSpans.length - 1; k >= 0; k--) {
+    const back = -fd + stripSpans[k].depth * 2;
+    outline.push(inField(stripSpans[k].right, back), inField(stripSpans[k].left, back));
+  }
+  const corners = outline.filter((p, i) => {
+    const a = outline[(i + outline.length - 1) % outline.length];
+    const b = outline[(i + 1) % outline.length];
+    return Math.abs((p.x - a.x) * (b.z - a.z) - (p.z - a.z) * (b.x - a.x)) > 1e-3 && Math.hypot(p.x - a.x, p.z - a.z) > 1e-3;
+  });
+  const boundary = layoutBoundary(spec.field!.boundary, worldSeed, rng, [], crossings, [], sampleTerrain, corners);
+  const walls: WallRun[] = boundary.walls;
+  const fieldGates: PlacedProp[] = boundary.gates;
+  const wall = walls.find((run) => !run.breach) ?? walls[0];
+  if (wall) {
+    for (let k = 0; k + 1 < stripSpans.length; k++) {
+      const u = stripSpans[k].right;
+      const back = -fd + Math.min(stripSpans[k].depth, stripSpans[k + 1].depth) * 2;
+      const line = groundLine([inField(u, -fd), inField(u, back)], 1, sampleTerrain);
+      walls.push({ prop: wall.prop, variant: wall.variant + 1 + k, points: line.points, heights: line.heights, ends: ["free", "free"], breach: false });
+    }
+  }
+
+  // Trees standing in its hedges (FieldSpec.trees): along each run of theirs, one every so often.
+  const treeProps: PlacedProp[] = [];
+  const trees = spec.field!.trees;
+  if (trees) {
+    const size = measureProp(trees.prop, worldSeed, 0);
+    for (const run of walls) {
+      if (run.breach || !trees.along.includes(run.prop.id)) continue;
+      let next = trees.spacing * (0.3 + rng() * 0.7);
+      let travelled = 0;
+      for (let i = 0; i + 1 < run.points.length; i++) {
+        const a = run.points[i];
+        const b = run.points[i + 1];
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        while (travelled + length >= next) {
+          const t = (next - travelled) / Math.max(1e-6, length);
+          const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+          next += trees.spacing * (0.7 + rng() * 0.6);
+          if (rng() >= trees.chance) continue;
+          // Not over a lane or path.
+          if (lanes.some((line) => distanceToLine(line.points, p.x, p.z) < ROAD_HALF_WIDTH * (line.widthScale ?? 1) + 2)) continue;
+          treeProps.push({ prop: trees.prop, variant: 0, x: p.x, z: p.z, y: 0, frontX: 0, frontZ: 1, on: null, lift: 0, reach: size.halfWidth, halfWidth: size.halfWidth, halfDepth: size.halfDepth, group: -101, up: [0, 1, 0], bare: true });
+        }
+        travelled += length;
+      }
+    }
   }
 
   const padBlend = { slope: spec.pads.slope, min: spec.pads.blend[0], max: spec.pads.blend[1] };
@@ -1806,7 +1884,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
     { walls, gates: fieldGates }, undefined, groundAhead(sampleTerrain, null, buildings, padBlend),
     { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox },
   );
-  return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [crop, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, laneSpill: spec.pads.spill, walls, looseProps };
+  return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [...crops, ...treeProps, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, laneSpill: spec.pads.spill, walls, looseProps };
 }
 
 /** A path ends this far out from the door it leads to. */

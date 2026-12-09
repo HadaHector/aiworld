@@ -207,6 +207,13 @@ export interface YardPolygonSpec {
 export interface FieldSpec {
   crops: { prop: PropDef; weight: number }[];
   boundary: CompoundBoundarySpec;
+  /** How many strips it is cut into, side by side along the lane, their short ends to it - each its
+   *  own crop, rolled again for each (not the one beside it, where another can be), its own gate, a
+   *  run of the boundary between each two. [1, 1]: one field (a homestead's). */
+  strips: [number, number];
+  /** Trees standing in its boundary's runs of the props `along` (a hedge's oaks): a tree marker prop
+   *  (a tree kind's id), one every `spacing` metres or so along a run, each with `chance`. Or none. */
+  trees: { prop: PropDef; along: string[]; spacing: number; chance: number } | null;
 }
 
 /**

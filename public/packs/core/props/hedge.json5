@@ -1,0 +1,17 @@
+// A hedge: hawthorn grown thick and laid, a rounded bank of leaves taller than a man, sprigs sticking
+// out all over - between a field farm's strips and round them. Laid along a line (a compound's
+// `boundary`, a field's), its gates set in the gaps it leaves; where it is broken, a low straggling
+// remnant. Its oaks stand in it (a field's `trees`).
+{
+  name: "Hedge",
+  type: "hedge",
+  hedge: {
+    height: [1.7, 2.1],
+    width: [1.2, 1.5],
+    sprigs: [4, 5],
+  },
+  parts: {
+    body: { material: "hedgeLeaves", tints: [[1, 1, 1], [0.92, 0.96, 0.9]] },
+    sprigs: { material: "hedgeSprig", tints: [[1, 1, 1], [0.95, 0.98, 0.92]] },
+  },
+}

@@ -42,7 +42,7 @@ brainstorm, not yet a plan: a pool to pick from, weighed so the cheap, striking 
 
 | Feature | Size | Sits on | Best in | Needs | Fun | Cost |
 |---|---|---|---|---|---|---|
-| Field farm: strips of crops, hedges or drystone walls | L | flat, gentle | meadow, frost steppe, autumn wood | 5 | 3 | 3 |
+| Field farm: strips of crops, hedges or drystone walls (built, task #23) | L | flat, gentle | meadow, frost steppe, autumn wood | 5 | 3 | 3 |
 | Terraced fields: rice, tea, vines | L | a valley side | cloud forest, maquis, green alps | 4 (terrace), 5 | 5 | 4 |
 | Vineyard with a press house | M-L | a sunny slope | maquis, sage hills | 1, 5 | 3 | 3 |
 | Olive grove / orchard in rows, with a press | M-L | gentle | maquis, meadow, autumn wood | 1, 5 | 3 | 2 |
@@ -1177,3 +1177,42 @@ the grain; the farm's lanes dirt, not the zone's stone road; more buildings for 
   layouts from the layout probe: a farmhouse, a field and its gate in every one, 4.9 buildings on average, the
   scarecrow in 20, no building dropped that was required. Not yet looked at in a world.
 - Not yet: a second field (or a kitchen garden by the house), more crops (ploughed, stubble, hay), animals.
+
+## Field farm (2026-12-09, task #23)
+
+The owner's calls: strips along a lane - long narrow fields side by side, each its own crop, divided by hedges
+or walls, the homestead's lane and field reused; a field barn or two by the lane, no farmhouse; hedges as a
+low dense band of painted leaf cards, as the bushes are, a tree standing in it now and then.
+
+- **Strips** (`compound.field.strips`, [1, 1] by default - a homestead's one field): `planLane` rolls how many,
+  and each strip's crop again - not the one beside it where another can be - and measures it; the strips stand
+  side by side along the lane, sharing their fences, their short ends (fronts) in line along it. LanePlan holds
+  them (`crops`) and the box round all their fences (`field`), which the lane is planned and turned round as
+  the one field was. Each strip has its own gate in its front, where it is nearest a building's door, a path
+  square out to the lane. The boundary goes round them all, its back stepped where a strip is shallower; a run
+  of the same wall (or hedge) between each two, from the front to the shallower one's back (free at both ends).
+- **Trees in the hedges** (`compound.field.trees`: a tree-marker `prop`, the wall props it stands `along`, a
+  `spacing` and a `chance`): every spacing (0.7-1.3 of it) along those runs, at that chance, not over a lane or
+  path, a marker - one tree planted where it stands (foliage/featureTrees.ts). The field farm's is
+  `props/broadleaf.json5`, the broadleaf kind: the meadow oak at twice the scale dwarfed the strips.
+- **`hedge`** (props/generators/hedges.ts, a line prop as the walls are): a rounded mound of leaves 1.7-2.1 m
+  tall and 1.2-1.5 m thick along its run, its foot sunk 0.3 m, its height and girth wavering along it, its free
+  ends rounded off lower and capped; its body painted `hedgeLeaves` - a tiling mass of small glossy hawthorn
+  leaves over dark gaps, lighter on top, a few red haws (each leaf painted again a texture's width off across
+  the edge, so it repeats without a seam). 4-5 sprigs a metre stick out of its sides and top: cut-out cards
+  of `hedgeSprig`, a 2x2 atlas of forked twigs crowded with leaves at their tips, now and then a haw. Broken, it
+  is a straggling remnant a third as tall. It is solid (the walls' hulls, bay by bay). Its far model keeps
+  fewer stations and sprigs.
+- **Strip crops**: `cabbageStrip`, `sunflowerStrip`, `grainStrip` - the homestead's generators, 16-22 m across
+  and 44-60 m deep; `ploughedStrip` (bare `tilledSoil`) and `fallowStrip` (`meadowLong`), only a size and a spill,
+  as grain is.
+- **The feature** (`features/fieldFarm.json5`): open, nearly level ground (grade up to 0.07, cover up to 0.35);
+  a barn always, a second (0.4), a stone barn (0.3), a tool shed (0.35); 3-6 strips, grain weighted 1.6,
+  cabbages and sunflowers 1, ploughed 0.7, fallow 0.6; hedged two times in three, else a drystone wall, a field
+  gate to each strip; a broadleaf in the hedges every ~40 m at 0.3; a scarecrow or two, fodder and sacks by the
+  barns; 1-2 roads to a settlement. Biomes: meadow 0.8, frost steppe 0.5, autumn wood 0.3.
+- **Workbench**: `wood=off` keeps the feature's own planted trees (a grove's, a hedge's) - FeaturePreview.planted.
+- Checked: the hedge's textures as PNGs, its model shots; 24 layouts from the layout probe (3-6 strips, a gate
+  to every strip - 111 gates in 24 farms, 1-3 buildings, none required dropped, hedges in 15, walls in 9);
+  feature shots of a hedged farm and a walled one. Not yet looked at in a world.
+- Not yet: a hawthorn tree kind for the hedges; haystacks; hedges round a homestead's field.

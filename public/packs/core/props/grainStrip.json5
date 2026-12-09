@@ -1,0 +1,13 @@
+// A strip of grain: one strip of a field farm's (FEATURES.md, *Field farm*) - its ground grainField,
+// growing wheat as its grass; the prop draws nothing, only gives the strip its size. Long and narrow,
+// its short end to the lane.
+{
+  name: "Grain strip",
+  type: "grainField",
+  grainField: { width: [16, 22], depth: [44, 60] },
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "grainField", reach: 0.4 },
+  parts: {},
+}

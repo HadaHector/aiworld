@@ -270,10 +270,126 @@ function sunflowerBack(seed: number): PaintedBake {
   return finish(painter);
 }
 
+/** A hedge's leaves (hawthorn's, or blackthorn's): small, glossy, crowded in sprays. */
+const HEDGE_GREENS: Rgb[] = [[0.13, 0.26, 0.07], [0.17, 0.32, 0.09], [0.22, 0.36, 0.1], [0.11, 0.22, 0.07]];
+/** Its haws, red, here and there. */
+const HAW: Rgb = [0.55, 0.06, 0.04];
+
+/**
+ * A hedge's leaf mass, tiling (its body - props/generators/hedges.ts): dark gaps between, and leaf on
+ * leaf over them, every way, lighter on top of the pile; a few red haws. Each leaf painted again a
+ * texture's width off where it crosses the edge, so the tile repeats without a seam. Opaque.
+ */
+function hedgeLeaves(seed: number): PaintedBake {
+  const painter = new Painter(PAINTED_SIZE);
+  const rng = mulberry32(deriveSeed(seed, 6043));
+  const size = PAINTED_SIZE;
+  const clip: Clip = { x0: 0, y0: 0, x1: size, y1: size };
+  painter.fill(clip, (x, y) => {
+    const n = noise(31, x, y, 6);
+    return [1, 0.04 + 0.03 * n, 0.07 + 0.04 * n, 0.03 + 0.02 * n];
+  });
+  const wrapped = (paint: (ox: number, oy: number) => void, x: number, y: number, reach: number): void => {
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        if (x + ox < -reach || x + ox > size + reach || y + oy < -reach || y + oy > size + reach) continue;
+        paint(ox, oy);
+      }
+    }
+  };
+  const leaves = 3200;
+  for (let i = 0; i < leaves; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const a = rng() * Math.PI * 2;
+    const length = 34 + rng() * 26;
+    const width = length * (0.5 + rng() * 0.15);
+    // Later leaves lie on top: lighter, as the outside of the bush catches the light.
+    const shade = 0.6 + (i / leaves) * 0.55 + rng() * 0.15;
+    const tone = HEDGE_GREENS[Math.floor(rng() * HEDGE_GREENS.length)];
+    wrapped((ox, oy) => painter.leaf(x + ox, y + oy, Math.cos(a), Math.sin(a), length, width, tone, shade, clip), x, y, length);
+  }
+  for (let i = 0; i < 70; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const r = 4 + rng() * 3;
+    wrapped((ox, oy) => {
+      const cx = x + ox;
+      const cy = y + oy;
+      painter.fill({ x0: Math.max(0, Math.floor(cx - r - 1)), y0: Math.max(0, Math.floor(cy - r - 1)), x1: Math.min(size, Math.ceil(cx + r + 1)), y1: Math.min(size, Math.ceil(cy + r + 1)) }, (u, v) => {
+        // fill's coordinates are its own clip's: back to pixels.
+        const w = Math.min(size, Math.ceil(cx + r + 1)) - Math.max(0, Math.floor(cx - r - 1));
+        const hgt = Math.min(size, Math.ceil(cy + r + 1)) - Math.max(0, Math.floor(cy - r - 1));
+        const px = Math.max(0, Math.floor(cx - r - 1)) + u * w;
+        const py = Math.max(0, Math.floor(cy - r - 1)) + (1 - v) * hgt;
+        const d = Math.hypot(px - cx, py - cy);
+        if (d > r + 0.5) return null;
+        const c = scale(HAW, 1.25 - (0.5 * d) / r + (px < cx && py < cy ? 0.25 : 0));
+        return [Math.min(1, r + 0.5 - d), c[0], c[1], c[2]];
+      });
+    }, x, y, r + 2);
+  }
+  return finish(painter);
+}
+
+/** A hedge's sprigs (its outline - hedges.ts): four sprays in a 2x2 atlas, a woody twig forking from
+ *  the cell's foot, small leaves crowded along its tips, now and then a haw. Cut out. */
+function hedgeSprig(seed: number): PaintedBake {
+  const painter = new Painter(PAINTED_SIZE);
+  const rng = mulberry32(deriveSeed(seed, 2297));
+  const half = PAINTED_SIZE / 2;
+  for (let cell = 0; cell < 4; cell++) {
+    const clip = cellClip(cell);
+    const ox = clip.x0;
+    const oy = clip.y0;
+    const twig: Rgb = [0.24, 0.17, 0.11];
+    // Its twigs: a main one up from the foot, two or three forking off it.
+    const branches: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const main = { x0: ox + half * 0.5, y0: oy + half * 0.98, x1: ox + half * (0.45 + rng() * 0.1), y1: oy + half * 0.12 };
+    branches.push(main);
+    const forks = 2 + Math.floor(rng() * 2);
+    for (let k = 0; k < forks; k++) {
+      const t = 0.3 + rng() * 0.45;
+      const bx = main.x0 + (main.x1 - main.x0) * t;
+      const by = main.y0 + (main.y1 - main.y0) * t;
+      const side = k % 2 === 0 ? -1 : 1;
+      branches.push({ x0: bx, y0: by, x1: bx + side * half * (0.2 + rng() * 0.15), y1: by - half * (0.2 + rng() * 0.15) });
+    }
+    for (const b of branches) painter.stem(b.x0, b.y0, b.x1, b.y1, b === main ? 7 : 4.5, 2.5, twig, clip);
+    // Leaves along each, thicker toward its tip.
+    for (const b of branches) {
+      const n = b === main ? 44 : 26;
+      for (let k = 0; k < n; k++) {
+        const t = 0.2 + 0.8 * Math.sqrt(rng());
+        const px = b.x0 + (b.x1 - b.x0) * t;
+        const py = b.y0 + (b.y1 - b.y0) * t;
+        const a = Math.atan2(b.y1 - b.y0, b.x1 - b.x0) + (rng() < 0.5 ? -1 : 1) * (0.5 + rng() * 0.9);
+        const length = 30 + rng() * 22;
+        const tone = HEDGE_GREENS[Math.floor(rng() * HEDGE_GREENS.length)];
+        painter.leaf(px, py, Math.cos(a), Math.sin(a), length, length * 0.55, tone, 0.85 + rng() * 0.45, clip);
+      }
+    }
+    if (rng() < 0.6) {
+      const b = branches[Math.floor(rng() * branches.length)];
+      const cx = b.x1;
+      const cy = b.y1;
+      painter.fill({ x0: Math.floor(cx - 8), y0: Math.floor(cy - 8), x1: Math.ceil(cx + 8), y1: Math.ceil(cy + 8) }, (u, v) => {
+        const d = Math.hypot((u - 0.5) * 16, (0.5 - v) * 16);
+        if (d > 6.5) return null;
+        const c = scale(HAW, 1.2 - d / 12);
+        return [Math.min(1, 6.5 - d), c[0], c[1], c[2]];
+      });
+    }
+  }
+  return finish(painter);
+}
+
 /** The painted textures by name - a material's `texture.painted`. */
 export const PAINTED_TEXTURES: Readonly<Record<string, (seed: number) => PaintedBake>> = {
   sunflowerLeaf,
   sunflowerHead,
   sunflowerBack,
   cabbageLeaf,
+  hedgeLeaves,
+  hedgeSprig,
 };

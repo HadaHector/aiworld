@@ -1,0 +1,12 @@
+// A ploughed strip: one strip of a field farm's (FEATURES.md, *Field farm*), turned and harrowed,
+// nothing up yet - bare tilledSoil, a few weeds. Draws nothing, only gives the strip its size.
+{
+  name: "Ploughed strip",
+  type: "grainField",
+  grainField: { width: [16, 22], depth: [44, 60] },
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "tilledSoil", reach: 0.4 },
+  parts: {},
+}

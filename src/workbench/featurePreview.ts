@@ -42,6 +42,9 @@ export interface FeaturePreview {
   /** How far out from its middle the wood's edge round its clearing goes - the trees inside it are
    *  those a shot with `wood=edge` keeps (a big feature's framing camera stands out in the wood). */
   woodEdge: number;
+  /** The trees it plants itself (its tree markers: a grove's oaks, a hedge's) - in `trees` too; kept
+   *  when a shot leaves the wood out (`wood=off`). */
+  planted: TreePlacement[];
   /** The biome it grows in - its light, its trees. */
   biome: BiomeDefinition | null;
   layout: CompoundLayout;
@@ -160,6 +163,7 @@ export function buildFeaturePreview(
   const biome = content.biomes.find((b) => b.features.some((chance) => chance.featureId === kind.id)) ?? null;
   const trees: TreePlacement[] = [];
   const farTrees: TreePlacement[] = [];
+  const ownTrees: TreePlacement[] = [];
   const kindIndex = content.featureKinds.indexOf(kind);
   const [inner, outer] = kind.clearing;
   const distanceToLine = (points: { x: number; z: number }[], x: number, z: number): number => {
@@ -270,8 +274,10 @@ export function buildFeaturePreview(
       for (let i = list.length - 1; i >= 0; i--) if (planted.some((p) => Math.hypot(list[i].x - p.x, list[i].z - p.z) < p.clearance)) list.splice(i, 1);
     }
     for (const tree of planted) {
-      trees.push({ x: tree.x, y: heightAt(tree.x, tree.z), z: tree.z, kind: tree.kind, scale: tree.scale, rotation: tree.rotation, tint: tree.tint, area: 0, shade: tree.shadeRoll });
+      const placement = { x: tree.x, y: heightAt(tree.x, tree.z), z: tree.z, kind: tree.kind, scale: tree.scale, rotation: tree.rotation, tint: tree.tint, area: 0, shade: tree.shadeRoll };
+      trees.push(placement);
+      ownTrees.push(placement);
     }
   }
-  return { size, heightAt, placed, lines, pads: padList, trees, farTrees, woodEdge: site.radius + outer + WOOD_EDGE, biome, layout, ground: { materialBlender, sampleTerrain: (x, z) => sampleAt(x, z, true) } };
+  return { size, heightAt, placed, lines, pads: padList, trees, farTrees, woodEdge: site.radius + outer + WOOD_EDGE, planted: ownTrees, biome, layout, ground: { materialBlender, sampleTerrain: (x, z) => sampleAt(x, z, true) } };
 }

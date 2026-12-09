@@ -1,0 +1,14 @@
+// A tree standing in a hedge (trees/broadleaf.json5, the kind with this prop's own id; not the meadow
+// oak, which would dwarf the strips) - a field's `trees` (FEATURES.md, *Field farm*). Only a marker: a
+// small disc of dark earth at its foot, which plants one tree where it stands (foliage/featureTrees.ts).
+{
+  name: "Hedgerow tree",
+  type: "treeMarker",
+  treeMarker: { radius: [0.4, 0.4], ring: [0, 0], reach: [0, 0], wander: 0 },
+  collide: false,
+  ground: "plumb",
+  variants: 1,
+  parts: {
+    earth: { material: "graveEarth", tints: [[0.55, 0.5, 0.45]] },
+  },
+}

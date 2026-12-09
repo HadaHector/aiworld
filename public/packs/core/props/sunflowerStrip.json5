@@ -1,0 +1,18 @@
+// A strip of sunflowers: one strip of a field farm's (FEATURES.md, *Field farm*) - the sunflowerField
+// generator's crop, long and narrow, its short end to the lane, between its neighbours' hedges or walls.
+{
+  name: "Sunflower strip",
+  type: "sunflowerField",
+  // Long and narrow, its short end to the lane.
+  sunflowerField: { width: [16, 22], depth: [44, 60] },
+  variants: 4,
+  collide: false,
+  ground: "level",
+  spill: { material: "tilledSoil", reach: 0.6 },
+  parts: {
+    stem: { material: "plantLeaf", tints: [[1.1, 1.1, 1]] },
+    leaf: { material: "sunflowerLeaf", tints: [[1, 1, 1], [0.92, 0.96, 0.9]] },
+    face: { material: "sunflowerHead", tints: [[1.2, 1.15, 1.05]] },
+    back: { material: "sunflowerBack", tints: [[1, 1, 1]] },
+  },
+}
