@@ -1840,6 +1840,8 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
   });
   const boundary = layoutBoundary(spec.field!.boundary, worldSeed, rng, [], crossings, [], sampleTerrain, corners);
   const walls: WallRun[] = boundary.walls;
+  /** The boundary's own runs, round the outside - not the ones between strips, pushed after them. */
+  const outer = walls.length;
   const fieldGates: PlacedProp[] = boundary.gates;
   const wall = walls.find((run) => !run.breach) ?? walls[0];
   if (wall) {
@@ -1856,7 +1858,9 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
   const trees = spec.field!.trees;
   if (trees) {
     const size = measureProp(trees.prop, worldSeed, 0);
-    for (const run of walls) {
+    // Only in the hedges round the outside (the owner): one between two strips would stand its big
+    // trunk and crown over both.
+    for (const run of walls.slice(0, outer)) {
       if (run.breach || !trees.along.includes(run.prop.id)) continue;
       let next = trees.spacing * (0.3 + rng() * 0.7);
       let travelled = 0;
@@ -1866,7 +1870,15 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
         const length = Math.hypot(b.x - a.x, b.z - a.z);
         while (travelled + length >= next) {
           const t = (next - travelled) / Math.max(1e-6, length);
-          const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+          // Its trunk just outside the hedge, off the field: out from the hedge, away from the field's middle.
+          const on = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+          let ox = -(b.z - a.z) / Math.max(1e-6, length);
+          let oz = (b.x - a.x) / Math.max(1e-6, length);
+          if (ox * (on.x - centre.x) + oz * (on.z - centre.z) < 0) {
+            ox = -ox;
+            oz = -oz;
+          }
+          const p = { x: on.x + ox * HEDGE_TREE_OUT, z: on.z + oz * HEDGE_TREE_OUT };
           next += trees.spacing * (0.7 + rng() * 0.6);
           if (rng() >= trees.chance || treeProps.length >= trees.most) continue;
           // No nearer another than its spacing - the hedge is in many runs (broken at each gate), each
@@ -1950,6 +1962,9 @@ function groundAhead(sampleTerrain: TerrainSampler, yard: CompoundLayout["yard"]
 
 /** A prop keeps this far from anything else - a building, another prop. */
 const PROP_GAP = 0.6;
+/** A tree in a field's hedge (FieldSpec.trees) stands this far out from it, off the field. */
+const HEDGE_TREE_OUT = 2.5;
+
 /** A farm's field's own props (`at: "field"`) keep this far in from its fence. */
 const FIELD_INSET = 2;
 /** Between the props of a roadside compound's row (anchor `row`): room to walk round each kiln. */

@@ -1194,8 +1194,9 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
 - **Trees in the hedges** (`compound.field.trees`: a tree-marker `prop`, the wall props it stands `along`, a
   `spacing`, a `chance` and the `most` a farm has, 2 by default): every spacing (0.7-1.3 of it) along those
   runs, at that chance, none nearer another than the spacing (the hedge is in many runs, broken at its gates:
-  walked each on its own, they had trees 14 m apart, up to 5 a farm - the owner, in a world), not over a lane
-  or path, a marker - one tree planted where it stands (foliage/featureTrees.ts). The field farm's is
+  walked each on its own, they had trees 14 m apart, up to 5 a farm - the owner, in a world), only in the
+  boundary's own runs round the outside, never one between two strips (the owner: its big trunk and crown
+  over both), its trunk 2.5 m out from the hedge, off the field; not over a lane or path, a marker - one tree planted where it stands (foliage/featureTrees.ts). The field farm's is
   `props/broadleaf.json5`, the broadleaf kind: the meadow oak at twice the scale dwarfed the strips.
 - **`hedge`** (props/generators/hedges.ts, a line prop as the walls are): a rounded mound of leaves 1.7-2.1 m
   tall and 1.2-1.5 m thick along its run, its foot sunk 0.3 m, its height and girth wavering along it, its free
