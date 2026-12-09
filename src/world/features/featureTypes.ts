@@ -140,6 +140,9 @@ export interface CompoundPropSpec {
   building: BuildingDef | null;
   /** For `road`: how far out along the road it stands, metres from the compound's middle. */
   distance: [number, number];
+  /** For `field`: only in the strips growing these crops (a haystack in the grain, not the cabbages);
+   *  null, in any of them. */
+  crops: PropDef[] | null;
 }
 
 /** Where a compound's boundary is opened: across each `road` entrance's lane, across each `trail`

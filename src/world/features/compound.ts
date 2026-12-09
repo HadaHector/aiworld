@@ -1882,7 +1882,7 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
   const { props, droppedProps, looseProps } = placeProps(
     spec, site, worldSeed, rng, buildings, lanes, [], nearbyRoads, sampleTerrain, { x, z, yardRadius: 0, rim: 0 },
     { walls, gates: fieldGates }, undefined, groundAhead(sampleTerrain, null, buildings, padBlend),
-    { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox },
+    { legs: legs.map((leg) => ({ way: leg.way, side: leg.side })), field: fieldBox, strips: crops.map((crop) => ({ crop: crop.prop, box: { x: crop.x, z: crop.z, ax: across.x, az: across.z, hw: crop.halfWidth + FIELD_HEADLAND, hd: crop.halfDepth + FIELD_HEADLAND } })) },
   );
   return { featureId, kindId: kind.id, x, z, yard: { x, z, y: site.height, radius: 0, level: 0 }, entrances, lanes, trails: [], buildings, dropped, droppedRequired, props: [...crops, ...treeProps, ...props], droppedProps, padBlend, padSpill: spec.pads.spill, laneSpill: spec.pads.spill, walls, looseProps };
 }
@@ -2073,7 +2073,7 @@ function placeProps(
   groundAt: (x: number, z: number) => number = (x, z) => sampleTerrain(x, z).height,
   /** A `lane` compound's legs, each with its buildings' side, and its field's fence - kept clear by
    *  all but its own (`at: "field"`). */
-  farm?: { legs: { way: WayOut; side: number }[]; field: Box },
+  farm?: { legs: { way: WayOut; side: number }[]; field: Box; strips: { crop: PropDef; box: Box }[] },
 ): { props: PlacedProp[]; droppedProps: string[]; looseProps: PlacedProp[] } {
   // The boundary's gates are down already, and its wall in the way.
   const props: PlacedProp[] = [...boundary.gates];
@@ -2111,10 +2111,10 @@ function placeProps(
   // A gate stands across its lane: only the other ways are kept clear of it.
   // One set before a building's front stands on its apron, off the path to its door.
   // A mine's track is kept clear but by its carts, which stand on it.
-  const fits = (box: Box, limit: number | CellPoint[] | null, onTrail: RoadLine | null, acrossLane: RoadLine | null = null, onApron = false, onRails = false, inField = false): boolean => {
+  const fits = (box: Box, limit: number | CellPoint[] | null, onTrail: RoadLine | null, acrossLane: RoadLine | null = null, onApron = false, onRails = false, inField: Box | null = null): boolean => {
     if (rails && !onRails && lineToBox(rails, box) < RAIL_PROP_CLEARANCE) return false;
-    // A farm's field: its own props inside it, clear of its fence; every other one clear of it.
-    if (farm && (inField ? corners(box).some((p) => polygonGap(corners({ ...farm.field, hw: farm.field.hw - FIELD_INSET, hd: farm.field.hd - FIELD_INSET }), p.x, p.z) > 0) : boxGap(farm.field, box) < PROP_GAP)) return false;
+    // A farm's field: its own props inside their strip, clear of its fences; every other one clear of it.
+    if (farm && (inField ? corners(box).some((p) => polygonGap(corners({ ...inField, hw: inField.hw - FIELD_INSET, hd: inField.hd - FIELD_INSET }), p.x, p.z) > 0) : boxGap(farm.field, box) < PROP_GAP)) return false;
     if (footprintSlope(box, groundAt) > PROP_MAX_SLOPE) return false;
     // Within a round of this radius, or - a polygon yard - inside that polygon.
     if (limit !== null && corners(box).some((p) => (typeof limit === "number" ? Math.hypot(p.x - at.x, p.z - at.z) > limit : polygonGap(limit, p.x - at.x, p.z - at.z) > 0))) return false;
@@ -2163,7 +2163,7 @@ function placeProps(
       const long = arranged.box.hd * 2 >= SHORE_LONG;
       /** Candidates: where, which way it faces, the trail it lies by, and how far from the middle it
        *  may reach (null: no matter). */
-      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean; row?: boolean; field?: boolean }[] = [];
+      const candidates: { x: number; z: number; fx: number; fz: number; trail: RoadLine | null; limit: number | CellPoint[] | null; lane?: RoadLine; way?: WayOut; front?: boolean; rails?: boolean; shore?: boolean; row?: boolean; field?: Box }[] = [];
       /** Where its footprint lies, set down as a candidate says. */
       const boxAt = (c: (typeof candidates)[number]): Box => {
         const length = Math.hypot(c.fx, c.fz) || 1;
@@ -2189,15 +2189,19 @@ function placeProps(
           }
         }
       } else if (entry.at === "field") {
-        // In a farm's field, among the crop, facing out over its front.
+        // In a farm's field, among the crop of one of its strips (of the crops it wants), facing out
+        // over its front.
         if (!farm) continue;
-        const { field } = farm;
-        const fx = field.az;
-        const fz = -field.ax;
-        for (let k = 0; k < 40; k++) {
+        const strips = farm.strips.filter((strip) => !entry.crops || entry.crops.includes(strip.crop));
+        const area = strips.reduce((sum, strip) => sum + strip.box.hw * strip.box.hd, 0);
+        for (let k = 0; k < 40 && strips.length > 0; k++) {
+          let pick = rng() * area;
+          const field = (strips.find((strip) => (pick -= strip.box.hw * strip.box.hd) < 0) ?? strips[strips.length - 1]).box;
+          const fx = field.az;
+          const fz = -field.ax;
           const u = (rng() * 2 - 1) * (field.hw - FIELD_INSET);
           const w = (rng() * 2 - 1) * (field.hd - FIELD_INSET);
-          candidates.push({ x: field.x + field.ax * u + fx * w, z: field.z + field.az * u + fz * w, fx: -fx, fz: -fz, trail: null, limit: null, field: true });
+          candidates.push({ x: field.x + field.ax * u + fx * w, z: field.z + field.az * u + fz * w, fx: -fx, fz: -fz, trail: null, limit: null, field });
         }
       } else if (roadside && (entry.at === "yard" || entry.at === "yardEdge") && ways.length > 0) {
         // A roadside one's yard: the strip either side of its road, between it and the fronts -
@@ -2411,7 +2415,7 @@ function placeProps(
       for (const c of candidates) {
         const box = boxAt(c);
         if (c.row && rowBoxes.some((other) => boxGap(box, other) < ROW_GAP)) continue;
-        if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true, c.field === true))) continue;
+        if (!(c.shore ? fitsShore(box, c, long) : c.way ? fitsByRoad(box, c.way.line) : fits(box, c.limit, c.trail, c.lane ?? null, c.front === true, c.rails === true, c.field ?? null))) continue;
         const score = spread(box) + rng() * 2;
         if (score > bestSpread) {
           bestSpread = score;

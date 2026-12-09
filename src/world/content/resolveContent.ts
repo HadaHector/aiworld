@@ -1875,7 +1875,7 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
     props: reader.optionalArray(compound, "props", "compound").flatMap((raw, i): CompoundPropSpec[] => {
       const path = `compound.props[${i}]`;
       const entry = reader.object(raw, path);
-      reader.onlyKeys(entry, path, ["prop", "group", "count", "chance", "at", "building", "distance"]);
+      reader.onlyKeys(entry, path, ["prop", "group", "count", "chance", "at", "building", "distance", "crops"]);
       let placed: CompoundPropSpec["placed"] | null = null;
       if ((entry.prop === undefined) === (entry.group === undefined)) reader.fail(path, "names a `prop` or a `group`, one of them");
       else if (entry.prop !== undefined) {
@@ -1900,7 +1900,17 @@ function readCompound(compound: RawObject, reader: Reader, buildings: Map<string
       if (at === "row" && compound.arrangement !== "roadside") reader.fail(joinPath(path, "at"), "a row is along a `roadside` compound's road");
       if (at === "field" && compound.arrangement !== "lane") reader.fail(joinPath(path, "at"), "a field is a `lane` compound's");
       if (at === "road" && entry.distance === undefined) reader.fail(joinPath(path, "distance"), "a prop by the road needs a distance out along it");
-      return [{ placed, count, chance: reader.optionalNumber(entry, "chance", path, 1, { min: 0, max: 1 }), at, building, distance }];
+      let crops: PropDef[] | null = null;
+      if (entry.crops !== undefined) {
+        if (at !== "field") reader.fail(joinPath(path, "crops"), "only a prop `at: \"field\"` stands among crops");
+        if (!Array.isArray(entry.crops) || entry.crops.length === 0) reader.fail(joinPath(path, "crops"), "a list of crop props");
+        crops = (entry.crops as unknown[]).map((id, i) => {
+          const crop = typeof id === "string" ? props.get(id) : undefined;
+          if (!crop) reader.fail(joinPath(path, `crops[${i}]`), `no prop "${String(id)}"`);
+          return crop!;
+        });
+      }
+      return [{ placed, count, chance: reader.optionalNumber(entry, "chance", path, 1, { min: 0, max: 1 }), at, building, distance, crops }];
     }),
     boundary: compound.boundary === undefined ? null : readBoundary(compound.boundary, reader, props),
     graves: compound.graves === undefined ? null : readGraves(compound.graves, reader, props, groups),

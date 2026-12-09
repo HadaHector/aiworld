@@ -1215,8 +1215,11 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
   1.5-1.9 m in radius at its bulging shoulder, 3.2-4 m tall, its sides lumpy and its top leaning a little, the
   pole out of its top; `straw` its body, its stalks running down it. 130-160 wisps hang off its sides - cut-out
   cards of `hayWisp`, a painted 2x2 atlas of loose fans of thin gold stalks, some bent over - fewer up the
-  dome, and fallen hay lies out round its foot. Solid. 1-3 out in the strips (0.75), 1-2 by the barns (0.5):
-  about 2.4 a farm.
+  dome, and fallen hay lies out round its foot. Solid. 1-3 out in the grain and fallow strips only (0.75; the
+  owner), 1-2 by the barns (0.5): about 2.2 a farm.
+- **Props in the field** (`at: "field"`) stand inside one strip, clear of its fences (never across a hedge
+  between two), the strip picked by its size; an entry's `crops` (prop ids) keeps it to the strips growing
+  those.
 - **Workbench**: `wood=off` keeps the feature's own planted trees (a grove's, a hedge's) - FeaturePreview.planted.
 - Checked: the hedge's textures as PNGs, its model shots; 24 layouts from the layout probe (3-6 strips, a gate
   to every strip - 111 gates in 24 farms, 1-3 buildings, none required dropped, hedges in 15, walls in 9);
