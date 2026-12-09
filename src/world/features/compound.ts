@@ -1868,7 +1868,10 @@ function layoutLane(featureId: number, kind: FeatureKindDef, site: CompoundSite,
           const t = (next - travelled) / Math.max(1e-6, length);
           const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
           next += trees.spacing * (0.7 + rng() * 0.6);
-          if (rng() >= trees.chance) continue;
+          if (rng() >= trees.chance || treeProps.length >= trees.most) continue;
+          // No nearer another than its spacing - the hedge is in many runs (broken at each gate), each
+          // walked on its own.
+          if (treeProps.some((tree) => Math.hypot(tree.x - p.x, tree.z - p.z) < trees.spacing)) continue;
           // Not over a lane or path.
           if (lanes.some((line) => distanceToLine(line.points, p.x, p.z) < ROAD_HALF_WIDTH * (line.widthScale ?? 1) + 2)) continue;
           treeProps.push({ prop: trees.prop, variant: 0, x: p.x, z: p.z, y: 0, frontX: 0, frontZ: 1, on: null, lift: 0, reach: size.halfWidth, halfWidth: size.halfWidth, halfDepth: size.halfDepth, group: -101, up: [0, 1, 0], bare: true });

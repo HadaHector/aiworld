@@ -1192,8 +1192,10 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
   square out to the lane. The boundary goes round them all, its back stepped where a strip is shallower; a run
   of the same wall (or hedge) between each two, from the front to the shallower one's back (free at both ends).
 - **Trees in the hedges** (`compound.field.trees`: a tree-marker `prop`, the wall props it stands `along`, a
-  `spacing` and a `chance`): every spacing (0.7-1.3 of it) along those runs, at that chance, not over a lane or
-  path, a marker - one tree planted where it stands (foliage/featureTrees.ts). The field farm's is
+  `spacing`, a `chance` and the `most` a farm has, 2 by default): every spacing (0.7-1.3 of it) along those
+  runs, at that chance, none nearer another than the spacing (the hedge is in many runs, broken at its gates:
+  walked each on its own, they had trees 14 m apart, up to 5 a farm - the owner, in a world), not over a lane
+  or path, a marker - one tree planted where it stands (foliage/featureTrees.ts). The field farm's is
   `props/broadleaf.json5`, the broadleaf kind: the meadow oak at twice the scale dwarfed the strips.
 - **`hedge`** (props/generators/hedges.ts, a line prop as the walls are): a rounded mound of leaves 1.7-2.1 m
   tall and 1.2-1.5 m thick along its run, its foot sunk 0.3 m, its height and girth wavering along it, its free
@@ -1209,7 +1211,8 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
 - **The feature** (`features/fieldFarm.json5`): open, nearly level ground (grade up to 0.07, cover up to 0.35);
   a barn always, a second (0.4), a stone barn (0.3), a tool shed (0.35); 3-6 strips, grain weighted 1.6,
   cabbages and sunflowers 1, ploughed 0.7, fallow 0.6; hedged two times in three, else a drystone wall, a field
-  gate to each strip; a broadleaf in the hedges every ~40 m at 0.3; a scarecrow or two, fodder and sacks by the
+  gate to each strip; a broadleaf in the hedges now and then (spacing 45, 0.25, at most 2: 0-2 a farm, about one in
+  two farms none); a scarecrow or two, fodder and sacks by the
   barns; 1-2 roads to a settlement. Biomes: meadow 0.8, frost steppe 0.5, autumn wood 0.3.
 - **`haystack`** (props/generators/hay.ts; the owner, 2026-12-09): hay built round a pole into a domed rick,
   1.5-1.9 m in radius at its bulging shoulder, 3.2-4 m tall, its sides lumpy and its top leaning a little, the

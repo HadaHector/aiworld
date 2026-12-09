@@ -33,7 +33,7 @@
         openings: [{ at: "road", gate: "fieldGate" }],
       },
       // A tree left standing in the hedges now and then.
-      trees: { prop: "broadleaf", along: ["hedge"], spacing: 40, chance: 0.3 },
+      trees: { prop: "broadleaf", along: ["hedge"], spacing: 45, chance: 0.25, most: 2 },
     },
     props: [
       { prop: "scarecrow", count: [1, 2], at: "field", chance: 0.8 },

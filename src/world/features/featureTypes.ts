@@ -216,7 +216,7 @@ export interface FieldSpec {
   strips: [number, number];
   /** Trees standing in its boundary's runs of the props `along` (a hedge's oaks): a tree marker prop
    *  (a tree kind's id), one every `spacing` metres or so along a run, each with `chance`. Or none. */
-  trees: { prop: PropDef; along: string[]; spacing: number; chance: number } | null;
+  trees: { prop: PropDef; along: string[]; spacing: number; chance: number; most: number } | null;
 }
 
 /**

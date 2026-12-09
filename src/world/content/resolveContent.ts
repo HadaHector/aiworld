@@ -1943,13 +1943,13 @@ function readField(raw: unknown, reader: Reader, props: Map<string, PropDef>): F
   if (obj.trees !== undefined) {
     const at = `${path}.trees`;
     const t = reader.object(obj.trees, at);
-    reader.onlyKeys(t, at, ["prop", "along", "spacing", "chance"]);
+    reader.onlyKeys(t, at, ["prop", "along", "spacing", "chance", "most"]);
     const id = reader.string(t, "prop", at);
     const prop = props.get(id);
     if (!prop || prop.generator !== "treeMarker") reader.fail(`${at}.prop`, `no tree marker prop "${id}"`);
     const along = reader.array(t, "along", at).map((v, i) => reader.string({ v }, "v", `${at}.along[${i}]`));
     for (const wall of along) if (!props.has(wall)) reader.fail(`${at}.along`, `no prop "${wall}"`);
-    if (prop) trees = { prop, along, spacing: reader.number(t, "spacing", at, { min: 2 }), chance: reader.number(t, "chance", at, { min: 0, max: 1 }) };
+    if (prop) trees = { prop, along, spacing: reader.number(t, "spacing", at, { min: 2 }), chance: reader.number(t, "chance", at, { min: 0, max: 1 }), most: reader.optionalNumber(t, "most", at, 2, { min: 0, integer: true }) };
   }
   return boundary && crops.length > 0 ? { crops, boundary, strips, trees } : null;
 }
