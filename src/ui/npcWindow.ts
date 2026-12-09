@@ -53,6 +53,7 @@ export interface NpcWindowOptions {
 const REFUSALS: Record<string, string> = {
   range: "You are too far away.",
   dead: "They cannot answer you now.",
+  youDead: "Not while dead.",
   unfriendly: "They will not deal with you.",
   money: "You cannot afford that.",
   bagFull: "Your bag is full.",

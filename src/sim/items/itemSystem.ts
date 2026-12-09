@@ -265,9 +265,9 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
         for (const player of players) {
           const b = player.belongings!;
           b.bankOpen = bankers.some((banker) => near(player, banker, items.config.bankRange));
-          // Out of reach, gone, or emptied: the window closes.
+          // Out of reach, gone, emptied, or its looter dead: the window closes.
           const source = b.lootOpen ? openSource(player) : undefined;
-          if (b.lootOpen && (!source || !hasContentsFor(source.loot!, player))) b.lootOpen = 0;
+          if (b.lootOpen && (player.combat?.dead || !source || !hasContentsFor(source.loot!, player))) b.lootOpen = 0;
         }
       }
     },
@@ -307,6 +307,7 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
     },
 
     pickUp(entity, target) {
+      if (entity.combat?.dead) return "dead";
       const source = world.entity(target);
       if (!entity.belongings || !source?.loot || source.template.id !== GROUND_ITEM_TEMPLATE) return "cannot";
       if (!near(entity, source, items.config.pickUpRange)) return "range";
@@ -320,6 +321,7 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
     },
 
     openLoot(entity, target) {
+      if (entity.combat?.dead) return "dead";
       const source = world.entity(target);
       if (!entity.belongings || !source?.loot) return "cannot";
       if (!near(entity, source, items.config.lootRange)) return "range";
@@ -333,6 +335,7 @@ export function createItemSystem(game: GameRules, items: ItemRules, world: ItemW
     },
 
     takeLoot(entity, slot) {
+      if (entity.combat?.dead) return "dead";
       const source = openSource(entity);
       if (!source) return "range";
       let why: Refusal = "";

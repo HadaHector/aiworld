@@ -11,6 +11,8 @@ const count = (n: number): number => (Number.isFinite(n) && n > 0 ? Math.floor(n
  * Returns why it was refused, "" when it was done, or null when the message is not an item one.
  */
 export function handleItemMessage(system: ItemSystem, player: Entity, message: ClientMessage): Refusal | null {
+  // The dead touch nothing: only closing a window (and the debug tools) still goes through.
+  if (player.combat?.dead && message.type !== "lootClose" && (message.type.startsWith("item") || message.type.startsWith("loot"))) return "dead";
   switch (message.type) {
     case "itemMove":
       return system.move(player, ref(message.from), ref(message.to), count(message.count));
