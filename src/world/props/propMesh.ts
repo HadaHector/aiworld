@@ -3,6 +3,7 @@ import { LIT_SHADING_GLSL, LIT_SHADING_SAMPLERS, LIT_SHADING_UNIFORMS } from "..
 import { DITHER_GLSL, SURFACE_GLSL, keepsBuildingCpuCopies, type BuildingMaterial } from "../buildings/buildingMesh";
 import { placedAxes } from "../buildings/buildingCollision";
 import type { BuildingModel } from "../buildings/buildingTypes";
+import { excludeFromAmbientOcclusion } from "../lighting/ambientOcclusion";
 
 /*
  * Props' own shader and materials (PROP_RENDERING.md, step 2): a prop is drawn apart from the
@@ -198,6 +199,12 @@ void main() {
  */
 class CutoutMaterial extends ShaderMaterial {
   alphaTexture: BaseTexture | null = null;
+
+  constructor(...args: ConstructorParameters<typeof ShaderMaterial>) {
+    super(...args);
+    // Thin cards, often back to back: ambient occlusion reads them as a deep crease.
+    excludeFromAmbientOcclusion(this);
+  }
 
   override getAlphaTestTexture(): BaseTexture | null {
     return this.alphaTexture;

@@ -1,4 +1,4 @@
-import { SSAO2RenderingPipeline, type AbstractMesh, type Camera, type Material, type Scene } from "@babylonjs/core";
+import { SSAO2RenderingPipeline, type Camera, type GeometryBufferRenderer, type Material, type Scene } from "@babylonjs/core";
 
 /** The player's ambient-occlusion options (the options window, game/dimensionView.ts). */
 export interface AmbientOcclusionSettings {
@@ -19,6 +19,8 @@ export const AO_RADIUS_RANGE = { min: 0.5, max: 8, step: 0.5 };
 
 /** Materials whose meshes stay out of the occlusion's geometry pass (see excludeFromAmbientOcclusion). */
 const excluded = new WeakSet<Material>();
+/** Geometry passes already taught to skip them. */
+const skipping = new WeakSet<GeometryBufferRenderer>();
 
 /**
  * Keeps a material's meshes out of the ambient occlusion. For leaves (Graphics #5): a crown or a bush
@@ -26,6 +28,10 @@ const excluded = new WeakSet<Material>();
  * and darkens the whole crown - over the leaf shader's own occlusion. Left out, the leaves are drawn
  * as with occlusion off; trunks, ground and houses keep theirs. (A leaf takes on the occlusion of what
  * is behind it, and the ground under a bush no longer darkens for its leaves - its shadow still does.)
+ *
+ * The same for props' cut-out cards (a sunflower's head, a hedge's sprigs, hay): a head's face and back
+ * a few centimetres apart read as one deep crease, a black blob over the flower. Per material, so a
+ * cut-out sub-mesh of a prop's MultiMaterial is left out while the rest of the prop stays in.
  */
 export function excludeFromAmbientOcclusion(material: Material): void {
   excluded.add(material);
@@ -69,18 +75,15 @@ export function createAmbientOcclusion(scene: Scene, cameras: Camera[], initial:
     // shader. The default prepass only takes standard and PBR materials, leaving out the terrain,
     // trees and grass, whose materials are custom shaders.
     pipeline = new SSAO2RenderingPipeline("ambientOcclusion", scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, cameras, true);
-    // The geometry pass draws the frame's visible meshes, less those excluded (leaves).
-    const kept: AbstractMesh[] = [];
-    const gBuffer = scene.geometryBufferRenderer?.getGBuffer();
-    if (gBuffer) {
-      gBuffer.getCustomRenderList = (_layer, list, length) => {
-        kept.length = 0;
-        if (!list) return null;
-        for (let i = 0; i < length; i++) {
-          const mesh = list[i];
-          if (!mesh.material || !excluded.has(mesh.material)) kept.push(mesh as AbstractMesh);
-        }
-        return kept;
+    // The geometry pass skips a sub-mesh it is not ready for - as it does Babylon's own materials
+    // that write no depth - so a sub-mesh of an excluded material is "never ready" for it.
+    const geometry = scene.geometryBufferRenderer;
+    if (geometry && !skipping.has(geometry)) {
+      skipping.add(geometry);
+      const ready = geometry.isReady.bind(geometry);
+      geometry.isReady = (subMesh, useInstances) => {
+        const material = subMesh.getMaterial();
+        return material && excluded.has(material) ? false : ready(subMesh, useInstances);
       };
     }
     apply();

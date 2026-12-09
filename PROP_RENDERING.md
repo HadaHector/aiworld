@@ -59,6 +59,9 @@ far mesh is made only when first wanted. In the small world at the default draw 
 cull distances run 68-436 m, median 92 m; at one compound 16 props were drawn where 31 were before.
 Known limit: the ambient occlusion's geometry pass ignores the dither, so a prop fading out may
 leave a faint darkening on the ground until it is switched off.
+Cut-out parts (`cutout` materials: a sunflower's head, hedge sprigs, hay) are left out of that pass
+altogether (`CutoutMaterial`, `excludeFromAmbientOcclusion`): thin cards back to back read as a deep
+crease and went black.
 
 ### Step 2 - the outdoor prop shader and its own materials
 
