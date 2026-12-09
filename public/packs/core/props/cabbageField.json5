@@ -6,7 +6,8 @@
   type: "cabbageField",
   variants: 4,
   collide: false,
-  ground: "level",
+  // Laid over the ground as it lies, not levelled: a field is seldom flat (the owner).
+  ground: "drape",
   spill: { material: "tilledSoil", reach: 0.6 },
   parts: {
     leaf: { material: "cabbageLeaf", tints: [[1, 1, 1], [0.92, 0.96, 1], [1.04, 1.04, 0.96]] },

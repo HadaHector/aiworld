@@ -6,7 +6,8 @@
   grainField: { width: [16, 22], depth: [44, 60] },
   variants: 4,
   collide: false,
-  ground: "level",
+  // Laid over the ground as it lies, not levelled: a field is seldom flat (the owner).
+  ground: "drape",
   spill: { material: "tilledSoil", reach: 0.4 },
   parts: {},
 }

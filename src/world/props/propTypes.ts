@@ -44,8 +44,10 @@ export interface PropDef {
   /** How it meets the ground: `level` - the ground under it levelled to it (a stack, a crate) -
    *  `slope` - lying on the ground as it is, tilted to it (a felled log) - or `plumb` - standing
    *  upright on the ground as it is, sunk into it, nothing levelled (a headstone, a post: too many
-   *  and too small for ground of their own). */
-  ground: "level" | "slope" | "plumb";
+   *  and too small for ground of their own) - or `drape` - its model laid over the ground as it lies,
+   *  each point of it raised or lowered with the ground under it, nothing levelled (a field's crop:
+   *  fields are seldom flat). */
+  ground: "level" | "slope" | "plumb" | "drape";
   /** The ground round it painted with a material of its own, or none (see Spill). */
   spill: Spill | null;
   /** How it is set down in a room (see FURNITURE.md). */

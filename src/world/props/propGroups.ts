@@ -33,6 +33,17 @@ export interface PlacedProp {
   /** No pad spill painted under it (CompoundLayout.padSpill) - a farm's field: its own soil only, not
    *  the yard's trodden earth fighting it all over. */
   bare?: boolean;
+  /** One draped over the ground (PropDef.ground "drape"): the ground under it in its own space, a
+   *  grid `step` apart from (-halfWidth, -halfDepth), `nx` across by `nz` deep, each the ground's
+   *  height there less its own `y` - filled in with its height (see drapeModel). */
+  drape?: PropDrape;
+}
+
+export interface PropDrape {
+  step: number;
+  nx: number;
+  nz: number;
+  heights: Float32Array;
 }
 
 /** A group's (or a lone prop's) members, rolled, in the group's own space - its front toward +z -

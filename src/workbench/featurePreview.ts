@@ -15,7 +15,7 @@ import { aditFixtures, compoundGap, dropSteepProps, layoutCompound, planCompound
 import { ADIT_GAP } from "../world/features/featureSites";
 import { compoundPads, createPadField, propPads, type Pad, type PadField } from "../world/settlements/padField";
 import { generateBuilding } from "../world/buildings/buildingGenerator";
-import { generateProp } from "../world/props/propGenerator";
+import { drapeModel, generateProp } from "../world/props/propGenerator";
 import { deriveSeed, mulberry32 } from "../world/rng";
 import { smoothstep } from "../world/mathUtils";
 
@@ -148,7 +148,7 @@ export function buildFeaturePreview(
 
   const placed: FeaturePreview["placed"] = [
     ...layout.buildings.map((house) => ({ x: house.x, y: house.y, z: house.z, frontX: house.frontX, frontZ: house.frontZ, model: generateBuilding(house.building, seed, house.variant, far) })),
-    ...layout.props.map((prop) => ({ x: prop.x, y: prop.y, z: prop.z, frontX: prop.frontX, frontZ: prop.frontZ, up: prop.up, model: generateProp(prop.prop, seed, prop.variant, far) })),
+    ...layout.props.map((prop) => ({ x: prop.x, y: prop.y, z: prop.z, frontX: prop.frontX, frontZ: prop.frontZ, up: prop.up, model: prop.drape ? drapeModel(generateProp(prop.prop, seed, prop.variant, far), prop.drape, prop.halfWidth, prop.halfDepth) : generateProp(prop.prop, seed, prop.variant, far) })),
     ...layout.walls.flatMap((run) => wallStretches(run, seed).map((stretch) => ({ ...stretch, model: stretch.model(far) }))),
   ];
   const lines: FeaturePreview["lines"] = [

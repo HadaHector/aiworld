@@ -6,7 +6,8 @@
   type: "grainField",
   variants: 4,
   collide: false,
-  ground: "level",
+  // Laid over the ground as it lies, not levelled: a field is seldom flat (the owner).
+  ground: "drape",
   spill: { material: "grainField", reach: 0.4 },
   parts: {},
 }

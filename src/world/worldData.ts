@@ -1,7 +1,7 @@
 import { createTerrainSampler } from "./terrain/terrainSampler";
 import { generateBuilding } from "./buildings/buildingGenerator";
 import { MIN_CELLAR_HEIGHT } from "./buildings/buildingTypes";
-import { generateProp } from "./props/propGenerator";
+import { drapeModel, generateProp } from "./props/propGenerator";
 import { settleWallRuns, wallStretches } from "./features/compound";
 import { planRoadFences } from "./roads/roadFences";
 import { planRoadSigns } from "./roads/roadSigns";
@@ -107,7 +107,12 @@ export function createWorldData(
       houses: [
         ...layout.buildings.map(houseModel),
         // Drawn as far as their size says - but a place's sign, there to be found, as far as a house.
-        ...layout.props.map((prop) => ({ ...prop, model: (far: boolean) => generateProp(prop.prop, seed, prop.variant, far), bySize: prop.prop.label === null, propKey: `${prop.prop.id}:${prop.variant}` })),
+        // A draped one (a field's crop) is its own: laid over the ground under it, shared with none.
+        ...layout.props.map((prop) => {
+          const drape = prop.drape;
+          if (drape) return { ...prop, model: (far: boolean) => drapeModel(generateProp(prop.prop, seed, prop.variant, far), drape, prop.halfWidth, prop.halfDepth), bySize: prop.prop.label === null, propKey: null };
+          return { ...prop, model: (far: boolean) => generateProp(prop.prop, seed, prop.variant, far), bySize: prop.prop.label === null, propKey: `${prop.prop.id}:${prop.variant}` };
+        }),
         ...layout.walls.flatMap((run) => wallStretches(run, seed).map(asProp)),
       ],
     })),

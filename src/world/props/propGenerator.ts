@@ -4,6 +4,7 @@ import type { BuildingModel, Paint } from "../buildings/buildingTypes";
 import { deriveSeed, mulberry32 } from "../rng";
 import { Shaper } from "./propShapes";
 import type { PropDef, PropParam, PropSettings } from "./propTypes";
+import type { PropDrape } from "./propGroups";
 import { PROP_GENERATORS } from "./generators/index";
 
 /**
@@ -78,6 +79,27 @@ export function generateProp(def: PropDef, seed: number, variant: number, far = 
 /** Whether a prop is laid along a line (a wall, a fence) rather than set down whole. */
 export function isLineProp(def: PropDef): boolean {
   return PROP_GENERATORS[def.generator]?.line !== undefined;
+}
+
+/**
+ * A draped prop's model (PropDef.ground "drape") laid over the ground: each point raised or lowered
+ * by the ground under it (PlacedProp.drape, read between its grid's points). Its normals are left as
+ * they were - a field's plants stand upright on a slope, not leaning with it. In place.
+ */
+export function drapeModel(model: BuildingModel, drape: PropDrape, halfWidth: number, halfDepth: number): BuildingModel {
+  const { step, nx, nz, heights } = drape;
+  const p = model.positions;
+  for (let i = 0; i < p.length; i += 3) {
+    const gx = Math.max(0, Math.min(nx - 1.001, (p[i] + halfWidth) / step));
+    const gz = Math.max(0, Math.min(nz - 1.001, (p[i + 2] + halfDepth) / step));
+    const ix = Math.floor(gx);
+    const iz = Math.floor(gz);
+    const tx = gx - ix;
+    const tz = gz - iz;
+    const at = (a: number, b: number): number => heights[b * nx + a];
+    p[i + 1] += (at(ix, iz) * (1 - tx) + at(ix + 1, iz) * tx) * (1 - tz) + (at(ix, iz + 1) * (1 - tx) + at(ix + 1, iz + 1) * tx) * tz;
+  }
+  return model;
 }
 
 /** A line prop's model along one stretch of its run (see LineRun) - the same every time for the same

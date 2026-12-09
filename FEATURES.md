@@ -1217,6 +1217,14 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
   cards of `hayWisp`, a painted 2x2 atlas of loose fans of thin gold stalks, some bent over - fewer up the
   dome, and fallen hay lies out round its foot. Solid. 1-3 out in the grain and fallow strips only (0.75; the
   owner), 1-2 by the barns (0.5): about 2.2 a farm.
+- **Fields lie over the ground as it is** (the owner, 2026-12-09: fields are seldom flat): every crop prop is
+  `ground: "drape"` - a new PropDef.ground: no pad levels the ground under it; its middle stands on the ground
+  and the ground under the rest is read on a 2 m grid over its footprint (PlacedProp.drape, compound.ts
+  `drapeOver`, in settleProps and again in settleOnGround), and its model's points are raised or lowered by it
+  as the model is built (propGenerator.ts `drapeModel`; its normals kept, so the plants stand upright). A
+  draped prop's model is its own, shared with none (worldData.ts: no propKey). So a strip of 46-64 m keeps
+  2.5-6 m of rise across it on the workbench's hills. The farms may stand on steeper ground for it: grade up
+  to 0.13 (field farm, 0.07 before) and 0.14 (homestead, 0.09).
 - **Props in the field** (`at: "field"`) stand inside one strip, clear of its fences (never across a hedge
   between two), the strip picked by its size; an entry's `crops` (prop ids) keeps it to the strips growing
   those.

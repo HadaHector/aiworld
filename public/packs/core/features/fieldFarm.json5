@@ -6,8 +6,8 @@
   name: "Field farm",
   type: "compound",
   compound: {
-    // Open, nearly level ground: strips this long want it.
-    site: { grade: [0, 0.07], cover: [0, 0.35] },
+    // Open ground, not too steep: the strips lie over it as it is (not levelled), as fields do.
+    site: { grade: [0, 0.13], cover: [0, 0.35] },
     yard: { radius: [0, 0] },
     pads: { slope: 0.15, blend: [1.5, 10], spill: { material: "track", reach: 2 } },
     arrangement: "lane",

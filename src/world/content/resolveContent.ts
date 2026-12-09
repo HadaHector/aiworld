@@ -976,7 +976,7 @@ function readProp(id: string, obj: RawObject, reader: Reader): PropDef {
     if (tints.length === 0) reader.fail(`${at}.tints`, "needs at least one colour");
     parts[part] = { material: raw.material === undefined || raw.material === null ? null : reader.string(raw, "material", at), tints: tints.length > 0 ? tints : [[1, 1, 1]] };
   }
-  return { id, name: reader.string(obj, "name", ""), generator: type, settings, parts, collide: obj.collide === undefined ? true : obj.collide === true, ground: obj.ground === undefined ? "level" : reader.oneOf(obj, "ground", "", ["level", "slope", "plumb"] as const), spill: readSpill(obj, reader), mount: readMount(obj, reader), light: readLight(obj, reader), effects: readPropEffects(obj, reader), label: obj.label === undefined ? null : reader.oneOf(obj, "label", "", PROP_LABELS), variants: obj.variants === undefined ? DEFAULT_PROP_VARIANTS : reader.number(obj, "variants", "", { min: 1, max: 1 << 20, integer: true }) };
+  return { id, name: reader.string(obj, "name", ""), generator: type, settings, parts, collide: obj.collide === undefined ? true : obj.collide === true, ground: obj.ground === undefined ? "level" : reader.oneOf(obj, "ground", "", ["level", "slope", "plumb", "drape"] as const), spill: readSpill(obj, reader), mount: readMount(obj, reader), light: readLight(obj, reader), effects: readPropEffects(obj, reader), label: obj.label === undefined ? null : reader.oneOf(obj, "label", "", PROP_LABELS), variants: obj.variants === undefined ? DEFAULT_PROP_VARIANTS : reader.number(obj, "variants", "", { min: 1, max: 1 << 20, integer: true }) };
 }
 
 /** A rooms/ file - see RoomTypeDef. */

@@ -2448,6 +2448,27 @@ function placeProps(
  *  under them is no judge (dropSteepProps leaves them). */
 const SHORE_PROPS = new WeakSet<PlacedProp>();
 
+/** How far apart a draped prop's ground is read (PlacedProp.drape). */
+const DRAPE_STEP = 2;
+
+/** A draped prop (PropDef.ground "drape") on the ground: its middle on the ground under it, and the
+ *  ground under the rest of it read, a grid over its footprint, against that (see drapeModel). */
+function drapeOver(prop: PlacedProp, sampleTerrain: TerrainSampler): void {
+  prop.y = sampleTerrain(prop.x, prop.z).height;
+  const nx = Math.max(2, Math.ceil((prop.halfWidth * 2) / DRAPE_STEP) + 1);
+  const nz = Math.max(2, Math.ceil((prop.halfDepth * 2) / DRAPE_STEP) + 1);
+  const heights = new Float32Array(nx * nz);
+  // Its +x is (frontZ, -frontX) in the world, its +z (frontX, frontZ).
+  for (let b = 0; b < nz; b++) {
+    for (let a = 0; a < nx; a++) {
+      const lx = -prop.halfWidth + a * DRAPE_STEP;
+      const lz = -prop.halfDepth + b * DRAPE_STEP;
+      heights[b * nx + a] = sampleTerrain(prop.x + lx * prop.frontZ + lz * prop.frontX, prop.z - lx * prop.frontX + lz * prop.frontZ).height - prop.y;
+    }
+  }
+  prop.drape = { step: DRAPE_STEP, nx, nz, heights };
+}
+
 /** The height a plumb prop stands at: the ground under its middle - but a jetty (a long shore prop) has its deck a
  *  fixed way over the water, as the bank beside it may stand high or be cut away. */
 function plumbHeight(prop: PlacedProp, sampleTerrain: TerrainSampler): number {
@@ -2553,6 +2574,7 @@ export function settleProps(layouts: CompoundLayout[], sampleTerrain: TerrainSam
     for (const prop of layout.props) if (!prop.on && prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
     // One standing plumb: on the ground under its middle, upright.
     for (const prop of layout.props) if (!prop.on && prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
+    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "drape") drapeOver(prop, sampleTerrain);
     const levels = new Map<number, number[]>();
     for (const prop of layout.props) {
       if (prop.on || prop.prop.ground !== "level") continue;
@@ -2664,6 +2686,7 @@ export function settleOnGround(layouts: CompoundLayout[], sampleTerrain: Terrain
       if (prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
       // (And one lying on the slope again - a pad may have changed it.)
       else if (prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
+      else if (prop.prop.ground === "drape") drapeOver(prop, sampleTerrain);
     }
     settleWallRuns(layout.walls, sampleTerrain);
   }

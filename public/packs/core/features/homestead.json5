@@ -7,8 +7,9 @@
   name: "Homestead",
   type: "compound",
   compound: {
-    // Open, gentle ground: a field wants it nearly level, and the trees cleared long ago.
-    site: { grade: [0, 0.09], cover: [0, 0.4] },
+    // Open ground, not too steep - its field lies over it as it is, not levelled - the trees cleared
+    // long ago.
+    site: { grade: [0, 0.14], cover: [0, 0.4] },
     // (A lane compound has no yard: the strip along its lane before the buildings is its yard.)
     yard: { radius: [0, 0] },
     // Its buildings' and props' ground trodden to earth, fraying out 2 m past them.
