@@ -68,8 +68,21 @@ for (const [config, seed] of [["vale", 3221015329], [undefined, WORLD_SEED]]) {
   const grades = points.flatMap((p) => p.members.map((m) => dim.trunks.grade(m.homeX, m.homeZ, 2)));
   check(`${name}: each on ground a creature stands on (grade ${rules.config.maxSlope})`, grades.every((g) => g <= rules.config.maxSlope + 1e-6));
   // A yard or a quarry's floor is level; before a cave mouth the hillside stands, steeper.
-  const yards = points.filter((p) => p.feature.kind !== "caveMouth").flatMap((p) => p.members.map((m) => dim.trunks.grade(m.homeX, m.homeZ, 2)));
-  check(`${name}: in yards and quarries most on level ground (grade 0.3)`, yards.filter((g) => g <= 0.3 + 1e-6).length >= yards.length * 0.9, `${yards.filter((g) => g <= 0.3 + 1e-6).length} of ${yards.length}`);
+  const yardRadius = (p) => world.compoundLayouts.find((l) => Math.hypot(l.yard.x - p.x, l.yard.z - p.z) < 0.1)?.yard.radius;
+  const yards = points.filter((p) => yardRadius(p)).flatMap((p) => p.members.filter((m) => Math.hypot(m.homeX - p.x, m.homeZ - p.z) <= yardRadius(p)).map((m) => dim.trunks.grade(m.homeX, m.homeZ, 2)));
+  check(`${name}: inside yards most on level ground (grade 0.3)`, yards.filter((g) => g <= 0.3 + 1e-6).length >= yards.length * 0.9, `${yards.filter((g) => g <= 0.3 + 1e-6).length} of ${yards.length}`);
+  // A compound's own reach: its yard, or its farthest building.
+  const compound = (p) => world.compoundLayouts.find((l) => Math.hypot(l.yard.x - p.x, l.yard.z - p.z) < 0.1);
+  const compounds = points.filter((p) => compound(p));
+  const extent = (l) => Math.max(l.yard.radius, ...l.buildings.map((h) => Math.hypot(h.x - l.yard.x, h.z - l.yard.z)));
+  const from = (p, m) => Math.hypot(m.homeX - p.x, m.homeZ - p.z);
+  check(`${name}: none further than 10 m past its feature`, compounds.every((p) => p.members.every((m) => from(p, m) <= extent(compound(p)) + 10.01)));
+  const all = compounds.flatMap((p) => p.members.map((m) => from(p, m) / compound(p).yard.radius));
+  if (all.length) {
+    const far = all.filter((r) => r > 0.85).length / all.length;
+    log(`${name}: compounds: ${Math.round(far * 100)}% of ${all.length} stand at their yard's edge or beyond`);
+    check(`${name}: occupants spread out, not bunched in the yard`, far >= 0.35, far.toFixed(2));
+  }
   check(`${name}: each on dry land`, points.every((p) => p.members.every((m) => { const s = world.sampleTerrain(m.homeX, m.homeZ); return s.isLand && s.height > SEA_LEVEL + 0.5 && s.lakeFactor <= 0.05; })));
   check(`${name}: members' levels at least 1`, points.every((p) => p.members.every((m) => m.level >= 1)));
   const again = make();

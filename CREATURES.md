@@ -224,14 +224,19 @@ enemies, which quests ("clear the abandoned camp", "the mine's spiders") can sen
   feature's biome. A group is a camps/ file (`camp: "banditCamp"`) or its own `members` (as a camp's:
   kind or species, `count`, `levelOffset`, `name`, `at: "centre"`) with `radius`, `respawn` and
   `wander`; `at` says where it stands: `yard` (a compound's yard, a quarry's floor, the ground before a
-  cave mouth), `edge` (along the yard's edge) or `around` (a ring 5-16 m outside it). The world's
+  cave mouth), `edge` (along the yard's edge) or `around` (outside it only). The world's
   content reader passes the block by; the creature rules read it (`featureOccupants`).
+- **Spread over the whole feature** (the owner, 2026-12-09: they bunched in the middle): the members
+  not at the centre share out the ground to 10 m past the feature - its yard, or its farthest
+  building where that is further - in shares of equal area, so the density is even (`around` groups:
+  only outside the yard). Level ground is asked for only inside the yard. Each comes back to its own
+  spot. A pull still carries 12 m (`social`), so a spread camp is fought mostly one at a time.
 - **Sized to the yard**: a group's `radius` is the yard its counts are for; a feature's counts are
   scaled by its own yard's radius against that, 0.6 to 2 times.
 - **Each on its own spot**: one spawn point per feature (one group, pulled in parts as a camp is: a
   pull carries `social` metres), each member on its own spot at least 5 m from the next, on dry land
-  with room for a body and a way off, on level ground (grade 0.3) where it finds some in 30 tries,
-  else on any a creature stands on (`maxSlope`: the hillside before a cave mouth).
+  with room for a body and a way off. In the yard, on level ground (grade 0.3) where it finds some in
+  30 tries, else - and anywhere outside it - on any a creature stands on (`maxSlope`).
 - **Levels**: the feature's cell's band (or its zone's), plus the kind's and the member's offsets.
 - **What quests find them by**: the point's key `<dimension>/f/<feature index>` (a cave mouth's
   `<dimension>/f/cave<mouth index>`), and `SpawnPoint.feature`: `kind` (the feature kind's id), `site`
