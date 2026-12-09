@@ -207,6 +207,29 @@ export function createSpawnPointField(
     return { x, z };
   }
 
+  /**
+   * A spot for the `k`th of `n` spread between `inner` and `outer` metres of a middle: in its own share
+   * of that ground - shares of equal area, a golden angle apart from `turn`, so the density is even -
+   * looking wider the longer nothing there will do. At least OCCUPANT_APART from those `taken`, and
+   * added to them. Null when nowhere will do.
+   */
+  function shareSpot(middle: { x: number; z: number }, inner: number, outer: number, k: number, n: number, turn: number, random: () => number, taken: { x: number; z: number }[], fits: (x: number, z: number, tries: number) => boolean): { x: number; z: number } | null {
+    const r = Math.sqrt(inner * inner + ((k + 0.5) / Math.max(1, n)) * (outer * outer - inner * inner));
+    const angle = turn + k * GOLDEN_ANGLE;
+    for (let tries = 0; tries < 60; tries++) {
+      const a = random() * Math.PI * 2;
+      const off = (3 + tries * 0.5) * Math.sqrt(random());
+      const x = middle.x + Math.sin(angle) * r + Math.sin(a) * off;
+      const z = middle.z + Math.cos(angle) * r + Math.cos(a) * off;
+      const from = Math.hypot(x - middle.x, z - middle.z);
+      if (from > outer || from < inner) continue;
+      if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < OCCUPANT_APART) || !fits(x, z, tries)) continue;
+      taken.push({ x, z });
+      return { x, z };
+    }
+    return null;
+  }
+
   /** Which water a point is beside, of those with a mix, nearest first: the river (its own gap), a
    *  lake or the sea (looked for on rings round it). */
   const waterside = config.waterside;
@@ -274,15 +297,20 @@ export function createSpawnPointField(
 
     if (zone.camps.length > 0 && random() < config.campChance) {
       const camp = zone.camps[pickWeighted(zone.camps, random)].camp;
-      for (const member of camp.members) {
+      // Who there is, counted first: the ground is shared out among those not in the middle.
+      const roster = camp.members.flatMap((member) => {
         // A member naming a species takes the variant whose habitat fits the zone, else the first.
         const kinds = member.kinds.map((id) => rules.kinds.get(id)!);
         const kind = kinds.find((k) => k.habitat.has(zone.biome)) ?? kinds[0];
-        const n = rollRange(member.count, random);
-        for (let m = 0; m < n; m++) {
-          const home = member.centre ? { x, z } : spotNear(x, z, camp.radius, random);
-          add(kind, levelFor(kind.levelOffset + member.levelOffset), member.name, home, camp.radius, camp.wander, camp.respawn);
-        }
+        return Array.from({ length: rollRange(member.count, random) }, () => ({ member, kind }));
+      });
+      const spread = roster.filter((r) => !r.member.centre).length;
+      const turn = random() * Math.PI * 2;
+      const taken = roster.some((r) => r.member.centre) ? [{ x, z }] : [];
+      let share = 0;
+      for (const { member, kind } of roster) {
+        const home = member.centre ? { x, z } : shareSpot({ x, z }, 0, camp.radius + OCCUPANT_REACH, share++, spread, turn, random, taken, open);
+        if (home) add(kind, levelFor(kind.levelOffset + member.levelOffset), member.name, home, camp.radius, camp.wander, camp.respawn);
       }
       return members.length > 0 ? { key, x, z, zone: zone.id, camp, members } : null;
     }
@@ -386,32 +414,22 @@ export function createSpawnPointField(
     const spread = roster.filter((r) => !r.member.centre).length;
     const turn = random() * Math.PI * 2;
     let share = 0;
+    // In the yard, level ground first; past half the tries, and anywhere round it (the banks of a
+    // levelled yard, a hillside before a cave), any a creature may stand on.
+    const fits = (px: number, pz: number, tries: number): boolean => {
+      const inYard = Math.hypot(px - site.x, pz - site.z) <= site.radius;
+      return occupantGround(px, pz, inYard && tries < 30 ? OCCUPANT_GRADE : config.maxSlope);
+    };
     /** A spot for one member: its feature's middle for one that stands there, else one in its own
-     *  share of the ground - shares of equal area, a golden angle apart, so the density is even. */
+     *  share of the ground. */
     const spotFor = (centre: boolean): { x: number; z: number } | null => {
-      const k = centre ? 0 : share++;
-      const slotR = Math.sqrt(inner * inner + ((k + 0.5) / Math.max(1, spread)) * (outer * outer - inner * inner));
-      const slotA = turn + k * GOLDEN_ANGLE;
+      if (!centre) return shareSpot(site, inner, outer, share++, spread, turn, random, taken, fits);
       for (let tries = 0; tries < 60; tries++) {
-        let px: number, pz: number;
         const a = random() * Math.PI * 2;
-        if (centre) {
-          const r = tries === 0 ? 0 : Math.min(site.radius, 1 + tries * 0.5);
-          px = site.x + Math.sin(a) * r;
-          pz = site.z + Math.cos(a) * r;
-        } else {
-          // Near its share first, looking wider the longer nothing there will do.
-          const off = (3 + tries * 0.5) * Math.sqrt(random());
-          px = site.x + Math.sin(slotA) * slotR + Math.sin(a) * off;
-          pz = site.z + Math.cos(slotA) * slotR + Math.cos(a) * off;
-          const r = Math.hypot(px - site.x, pz - site.z);
-          if (r > outer || r < inner) continue;
-        }
-        if (taken.some((t) => Math.hypot(t.x - px, t.z - pz) < OCCUPANT_APART)) continue;
-        // In the yard, level ground first; past half the tries, and anywhere round it (the banks of a
-        // levelled yard, a hillside before a cave), any a creature may stand on.
-        const inYard = Math.hypot(px - site.x, pz - site.z) <= site.radius;
-        if (!occupantGround(px, pz, inYard && tries < 30 ? OCCUPANT_GRADE : config.maxSlope)) continue;
+        const r = tries === 0 ? 0 : Math.min(site.radius, 1 + tries * 0.5);
+        const px = site.x + Math.sin(a) * r;
+        const pz = site.z + Math.cos(a) * r;
+        if (taken.some((t) => Math.hypot(t.x - px, t.z - pz) < OCCUPANT_APART) || !fits(px, pz, tries)) continue;
         taken.push({ x: px, z: pz });
         return { x: px, z: pz };
       }
@@ -480,8 +498,8 @@ export function createSpawnPointField(
 /** A spot for a member coming back: within its spread of its point, from a stream of its key and
  *  how many times it has come back (see CREATURES.md, *Death, corpses and respawn*). */
 export function respawnSpot(point: SpawnPoint, member: SpawnMember, counter: number, isOpen?: (x: number, z: number) => boolean): { x: number; z: number } {
-  // A feature's occupants come back each to its own spot, so they stay spread over it.
-  if (point.feature) return { x: member.homeX, z: member.homeZ };
+  // A camp's or a feature's members come back each to its own spot, so they stay spread out.
+  if (point.camp || point.feature) return { x: member.homeX, z: member.homeZ };
   const random = mulberry32(deriveSeed(hashString(member.key), counter + 1));
   for (let tries = 0; tries < 6; tries++) {
     const angle = random() * Math.PI * 2;

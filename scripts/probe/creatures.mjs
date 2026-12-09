@@ -122,7 +122,8 @@ await section("zones and points", () => {
   check("groups, pairs and singles all occur", [1, 2].every((n) => points.some((p) => !p.camp && p.members.length === n)) && points.some((p) => !p.camp && p.members.length > 2));
   check("a camp occurs", points.some((p) => p.camp));
   const camp = points.find((p) => p.camp);
-  check("a camp's members stand within its radius", !camp || camp.members.every((m) => Math.hypot(m.homeX - camp.x, m.homeZ - camp.z) <= camp.camp.radius + 0.01));
+  check("a camp's members stand within 10 m past its radius", !camp || camp.members.every((m) => Math.hypot(m.homeX - camp.x, m.homeZ - camp.z) <= camp.camp.radius + 10.01));
+  check("camps' members stand loose, 5 m apart or more", points.filter((p) => p.camp && !p.feature).every((p) => p.members.every((a, i) => p.members.every((b, j) => i === j || Math.hypot(a.homeX - b.homeX, a.homeZ - b.homeZ) >= 4.99))));
 });
 
 // --- a real tiny server, one client ---

@@ -211,6 +211,9 @@ world needs no list of them and a 50 km world costs nothing until someone walks 
   centre within its radius; one marked `at: "centre"` stands in the middle.
 - **Members name kinds** (`species.variant`, or a species to take whichever variant its habitat
   fits the zone) and may override the level offset and name.
+- **Loose** (the owner, 2026-12-09: they bunched together): the members not at the centre share out
+  the ground to 10 m past the camp's `radius`, as a feature's occupants do (below), at least 5 m
+  apart, and each comes back to its own spot.
 - **No props yet.** Tents and a campfire need world content placed from the same point (a compound
   feature); until then a camp is its members. The world's hash stays untouched.
 
