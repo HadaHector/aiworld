@@ -6,6 +6,15 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
+## 2026-12-09
+
+- **World, Assets.** New in compounds (FEATURES.md): the `lane` arrangement with fields, `row` and `field` prop
+  anchors, `oneSide` for roadside layouts, and the prop ground `drape` (laid over the terrain, nothing flattened).
+  A farm's clearing follows its shape, not a circle.
+- **Assets, Graphics, Tools.** Props can use painted textures (`texture.painted`, props/paintedTextures.ts); their
+  cut-out cards are left out of ambient occlusion (PROP_RENDERING.md). The shot tool has `zoom=` and
+  `wood=edge|off`, and frames feature shots on the feature (SHOTS.md).
+
 ## 2026-12-08
 
 - **Everyone generating worlds.** A seed now builds exactly the same world in Node (server, probes) as in the
