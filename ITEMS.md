@@ -340,6 +340,11 @@ interface Belongings {
   cannot be dropped.
 - **Shapes**: chests and ground items are drawn as boxes: the template look gains `shape: "box"`.
 
+**The dead interact with nothing** (the owner, 2026-12-09): every item action (looting, picking up,
+moving, equipping, using, dropping, mending), talking to anyone and their services, taking, handing in
+or dropping a quest, gathering its objects, training, resetting talents and travelling are refused
+until the respawn. An open loot window closes on death.
+
 ## Abilities
 
 The connection point, nothing more:

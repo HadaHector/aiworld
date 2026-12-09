@@ -437,6 +437,7 @@ export function createQuestSystem(rules: GameRules, quests: QuestRules, world: Q
       return "";
     },
     takeObject(player, object) {
+      if (player.combat?.dead) return "dead";
       const found = objectOf.get(object.id);
       if (!found) return "notObject";
       if (!near(player, object, TAKE_RANGE)) return "range";

@@ -262,7 +262,16 @@ await section("belongings", () => {
   dummy.resources.current[game.health] = 0;
   system.step(dims);
   check("the dummy at 0 health is lootable", system.lootable(dummy) && dummy.loot.money[items.main] >= 20);
+  q.combat.dead = true;
+  check("the dead do not loot", system.openLoot(q, dummy.id) === "dead" && system.takeLoot(q, TAKE_ALL) === "dead" && !q.belongings.lootOpen);
+  q.combat.dead = false;
   check("the second player opens it", system.openLoot(q, dummy.id) === "");
+  q.combat.dead = true;
+  check("...dying with it open, takes nothing", system.takeLoot(q, TAKE_ALL) === "dead" && system.lootable(dummy));
+  system.step(dims);
+  check("...and the window closes", !q.belongings.lootOpen);
+  q.combat.dead = false;
+  system.openLoot(q, dummy.id);
   check("loot is taken first come", system.takeLoot(q, TAKE_ALL) === "" && !system.lootable(dummy));
   check("money taken is the taker's", q.belongings.wallet[items.main] >= 20);
   system.step(dims);
@@ -301,6 +310,9 @@ await section("belongings", () => {
   check("dropping an item", system.drop(q, B(pick), 0) === "" && q.belongings.bag[pick] === null);
   const ground = [...entities.values()].find((e) => e.template.id === GROUND_ITEM_TEMPLATE);
   check("it lies on the ground, named after it", ground && ground.loot.items[0] === dropped.id && ground.name === items.types[dropped.type].name);
+  const ghost = make("player", 0.5, 0.5);
+  ghost.combat.dead = true;
+  check("the dead pick nothing up", system.pickUp(ghost, ground.id) === "dead" && entities.has(ground.id));
   check("someone else picks it up", system.pickUp(make("player", 0.5, 0.5), ground.id) === "" && !entities.has(ground.id));
   system.drop(q, B(q.belongings.bag.findIndex(droppable)), 0);
   const second = [...entities.values()].find((e) => e.template.id === GROUND_ITEM_TEMPLATE);
@@ -445,6 +457,18 @@ await section("boundary", async () => {
   const some = server.debug.entity(a.id).belongings.bag.findIndex((id) => id != null);
   await send(a, { type: "itemMove", from: { container: BAG, slot: some }, to: { container: BANK, slot: 0 }, count: 0 });
   check("into the bank", take(a).some((m) => m.type === "itemSlot" && m.container === BANK && m.slot === 0 && m.item));
+
+  // The dead interact with nothing.
+  const me = server.debug.entity(a.id);
+  me.combat.dead = true;
+  await send(a, { type: "itemMove", from: { container: BANK, slot: 0 }, to: { container: BAG, slot: some }, count: 0 });
+  check("dead: the bank gives nothing", take(a).some((m) => m.type === "itemRefused" && m.reason === "dead"));
+  await send(a, { type: "talk", npc: banker.id });
+  const said = take(a);
+  check("dead: nobody to talk to", said.some((m) => m.type === "npcRefused" && m.reason === "youDead") && !said.some((m) => m.type === "npcWindow"));
+  await send(a, { type: "questObjectTake", entity: banker.id });
+  check("dead: no quest business", take(a).some((m) => m.type === "questRefused" && m.reason === "youDead"));
+  me.combat.dead = false;
 
 });
 

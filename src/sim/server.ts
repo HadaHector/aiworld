@@ -750,7 +750,8 @@ export function createServer(options: ServerOptions): Server {
     const here = loaded.get(player.entity.dimension);
     let why = "";
     let npc: Entity | undefined;
-    if (message.type === "questAbandon") why = questSystem.abandon(player.entity, String(message.quest));
+    if (player.entity.combat?.dead) why = "youDead";
+    else if (message.type === "questAbandon") why = questSystem.abandon(player.entity, String(message.quest));
     else if (message.type === "questObjectTake") {
       const object = here?.entities.get(message.entity >>> 0);
       why = object ? questSystem.takeObject(player.entity, object) : "notObject";
@@ -788,6 +789,7 @@ export function createServer(options: ServerOptions): Server {
     const npc = loaded.get(player.entity.dimension)?.entities.get(id);
     const talked = npc ? npcSystem.talk(player.entity, npc) : "notNpc";
     const refuse = (reason: string): void => connection.end.send({ type: "npcRefused", npc: id, reason });
+    if (player.entity.combat?.dead) return refuse("youDead");
     if (typeof talked === "string") return refuse(talked);
     const services = talked.services;
     const stock = typeof services.vendor === "string" ? options.items?.stocks.get(services.vendor) : undefined;
@@ -1546,7 +1548,7 @@ export function createServer(options: ServerOptions): Server {
       }
       case "travel": {
         const to = definitions.get(message.dimension);
-        if (!player || !to) return;
+        if (!player || !to || player.entity.combat?.dead) return;
         const link = definitions.get(player.entity.dimension)?.links.find((l) => l.to === to.id);
         transfer(connection, player, to, link ? link.arrive : startOf(to, player.character?.origins ?? {}));
         void writeCharacter(player, connection);
@@ -1625,7 +1627,7 @@ export function createServer(options: ServerOptions): Server {
         return;
       }
       case "talentReset": {
-        if (player && progression) progression.reset(player.entity, message.tree >>> 0);
+        if (player && !player.entity.combat?.dead && progression) progression.reset(player.entity, message.tree >>> 0);
         return;
       }
       case "questAccept":
@@ -1646,7 +1648,7 @@ export function createServer(options: ServerOptions): Server {
       }
       case "learn": {
         const trainer = player && loaded.get(player.entity.dimension)?.entities.get(message.trainer >>> 0);
-        if (!player || !progression || !trainer || !rules.skills[message.skill]) return;
+        if (!player || player.entity.combat?.dead || !progression || !trainer || !rules.skills[message.skill]) return;
         const why = progression.train(player.entity, trainer, message.skill);
         if (why) player.entity.progress?.events.push({ kind: "refused", discipline: -1, amount: 0, level: 0, skill: message.skill, source: why });
         return;
