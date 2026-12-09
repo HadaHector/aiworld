@@ -1,0 +1,14 @@
+// A haystack: the year's hay built up round a pole into a domed rick, a little taller than it is wide,
+// wisps sticking out and hanging down all over it, fallen hay round its foot - by a field farm's barn
+// or out in its strips (FEATURES.md, *Field farm*). Solid.
+{
+  name: "Haystack",
+  type: "haystack",
+  variants: 4,
+  ground: "level",
+  parts: {
+    hay: { material: "straw", tints: [[1, 0.98, 0.92], [0.94, 0.9, 0.82], [1.04, 1, 0.9]] },
+    wisps: { material: "hayWisp", tints: [[1, 1, 1], [0.94, 0.92, 0.86]] },
+    pole: { material: "roundLog", tints: [[0.85, 0.82, 0.78]] },
+  },
+}

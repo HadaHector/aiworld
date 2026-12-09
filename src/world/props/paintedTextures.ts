@@ -384,6 +384,38 @@ function hedgeSprig(seed: number): PaintedBake {
   return finish(painter);
 }
 
+/** Hay's colours: sun-bleached gold to a greyer, older straw. */
+const HAY: Rgb[] = [[0.78, 0.66, 0.36], [0.7, 0.58, 0.3], [0.62, 0.52, 0.28], [0.84, 0.74, 0.44], [0.55, 0.48, 0.3]];
+
+/** Wisps of hay (a haystack's - props/generators/hay.ts): four in a 2x2 atlas, each a loose fan of
+ *  thin stalks from the cell's foot, crossing, some bent over near their tips. Cut out. */
+function hayWisp(seed: number): PaintedBake {
+  const painter = new Painter(PAINTED_SIZE);
+  const rng = mulberry32(deriveSeed(seed, 7351));
+  const half = PAINTED_SIZE / 2;
+  for (let cell = 0; cell < 4; cell++) {
+    const clip = cellClip(cell);
+    const footX = clip.x0 + half * 0.5;
+    const footY = clip.y0 + half * 0.98;
+    for (let k = 0; k < 70; k++) {
+      const spread = (rng() - 0.5) * 1.3;
+      const length = half * (0.45 + rng() * 0.45);
+      const x0 = footX + (rng() - 0.5) * half * 0.25;
+      const bendAt = 0.55 + rng() * 0.3;
+      const mx = x0 + Math.sin(spread) * length * bendAt;
+      const my = footY - Math.cos(spread) * length * bendAt;
+      const bend = spread + (rng() - 0.5) * 1.4;
+      const ex = mx + Math.sin(bend) * length * (1 - bendAt);
+      const ey = my - Math.cos(bend) * length * (1 - bendAt);
+      const tone = scale(HAY[Math.floor(rng() * HAY.length)], 0.8 + rng() * 0.4);
+      const r = 1.6 + rng() * 1.2;
+      painter.stem(x0, footY, mx, my, r, r * 0.85, tone, clip);
+      painter.stem(mx, my, ex, ey, r * 0.85, r * 0.5, tone, clip);
+    }
+  }
+  return finish(painter);
+}
+
 /** The painted textures by name - a material's `texture.painted`. */
 export const PAINTED_TEXTURES: Readonly<Record<string, (seed: number) => PaintedBake>> = {
   sunflowerLeaf,
@@ -392,4 +424,5 @@ export const PAINTED_TEXTURES: Readonly<Record<string, (seed: number) => Painted
   cabbageLeaf,
   hedgeLeaves,
   hedgeSprig,
+  hayWisp,
 };

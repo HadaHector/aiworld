@@ -1,0 +1,12 @@
+// Wisps of hay, painted (props/paintedTextures.ts, as the foliage is): four loose fans of thin gold
+// stalks in a 2x2 atlas, crossing, some bent over near their tips. Cut out; a haystack's loose hay,
+// sticking out of it and lying round its foot (props/generators/hay.ts). Props only.
+{
+  name: "Hay Wisp",
+  cutout: true,
+  textureSize: 512,
+  size: [1, 1],
+  shine: 0.08,
+  daylight: 0.25,
+  texture: { painted: "hayWisp", bumpStrength: 0.5 },
+}

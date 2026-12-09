@@ -25,7 +25,7 @@ function sampleRun(): LineRun {
 
 /** A painted sprig on a card (a cut-out 2x2 atlas, `cell` 0-3, its stalk at the cell's foot): from
  *  `base` along `dir`, `length` long, `width` across `side`, bent down by `droop` at its tip. */
-function sprig(ctx: PropContext, base: Vec3, dir: Vec3, side: Vec3, length: number, width: number, droop: number, cell: number, paint: Paint): void {
+export function sprig(ctx: PropContext, base: Vec3, dir: Vec3, side: Vec3, length: number, width: number, droop: number, cell: number, paint: Paint): void {
   const u0 = (cell % 2) * 0.5;
   const v0 = Math.floor(cell / 2) * 0.5;
   const at = (t: number, s: number): Vec3 => [
