@@ -159,6 +159,10 @@ export const sunflowerField: PropGenerator = {
   doc: "A field of sunflowers in rows, mostly cut - tall stems, painted leaves, heavy painted heads all facing one way.",
   params: {
     ...FIELD_PARAMS,
+    // More of them scattered, fewer in patches (the owner, 2026-12-09) - a tall plant left standing
+    // alone reads; a cabbage on its own is lost.
+    patchLength: { kind: "count", default: [2, 4], min: 1, doc: "how many plants a patch runs along its rows" },
+    straggler: { kind: "chance", default: 0.08, doc: "how likely a plant outside the patches was left" },
     rowGap: { kind: "range", default: [3.0, 3.5], min: 0.5, doc: "between its rows" },
     plantGap: { kind: "range", default: [2.2, 2.6], min: 0.3, doc: "between the plants along a row" },
     height: { kind: "range", default: [2.8, 3.4], min: 0.5, doc: "a plant's height" },
