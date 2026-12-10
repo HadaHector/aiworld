@@ -623,9 +623,26 @@ may stand there:
 to `main` or `side` streets and `tiers` to those tiers (all, if not given). The first `min` of a
 building are built before anything else, at the first plots where they may stand - so a village
 always has its inn by the square - and no more than `max` are. A building that does not fit a plot
-is tried a few steps further along before another is picked. Each house is its own variant of its
-building, and takes the ground its model says it needs. Which tier a place becomes, and the rules
-for gates, streets and levelling plots, are the same for every style.
+is tried a few steps further along before another is picked; one still owed that gives up at a spot
+lets an ordinary pick stand there, so a building too big for the stretch it is owed on does not
+leave it empty. Each house is its own variant of its building, and takes the ground its model says
+it needs. Which tier a place becomes, and the rules for gates, streets and levelling plots, are the
+same for every style.
+
+The land is cut into plots that share their borders, the way it would be drawn on paper: along each
+side of each street a row, back to a line parallel to the street - `houses.plotDepth` (a range,
+metres past the street's edge, rolled per side of each street) - and each row cut along the street
+into one plot per house. Where two rows meet at a corner wider than 135 degrees the line between
+them halves it; at a sharper one the stronger row (a main street's, else the street laid first)
+runs straight on to the other street and the other row starts behind it. Main streets' rows carry
+on through the central junction to the next main street round, so its corners are plots too. A
+stretch of a row left without a house, shorter than 20 m, goes to the plot beside it; a side street
+nothing was built along is dropped and the land cut again without it, and side streets keep a row's
+depth from every other street. The town's edge is an uneven octagon about `radius` out. The square
+(`squareRadius`) is for now no more than the street junction. Each building's own ground on its plot
+is its `plot` (see Buildings). `npm run probe -- scripts/tools/townMap.mjs [config] [seed]` draws a
+world's settlements - streets, plots, houses, entrances - to an SVG and PNG, no game needed (its
+header lists the options).
 
 ## Cell features
 
@@ -695,6 +712,22 @@ There are two:
   inner corner, where another wing stands beside it). A door (a `framed` part with `sill: 0`) over the
   ground storey only goes where it opens onto a terrace - a balcony's door. Everything on the walls
   keeps clear of the framing's posts and its top beam.
+
+A building that stands in settlements has a `plot` - its ground there, past its footprint (none if
+left out: it stands on no plot of its own):
+
+```json5
+plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] } },  // a farmhouse
+```
+
+`yard` is the least ground it needs behind it to its row's back line, metres - or, standing back or
+in the middle, behind and in front together; a row too shallow for it is not built on with it.
+`sides` is the ground at each side, to the plot's side borders (rolled per plot; narrower down to
+its least where the street is cramped, wider where its house has to keep clear of a street at the
+plot's end - a corner plot's). `at` says where on its plot it stands, each picked from its list per
+house: `along` the street `left`, `centre` or `right` (as seen from the street), and `depth`
+`front` (at the street, the yard behind), `middle` or `back` (the yard in front). Both default to
+`["centre"]` and `["front"]`.
 
 ### House plans
 

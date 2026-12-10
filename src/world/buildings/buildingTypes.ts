@@ -715,7 +715,30 @@ export interface BuildingDef {
   tent: TentSpec | null;
   /** The ground round it painted with a material of its own, or none (see props' Spill). */
   spill: Spill | null;
+  /** The plot it takes in a settlement, or none (the footprint alone, as a workshop's). */
+  plot: PlotSpec | null;
 }
+
+/**
+ * A building's plot in a settlement (see settlementLayout.ts and plots.ts): its stretch of a row of
+ * plots along a street, back to the row's back line - the building on it and the rest its own ground.
+ */
+export interface PlotSpec {
+  /** The least yard it needs, metres: from its back wall to the row's back line (or, standing back
+   *  or in the middle, that much in all behind and in front of it). A row too shallow for it is not
+   *  built on with it. */
+  yard: number;
+  /** Ground at each side of the building, to the plot's side edges (the same both sides), metres -
+   *  rolled per plot. */
+  sides: [number, number];
+  /** Where on its plot the building stands, one of each list rolled per plot: across its frontage,
+   *  as seen from the street ("left": all its side ground on its right), and from the street back
+   *  ("back": its yard in front of it, between it and the street). Centre and front, if not given. */
+  at: { along: PlotAlong[]; depth: PlotDepth[] };
+}
+
+export type PlotAlong = "left" | "centre" | "right";
+export type PlotDepth = "front" | "middle" | "back";
 
 /**
  * One building, built: its geometry in its own space - the floor at y 0, the footprint centred on

@@ -3,6 +3,8 @@
 {
   name: "Farmhouse",
   type: "house",
+  // Its plot in a settlement: a farmyard behind and beside it - the least yard it needs and the ground at each side, metres (see the README); it stands standing back behind its farmyard, or in the middle of it.
+  plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] } },
   house: {
     tile: [2.6, 3.0],
     width: [4, 5],

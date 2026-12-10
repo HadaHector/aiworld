@@ -3,6 +3,8 @@
 {
   name: "Shingled Cottage",
   type: "house",
+  // Its plot in a settlement: a garden behind, a path down each side - the least yard it needs and the ground at each side, metres (see the README).
+  plot: { yard: 8, sides: [1.5, 4] },
   house: {
     // A tile is one bay of wall: the plan is made of them, and each can hold a window.
     tile: [2.6, 3.0],

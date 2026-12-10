@@ -8,12 +8,27 @@ import type { SettlementSite } from "./settlementSites";
 import { chooseGate, type SettlementGate } from "./gates";
 import type { BuildingDef } from "../buildings/buildingTypes";
 import { measureBuilding } from "../buildings/buildingGenerator";
+import type { PlotAlong, PlotDepth } from "../buildings/buildingTypes";
+import { measureTerritory, plotFront, type LotPlan, type Plot, type PlotEdge, type PlotLine, type SideKey } from "./plots";
 
 /** A house's variant of its building is drawn from this many - enough that no two in a town share
  *  one by more than chance. */
 const BUILDING_VARIANT_SPACE = 1 << 20;
 /** How many spots along a street a picked building is tried at before another is picked. */
 const PENDING_TRIES = 4;
+/** Mixed into a settlement's seed for the rolls its plots are cut with. */
+const PLOT_SALT = 7919;
+/** How much wider a plot is tried, each side, when its house will not stand nearer its ends. */
+const CORNER_SHIFT = 5;
+/** A town's outline: this many corners, each this share of its radius from its centre. */
+const OUTLINE_CORNERS = 8;
+const OUTLINE_REACH: [number, number] = [0.92, 1.05];
+/** A gap along a street shorter than this between two plots (or before the first, or after the
+ *  last) is taken into the plot beside it. */
+const PLOT_GAP_MERGE = 8;
+/** A stretch of a row no house was built on, shorter than this, goes to the plot beside it once the
+ *  row is done (longer ones stay open ground). */
+const LEFTOVER_MERGE = 20;
 import {
   HOUSE_FLOOR_ABOVE_STREET,
   HOUSE_MAX_CUT_FILL,
@@ -58,6 +73,8 @@ export interface House {
   depth: number;
   building: BuildingDef;
   variant: number;
+  /** Its plot (an index into its layout's plots), or none - a building in a compound. */
+  plot?: number;
 }
 
 export interface SettlementSquare {
@@ -74,10 +91,15 @@ export interface SettlementLayout {
   x: number;
   z: number;
   radius: number;
+  /** Its edge, which its plots stay inside: an octagon round its centre, its corners about `radius` out. */
+  outline: CellPoint[];
   gates: SettlementGate[];
   square: SettlementSquare;
   streets: Street[];
   houses: House[];
+  /** The town's land as plots (see plots.ts), and their borders - each once. */
+  plots: Plot[];
+  plotEdges: PlotEdge[];
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -189,27 +211,6 @@ function pointAt(street: Street, arcs: number[], s: number): { x: number; z: num
     tz,
     y: street.heights[i] + (street.heights[i + 1] - street.heights[i]) * u,
   };
-}
-
-/** Whether two rectangles (centre, unit width axis, half extents) overlap - separating axis test. */
-function rectanglesOverlap(
-  a: { x: number; z: number; ux: number; uz: number; hw: number; hd: number },
-  b: { x: number; z: number; ux: number; uz: number; hw: number; hd: number },
-): boolean {
-  const axes = [
-    [a.ux, a.uz],
-    [-a.uz, a.ux],
-    [b.ux, b.uz],
-    [-b.uz, b.ux],
-  ];
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  for (const [ax, az] of axes) {
-    const project = (r: typeof a): number =>
-      r.hw * Math.abs(r.ux * ax + r.uz * az) + r.hd * Math.abs(-r.uz * ax + r.ux * az);
-    if (Math.abs(dx * ax + dz * az) > project(a) + project(b)) return false;
-  }
-  return true;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -505,8 +506,14 @@ function layoutSettlement(
   }
 
   // Side streets: at intervals along each main street, the easiest straight line off to one side.
+  // Each remembers its main street and where along it, to which side, it leaves it.
   const mainStreets = [...streets];
-  for (const main of mainStreets) {
+  const leaves: ({ parent: number; s: number; side: number } | null)[] = streets.map(() => null);
+  // A side street keeps at least a row of plots - the shallowest the style rolls, and both streets'
+  // level ground - from every other street, its own main street included once it is past the corner:
+  // no wedge of ground too narrow for a plot between two streets.
+  const rowClearance = plotFront(1) * 2 + houseStyle.plotDepth[0];
+  for (const [mainIndex, main] of mainStreets.entries()) {
     const arcs = arcLengths(main.points);
     const total = arcs[arcs.length - 1];
     for (let s = 18 + between(SIDE_STREET_SPACING) * 0.5; s < total - square.radius - 8; s += between(SIDE_STREET_SPACING)) {
@@ -531,8 +538,9 @@ function layoutSettlement(
           if (!buildable(ground.sample(x, z), 6)) break;
           const h = ground.height(x, z);
           if (Math.abs(h - previous) / 3 > STREET_STRAIGHT_MAX_GRADE) break;
-          if (d > 10 && streets.some((other) => other !== main && distanceToPolyline(x, z, other.points) < SIDE_STREET_CLEARANCE)) break;
-          if (d > 10 && distanceToPolyline(x, z, main.points) < SIDE_STREET_CLEARANCE * 0.8) break;
+          if (d > 10 && streets.some((other) => other !== main && distanceToPolyline(x, z, other.points) < Math.max(SIDE_STREET_CLEARANCE, rowClearance))) break;
+          // Off its main street steeply enough that the ground between them widens to a row soon.
+          if (d > 10 && distanceToPolyline(x, z, main.points) < Math.min(d * 0.7, rowClearance)) break;
           if (d > 6 && nearbyRoads.some((road) => distanceToPolyline(x, z, road.points) < SIDE_STREET_CLEARANCE)) break;
           climb += Math.abs(h - previous);
           previous = h;
@@ -548,144 +556,331 @@ function layoutSettlement(
           ];
         }
       }
-      if (bestPoints) streets.push(makeStreet("side", bestPoints, ground, at.y, null));
-    }
-  }
-
-  // Houses: plots along both sides of every street, main streets first so they fill up best.
-  const houses: House[] = [];
-  const footprints: { x: number; z: number; ux: number; uz: number; hw: number; hd: number }[] = [];
-  // Every street and road near the settlement as points every few metres, each with how far a house
-  // footprint has to keep from it: clear of the line's level ground by enough that the plot's
-  // levelling, which fades out toward a road (see terrainSampler.ts), is at full strength across the
-  // whole footprint. In road-width units (see RoadQuery.distance), so it holds for a main street as
-  // wide as a road just as for a narrow side street.
-  //
-  // Points along the lines, tested against the footprint rectangle - not the footprint's corners
-  // tested against the lines: a narrow street can pass straight between the corners of a big house.
-  const obstaclePoints: { x: number; z: number; clearance: number }[] = [];
-  const addObstacle = (points: CellPoint[], clearance: number): void => {
-    for (const p of resample(points, 3)) {
-      if ((p.x - site.x) ** 2 + (p.z - site.z) ** 2 < (site.radius + 30) ** 2) obstaclePoints.push({ x: p.x, z: p.z, clearance });
-    }
-  };
-  for (const street of streets) addObstacle(street.points, (ROAD_HALF_WIDTH + 3.2) * street.widthScale);
-  for (const road of nearbyRoads) addObstacle(road.points, ROAD_HALF_WIDTH + 3.5);
-  /** Distance from a point to a rectangle (0 inside). */
-  const gapToRectangle = (px: number, pz: number, x: number, z: number, ux: number, uz: number, hw: number, hd: number): number => {
-    const dx = px - x;
-    const dz = pz - z;
-    const along = Math.abs(dx * ux + dz * uz) - hw;
-    const across = Math.abs(-dx * uz + dz * ux) - hd;
-    return Math.hypot(Math.max(0, along), Math.max(0, across));
-  };
-  // How many of each of the style's buildings stand so far - for their min and max.
-  const built = new Map<StyleBuilding, number>();
-  /** Which of the style's buildings may stand on a plot this far out (a fraction of the radius)
-   *  along a street of this kind: those still short of their min if any are, else all of them. */
-  const choicesFor = (kind: StreetKind, ring: number): StyleBuilding[] => {
-    const fits = houseStyle.buildings.filter(
-      (entry) =>
-        (entry.tiers === null || entry.tiers.includes(site.tier)) &&
-        (entry.streets === null || entry.streets.includes(kind)) &&
-        ring >= entry.ring[0] &&
-        ring <= entry.ring[1] &&
-        (entry.max === null || (built.get(entry) ?? 0) < entry.max),
-    );
-    const wanted = fits.filter((entry) => (built.get(entry) ?? 0) < entry.min);
-    return wanted.length > 0 ? wanted : fits.filter((entry) => entry.weight > 0);
-  };
-  /** One of them, by weight - evenly where none has any (a building wanted only for its min). */
-  const pickFrom = (choices: StyleBuilding[]): StyleBuilding => {
-    const total = choices.reduce((sum, entry) => sum + entry.weight, 0);
-    if (total <= 0) return choices[Math.floor(rng() * choices.length)];
-    let pick = rng() * total;
-    return choices.find((entry) => (pick -= entry.weight) < 0) ?? choices[choices.length - 1];
-  };
-
-  for (const street of streets) {
-    const arcs = arcLengths(street.points);
-    const total = arcs[arcs.length - 1];
-    const streetHalf = ROAD_HALF_WIDTH * street.widthScale;
-    for (const side of [1, -1]) {
-      let s = street.kind === "main" ? 4 : 6;
-      // A building that did not fit is tried a few steps further on before another is picked - so
-      // one wanted near the square is not given up on at the first awkward plot.
-      let pending: { entry: StyleBuilding; variant: number; width: number; depth: number; tries: number } | null = null;
-      while (s < total - 3) {
-        // A building that may stand here, and its own variant of it: the model says how much ground
-        // it takes.
-        const spot = pointAt(street, arcs, s);
-        const ring = Math.hypot(spot.x - site.x, spot.z - site.z) / site.radius;
-        if (pending && !choicesFor(street.kind, ring).includes(pending.entry)) pending = null;
-        if (!pending) {
-          const choices = choicesFor(street.kind, ring);
-          if (choices.length === 0) {
-            s += 2.5;
-            continue;
-          }
-          const entry = pickFrom(choices);
-          const variant = Math.floor(rng() * BUILDING_VARIANT_SPACE);
-          const model = measureBuilding(entry.building, seed, variant);
-          pending = { entry, variant, width: model.halfWidth * 2, depth: model.halfDepth * 2, tries: 0 };
-          if (rng() >= tier.plotFill) {
-            s += pending.width * 0.8;
-            pending = null;
-            continue;
-          }
-        }
-        const { entry, variant, width, depth } = pending;
-        const building = entry.building;
-        const at = pointAt(street, arcs, Math.min(total, s + width / 2));
-        // Normal pointing away from the street on this side; the house faces back along it.
-        const nx = -at.tz * side;
-        const nz = at.tx * side;
-        const offset = streetHalf + between(houseStyle.setback) + depth / 2;
-        const x = at.x + nx * offset;
-        const z = at.z + nz * offset;
-        const ux = at.tx;
-        const uz = at.tz;
-        const hw = width / 2;
-        const hd = depth / 2;
-
-        const placed = ((): boolean => {
-          const fromCentre = Math.hypot(x - site.x, z - site.z);
-          if (fromCentre + Math.max(hw, hd) > site.radius) return false;
-          if (fromCentre - Math.max(hw, hd) < square.radius + 2) return false;
-          // The floor is at street level (see HOUSE_FLOOR_ABOVE_STREET). Footprint - corners, edge
-          // midpoints and centre - has to be dry, and near enough that level to be flattened to it.
-          const floor = at.y + HOUSE_FLOOR_ABOVE_STREET;
-          for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) {
-            const px = x + ux * hw * a - uz * hd * b;
-            const pz = z + uz * hw * a + ux * hd * b;
-            if (!buildable(ground.sample(px, pz), 4)) return false;
-            if (Math.abs(ground.height(px, pz) - floor) > HOUSE_MAX_CUT_FILL) return false;
-          }
-          if (obstaclePoints.some((o) => gapToRectangle(o.x, o.z, x, z, ux, uz, hw, hd) < o.clearance)) return false;
-          const footprint = { x, z, ux, uz, hw: hw + 0.8, hd: hd + 0.8 };
-          if (footprints.some((other) => rectanglesOverlap(footprint, other))) return false;
-          footprints.push(footprint);
-          houses.push({
-            x,
-            z,
-            y: floor,
-            frontX: -nx,
-            frontZ: -nz,
-            width,
-            depth,
-            building,
-            variant,
-          });
-          built.set(entry, (built.get(entry) ?? 0) + 1);
-          return true;
-        })();
-        s += placed ? width + between(houseStyle.gap) : 2.5;
-        if (placed || ++pending.tries >= PENDING_TRIES) pending = null;
+      if (bestPoints) {
+        streets.push(makeStreet("side", bestPoints, ground, at.y, null));
+        leaves.push({ parent: mainIndex, s, side });
       }
     }
   }
 
-  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, gates: streetEnds, square, streets, houses };
+  // Plots: the town's land cut along both sides of every street, main streets first so they fill up
+  // best, a house on each (see plots.ts) - its plot's size and where on it it stands its building's.
+  // The plots are cut with their own rolls, the same each time they are cut: cut again without a bare
+  // side street, every other row rolls as it did, and the buildings measured are measured once.
+  const plotSeed = deriveSeed(seed, SETTLEMENT_LAYOUT_SALT + site.id + PLOT_SALT);
+  const measured = new Map<string, ReturnType<typeof measureBuilding>>();
+  const measureOnce = (building: BuildingDef, variant: number): ReturnType<typeof measureBuilding> => {
+    const key = `${building.id}:${variant}`;
+    let model = measured.get(key);
+    if (!model) measured.set(key, (model = measureBuilding(building, seed, variant)));
+    return model;
+  };
+  const cutPlots = () => {
+    // Rolls of their own for each thing, so one street fewer changes nothing else.
+    const rollsFor = (what: number): (() => number) => mulberry32(deriveSeed(plotSeed, what));
+    let rng = rollsFor(1);
+    const between = ([lo, hi]: [number, number]): number => lo + rng() * (hi - lo);
+    const houses: House[] = [];
+    // Every street and road near the settlement as points every few metres, each with how far a house
+    // footprint has to keep from it: clear of the line's level ground by enough that the plot's
+    // levelling, which fades out toward a road (see terrainSampler.ts), is at full strength across the
+    // whole footprint. In road-width units (see RoadQuery.distance), so it holds for a main street as
+    // wide as a road just as for a narrow side street.
+    //
+    // Points along the lines, tested against the footprint rectangle - not the footprint's corners
+    // tested against the lines: a narrow street can pass straight between the corners of a big house.
+    const obstaclePoints: { x: number; z: number; clearance: number }[] = [];
+    const addObstacle = (points: CellPoint[], clearance: number): void => {
+      for (const p of resample(points, 3)) {
+        if ((p.x - site.x) ** 2 + (p.z - site.z) ** 2 < (site.radius + 30) ** 2) obstaclePoints.push({ x: p.x, z: p.z, clearance });
+      }
+    };
+    for (const street of streets) addObstacle(street.points, (ROAD_HALF_WIDTH + 3.2) * street.widthScale);
+    for (const road of nearbyRoads) addObstacle(road.points, ROAD_HALF_WIDTH + 3.5);
+    /** Distance from a point to a rectangle (0 inside). */
+    const gapToRectangle = (px: number, pz: number, x: number, z: number, ux: number, uz: number, hw: number, hd: number): number => {
+      const dx = px - x;
+      const dz = pz - z;
+      const along = Math.abs(dx * ux + dz * uz) - hw;
+      const across = Math.abs(-dx * uz + dz * ux) - hd;
+      return Math.hypot(Math.max(0, along), Math.max(0, across));
+    };
+    // How many of each of the style's buildings stand so far - for their min and max.
+    const built = new Map<StyleBuilding, number>();
+    /** Which of the style's buildings may stand on a plot this far out (a fraction of the radius)
+     *  along a street of this kind: those still short of their min if any are, else all of them.
+     *  `owedFirst` false: as if nothing were still owed - for the house after an owed one gave up at a
+     *  spot, so a building too big for the stretch it is owed on does not leave the stretch empty. */
+    const choicesFor = (kind: StreetKind, ring: number, owedFirst = true): StyleBuilding[] => {
+      const fits = houseStyle.buildings.filter(
+        (entry) =>
+          (entry.tiers === null || entry.tiers.includes(site.tier)) &&
+          (entry.streets === null || entry.streets.includes(kind)) &&
+          ring >= entry.ring[0] &&
+          ring <= entry.ring[1] &&
+          (entry.max === null || (built.get(entry) ?? 0) < entry.max),
+      );
+      const wanted = owedFirst ? fits.filter((entry) => (built.get(entry) ?? 0) < entry.min) : [];
+      const rest = fits.filter((entry) => entry.weight > 0);
+      return wanted.length > 0 ? wanted : rest.length > 0 || !owedFirst ? rest : fits;
+    };
+    /** One of them, by weight - evenly where none has any (a building wanted only for its min). */
+    const pickFrom = (choices: StyleBuilding[]): StyleBuilding => {
+      const total = choices.reduce((sum, entry) => sum + entry.weight, 0);
+      if (total <= 0) return choices[Math.floor(rng() * choices.length)];
+      let pick = rng() * total;
+      return choices.find((entry) => (pick -= entry.weight) < 0) ?? choices[choices.length - 1];
+    };
+    const pickOf = <T,>(list: T[]): T => list[Math.floor(rng() * list.length)];
+
+    // The land: along each side of each street a row of plots, back to a line parallel to it - each
+    // row's depth rolled here (right side, left side) - and the roads near, which take none.
+    const plotLines: PlotLine[] = [
+      ...streets.map((street, k) => {
+        rng = rollsFor(100 + k);
+        return { points: street.points, widthScale: street.widthScale, kind: street.kind, depth: [between(houseStyle.plotDepth), between(houseStyle.plotDepth)] as [number, number], junction: street.kind === "main" };
+      }),
+      ...nearbyRoads.map((road) => ({ points: road.points, widthScale: road.widthScale ?? 1, kind: "road" as const, depth: [0, 0] as [number, number] })),
+    ];
+    // The town's outline: an octagon, turned at random, its corners a little in or out - plots along
+    // its edge get straight backs, not the bows a circle gives.
+    rng = rollsFor(2);
+    const turn = rng() * Math.PI * 2;
+    const outline: CellPoint[] = Array.from({ length: OUTLINE_CORNERS }, (_, c) => {
+      const angle = turn + (c / OUTLINE_CORNERS) * Math.PI * 2;
+      const reach = site.radius * between(OUTLINE_REACH);
+      return { x: site.x + Math.cos(angle) * reach, z: site.z + Math.sin(angle) * reach };
+    });
+    const territory = measureTerritory(site, outline, square, plotLines, (x, z) => buildable(ground.sample(x, z), 4));
+    const keyOf = (street: number, side: number): SideKey => street * 2 + (side > 0 ? 1 : 0);
+    // Where side streets leave each main street's side: no house stands across one, and the plots
+    // either side of it run up to its middle - corner plots, fronting both streets.
+    const crossings = new Map<SideKey, [number, number][]>();
+    streets.forEach((street, k) => {
+      const leave = leaves[k];
+      if (!leave) return;
+      const half = plotFront(street.widthScale);
+      const key = keyOf(leave.parent, leave.side);
+      crossings.set(key, [...(crossings.get(key) ?? []), [leave.s - half, leave.s + half]]);
+    });
+    const plotHouse: (number | null)[] = [];
+    const plotDoor: (CellPoint | null)[] = [];
+
+    // Twice along every street: first only the buildings the style owes (its min), at the first
+    // plots where they may stand; then everything else round them.
+    const plansBySide = new Map<SideKey, LotPlan[]>();
+    const isOwed = (entry: StyleBuilding): boolean => (built.get(entry) ?? 0) < entry.min && (entry.tiers === null || entry.tiers.includes(site.tier));
+    for (const owedPass of [true, false]) {
+    for (const [streetIndex, street] of streets.entries()) {
+      if (owedPass && !houseStyle.buildings.some(isOwed)) break;
+      const arcs = arcLengths(street.points);
+      const total = arcs[arcs.length - 1];
+      const streetHalf = ROAD_HALF_WIDTH * street.widthScale;
+      const front = plotFront(street.widthScale);
+      for (const side of [1, -1]) {
+        const key = keyOf(streetIndex, side);
+        rng = rollsFor((owedPass ? 5000 : 1000) + key);
+        const across = crossings.get(key) ?? [];
+        const crosses = (a: number, b: number): [number, number] | undefined => across.find(([lo, hi]) => a < hi && b > lo);
+        /** The last plot cut on this side, and where it ends - a small gap after it is taken into it. */
+        let last: LotPlan | null = null;
+        /** Every plot cut on this side, both passes. */
+        const sidePlans = plansBySide.get(key) ?? [];
+        plansBySide.set(key, sidePlans);
+        let s = 0;
+        // The row's back line: every plot along this side reaches back to it (or to where the ground
+        // stops being this row's - another row's, the town's edge, water).
+        const rowDepth = plotLines[streetIndex].depth[side > 0 ? 1 : 0];
+        // A building that did not fit is tried a few steps further on before another is picked - so
+        // one wanted near the square is not given up on at the first awkward plot.
+        let pending: {
+          entry: StyleBuilding;
+          variant: number;
+          width: number;
+          depth: number;
+          sides: number;
+          setback: number;
+          along: PlotAlong;
+          place: PlotDepth;
+          tries: number;
+        } | null = null;
+        /** Whether an owed building just gave up here: the next pick is from the ordinary choices. */
+        let owedGaveUp = false;
+        while (s < total - 3) {
+          // Past a plot the first pass cut.
+          const taken = owedPass ? undefined : sidePlans.find((plan) => s >= plan.s0 && s < plan.s1);
+          if (taken) {
+            s = taken.s1;
+            last = taken;
+            continue;
+          }
+          const crossing = crosses(s, s + 0.01);
+          if (crossing) {
+            // The plot before runs on to the side street's middle, if it ended near; the next starts there.
+            const middle = (crossing[0] + crossing[1]) / 2;
+            if (last && crossing[0] - last.s1 < PLOT_GAP_MERGE) last.s1 = middle;
+            s = crossing[1];
+            last = { key, s0: middle, s1: middle, depth: 0 };
+            continue;
+          }
+          // A building that may stand here, and its own variant of it: the model says how much ground
+          // it takes.
+          const spot = pointAt(street, arcs, s);
+          const ring = Math.hypot(spot.x - site.x, spot.z - site.z) / site.radius;
+          if (pending && !choicesFor(street.kind, ring).includes(pending.entry) && !choicesFor(street.kind, ring, false).includes(pending.entry)) pending = null;
+          if (!pending) {
+            const choices = owedPass ? choicesFor(street.kind, ring).filter(isOwed) : choicesFor(street.kind, ring, !owedGaveUp);
+            owedGaveUp = false;
+            if (choices.length === 0) {
+              s += 2.5;
+              continue;
+            }
+            const entry = pickFrom(choices);
+            const variant = Math.floor(rng() * BUILDING_VARIANT_SPACE);
+            const model = measureOnce(entry.building, variant);
+            const plot = entry.building.plot;
+            pending = {
+              entry,
+              variant,
+              width: model.halfWidth * 2,
+              depth: model.halfDepth * 2,
+              // The plot's ground at its sides, rolled once for this house wherever it is tried.
+              sides: plot ? between(plot.sides) : 0,
+              setback: between(houseStyle.setback),
+              along: plot ? pickOf(plot.at.along) : "centre",
+              place: plot ? pickOf(plot.at.depth) : "front",
+              tries: 0,
+            };
+            if (!owedPass && rng() >= tier.plotFill) {
+              // Left as open ground.
+              s += (pending.width + pending.sides * 2) * 0.8;
+              pending = null;
+              last = null;
+              continue;
+            }
+          }
+          const { entry, variant, width, depth, setback, along, place } = pending;
+          const building = entry.building;
+          /** The house here on a plot `sides` wide at each side, back to the row's line: its plot's
+           *  frontage if it stands, else null. */
+          const tryPlot = (sides: number): number | null => {
+            // Along the street: the plot's frontage, the house across it as its building says - left
+            // as seen from the street is back along the street on its left side, on along it on its right.
+            const frontage = width + sides * 2;
+            const s1 = s + frontage;
+            // (It may run on past the street's end - into the junction at the centre: what ground
+          // there is past it is another row's or a street's, and the plot simply stops.)
+          if (crosses(s, s1) || sidePlans.some((plan) => s < plan.s1 && s1 > plan.s0)) return null;
+            const leftEnd = side > 0 ? s + width / 2 : s1 - width / 2;
+            const rightEnd = side > 0 ? s1 - width / 2 : s + width / 2;
+            const houseS = along === "left" ? leftEnd : along === "right" ? rightEnd : s + frontage / 2;
+            const at = pointAt(street, arcs, Math.min(total, houseS));
+            // Normal pointing away from the street on this side; the house faces back along it.
+            const nx = -at.tz * side;
+            const nz = at.tx * side;
+            // From the street back: its front wall `setback` past the street's level ground, its yard
+            // what is left to the row's back line - at least what its building needs - and a house
+            // standing back or in the middle has all or half of it in front.
+            const yard = rowDepth - (streetHalf + setback - front) - depth;
+            // (One still owed - the style's min - takes what yard the row leaves: a village has its inn.)
+          const owed = (built.get(entry) ?? 0) < entry.min;
+          if (yard < (owed ? 0 : building.plot?.yard ?? 0)) return null;
+            const yardInFront = place === "back" ? yard : place === "middle" ? yard / 2 : 0;
+            const offset = streetHalf + setback + yardInFront + depth / 2;
+            const x = at.x + nx * offset;
+            const z = at.z + nz * offset;
+            const ux = at.tx;
+            const uz = at.tz;
+            const hw = width / 2;
+            const hd = depth / 2;
+            // (Inside the outline: its plot is - see territory.holds below.)
+            const fromCentre = Math.hypot(x - site.x, z - site.z);
+            if (fromCentre - Math.max(hw, hd) < square.radius + 2) return null;
+            // The floor is at street level (see HOUSE_FLOOR_ABOVE_STREET). Footprint - corners, edge
+            // midpoints and centre - has to be dry, and near enough that level to be flattened to it.
+            const floor = at.y + HOUSE_FLOOR_ABOVE_STREET;
+            for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) {
+              const px = x + ux * hw * a - uz * hd * b;
+              const pz = z + uz * hw * a + ux * hd * b;
+              if (!buildable(ground.sample(px, pz), 4)) return null;
+              if (Math.abs(ground.height(px, pz) - floor) > HOUSE_MAX_CUT_FILL) return null;
+            }
+            if (obstaclePoints.some((o) => gapToRectangle(o.x, o.z, x, z, ux, uz, hw, hd) < o.clearance)) return null;
+            // The plot: its stretch of the street side, as deep as the house and its yard reach - and
+            // the whole footprint, with a little room round it, on it and on no other.
+            const plan: LotPlan = { key, s0: s, s1, depth: rowDepth };
+            const points: CellPoint[] = [];
+            for (let a = -1; a <= 1.001; a += Math.min(1, 1.5 / hw)) {
+              for (let b = -1; b <= 1.001; b += Math.min(1, 1.5 / hd)) {
+                points.push({ x: x + ux * (hw + 0.5) * a + nx * (hd + 0.5) * b, z: z + uz * (hw + 0.5) * a + nz * (hd + 0.5) * b });
+              }
+            }
+            const reach = territory.holds(plan, points);
+            if (!reach) return null;
+            plan.s0 = reach.s0;
+            plan.s1 = reach.s1;
+            // A small gap since the last plot is taken into this one: no slivers of nobody's ground.
+            if (!owedPass && last && s - last.s1 < PLOT_GAP_MERGE) plan.s0 = Math.max(plan.s0 - PLOT_GAP_MERGE, last.s1);
+            else if (!owedPass && !last && s < PLOT_GAP_MERGE) plan.s0 = Math.min(plan.s0, 0);
+            const plotIndex = territory.cut(plan);
+            sidePlans.push(plan);
+            last = plan;
+            houses.push({ x, z, y: floor, frontX: -nx, frontZ: -nz, width, depth, building, variant, plot: plotIndex });
+            plotHouse[plotIndex] = houses.length - 1;
+            plotDoor[plotIndex] = { x: x - nx * hd, z: z - nz * hd };
+            built.set(entry, (built.get(entry) ?? 0) + 1);
+            return plan.s1 - s;
+          };
+          // The plot as rolled; failing that as narrow as its kind takes - a house on cramped ground
+          // keeps a narrow plot rather than going.
+          const plotSpec = building.plot;
+          const widths = plotSpec ? [pending.sides, plotSpec.sides[0], pending.sides + CORNER_SHIFT, pending.sides + CORNER_SHIFT * 2] : [0];
+          let frontage: number | null = null;
+          for (const sides of widths) {
+            frontage = tryPlot(sides);
+            if (frontage !== null) break;
+          }
+          s += frontage ?? 2.5;
+          if (frontage === null && pending.tries + 1 >= PENDING_TRIES && (built.get(entry) ?? 0) < entry.min) owedGaveUp = true;
+          if (frontage !== null || ++pending.tries >= PENDING_TRIES) pending = null;
+        }
+        // What is left of the row with no house on it, if too short to be worth leaving open, goes
+        // to the plot beside it: between two plots (split between them), before the first, after
+        // the last - for a main street that is on into the junction, its row carrying on past its
+        // end (plots.ts). Not across a side street leaving.
+        if (owedPass) continue;
+        sidePlans.sort((a, b) => a.s0 - b.s0);
+        const end = total + (street.kind === "main" ? site.radius : 0);
+        for (let i = 0; i < sidePlans.length; i++) {
+          const plan = sidePlans[i];
+          const next = sidePlans[i + 1];
+          if (next && next.s0 - plan.s1 > 0 && next.s0 - plan.s1 < LEFTOVER_MERGE && !crosses(plan.s1, next.s0)) {
+            const middle = (plan.s1 + next.s0) / 2;
+            plan.s1 = middle;
+            next.s0 = middle;
+          }
+          if (i === 0 && plan.s0 > 0 && plan.s0 < LEFTOVER_MERGE && !crosses(0, plan.s0)) plan.s0 = -PLOT_GAP_MERGE;
+          if (!next && total - plan.s1 < LEFTOVER_MERGE && !crosses(plan.s1, total)) plan.s1 = Math.max(plan.s1, end + PLOT_GAP_MERGE);
+        }
+      }
+    }
+    }
+    const { plots, edges: plotEdges } = territory.finish(plotHouse, plotDoor);
+    return { houses, plots, plotEdges, outline };
+  };
+  let cut = cutPlots();
+  // A side street nothing was built along goes, and the land is cut again without it.
+  const bare = streets.flatMap((street, k) => (street.kind === "side" && !cut.plots.some((plot) => plot.street === k && plot.house !== null) ? [k] : []));
+  if (bare.length > 0) {
+    for (const k of bare.reverse()) {
+      streets.splice(k, 1);
+      leaves.splice(k, 1);
+    }
+    cut = cutPlots();
+  }
+  const { houses, plots, plotEdges, outline } = cut;
+
+  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, outline, gates: streetEnds, square, streets, houses, plots, plotEdges };
 }
 
 /** Every settlement's layout. Deterministic from the seed, sites, gates and terrain. */

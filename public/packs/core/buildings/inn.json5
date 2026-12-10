@@ -4,6 +4,8 @@
 {
   name: "Inn",
   type: "house",
+  // Its plot in a settlement: a stable yard behind - the least yard it needs and the ground at each side, metres (see the README).
+  plot: { yard: 12, sides: [2, 5] },
   house: {
     tile: [2.6, 3.0],
     // Big enough for a two-storey taproom, its stair and gallery, a kitchen and guest rooms.

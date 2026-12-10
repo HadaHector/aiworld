@@ -3,9 +3,9 @@
 // square, and in a town a town hall. Any size.
 {
   tiers: {
-    hamlet: { radius: 60, sideStreetChance: 0.3, sideStreetLength: [22, 40], plotFill: 0.75, squareRadius: 8 },
-    village: { radius: 85, sideStreetChance: 0.6, sideStreetLength: [28, 55], plotFill: 0.85, squareRadius: 11 },
-    town: { radius: 110, sideStreetChance: 0.8, sideStreetLength: [32, 70], plotFill: 0.9, squareRadius: 14 },
+    hamlet: { radius: 60, sideStreetChance: 0.3, sideStreetLength: [22, 40], plotFill: 0.75, squareRadius: 6 },
+    village: { radius: 85, sideStreetChance: 0.6, sideStreetLength: [28, 55], plotFill: 0.85, squareRadius: 6 },
+    town: { radius: 110, sideStreetChance: 0.8, sideStreetLength: [32, 70], plotFill: 0.9, squareRadius: 6 },
   },
 
   houses: {
@@ -24,5 +24,8 @@
     ],
     setback: [3.4, 6],
     gap: [1.5, 5],
+    // How far back from its street a row of plots reaches - one line parallel to the street that
+    // every plot along that side goes back to, rolled per side: gardens and yards behind.
+    plotDepth: [34, 50],
   },
 }

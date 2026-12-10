@@ -105,6 +105,7 @@ import {
   type HouseSpec,
   type PartChoice,
   type PitchedRoofSpec,
+  type PlotSpec,
   type RoofType,
   type StoreyKind,
   type WallExtra,
@@ -1044,7 +1045,7 @@ function readRoomType(id: string, obj: RawObject, reader: Reader, props: Map<str
 
 function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<string, BuildingPartDef>, roomById: Map<string, RoomTypeDef>, propById: Map<string, PropDef>): BuildingDef {
   const generator = reader.oneOf(obj, "type", "", BUILDING_GENERATORS);
-  reader.onlyKeys(obj, "", ["name", "type", generator, "spill"]);
+  reader.onlyKeys(obj, "", ["name", "type", generator, "spill", "plot"]);
   const block = reader.object(obj[generator], generator);
   const colorsIn = (obj: RawObject, path: string, key: string): Rgb[] => {
     const list = reader.array(obj, key, path).map((raw, i) => reader.colorValue(raw, `${path}.${key}[${i}]`));
@@ -1427,7 +1428,35 @@ function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<
       parts: { canvas: paintOf("canvas"), inside: paintOf("inside"), poles: paintOf("poles"), rope: paintOf("rope") },
     };
   }
-  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader) };
+  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader), plot: readPlot(obj, reader) };
+}
+
+/** A building's `plot: { yard, sides, at }` - its ground in a settlement past its footprint - or none. */
+function readPlot(obj: RawObject, reader: Reader): PlotSpec | null {
+  if (obj.plot === undefined) return null;
+  const plot = reader.object(obj.plot, "plot");
+  reader.onlyKeys(plot, "plot", ["yard", "sides", "at"]);
+  const metres = (key: string): [number, number] => {
+    const range = reader.range(plot, key, "plot", { allowEqual: true });
+    if (range[0] < 0) reader.fail(`plot.${key}`, "can not be negative");
+    return range;
+  };
+  let along: PlotSpec["at"]["along"] = ["centre"];
+  let depth: PlotSpec["at"]["depth"] = ["front"];
+  if (plot.at !== undefined) {
+    const at = reader.object(plot.at, "plot.at");
+    reader.onlyKeys(at, "plot.at", ["along", "depth"]);
+    const listOf = <T extends string>(key: string, allowed: readonly T[], fallback: T[]): T[] => {
+      if (at[key] === undefined) return fallback;
+      const raw = typeof at[key] === "string" ? [at[key]] : reader.array(at, key, "plot.at");
+      const list = raw.filter((v): v is T => typeof v === "string" && (allowed as readonly string[]).includes(v));
+      if (list.length !== raw.length || list.length === 0) reader.fail(`plot.at.${key}`, `expected one or a list of ${allowed.join(", ")}`);
+      return list.length > 0 ? list : fallback;
+    };
+    along = listOf("along", ["left", "centre", "right"] as const, along);
+    depth = listOf("depth", ["front", "middle", "back"] as const, depth);
+  }
+  return { yard: reader.number(plot, "yard", "plot", { min: 0 }), sides: metres("sides"), at: { along, depth } };
 }
 
 /** A buildingParts/ file - see BuildingPartDef. Named by `type` like a building, its settings under
@@ -2956,7 +2985,7 @@ function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildin
   if (Object.keys(tiers).length === 0) reader.fail("tiers", "needs at least one tier");
 
   const houses = reader.object(obj.houses, "houses");
-  reader.onlyKeys(houses, "houses", ["buildings", "setback", "gap"]);
+  reader.onlyKeys(houses, "houses", ["buildings", "setback", "gap", "plotDepth"]);
   const buildingList = reader.array(houses, "buildings", "houses").flatMap((raw, i) => {
     const path = `houses.buildings[${i}]`;
     const entry = reader.object(raw, path);
@@ -2990,6 +3019,7 @@ function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildin
       buildings: buildingList,
       setback: reader.range(houses, "setback", "houses", { allowEqual: true }),
       gap: reader.range(houses, "gap", "houses", { allowEqual: true }),
+      plotDepth: houses.plotDepth === undefined ? [30, 45] : reader.range(houses, "plotDepth", "houses", { allowEqual: true }),
     },
   };
 }

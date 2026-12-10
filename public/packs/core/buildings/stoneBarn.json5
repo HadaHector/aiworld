@@ -3,6 +3,8 @@
 {
   name: "Stone Barn",
   type: "house",
+  // Its plot in a settlement: a yard round it for carts and stacks - the least yard it needs and the ground at each side, metres (see the README); it stands to one side, its yard beside it.
+  plot: { yard: 10, sides: [3, 6], at: { along: ["left", "right"], depth: ["front", "middle"] } },
   house: {
     tile: [3.0, 3.4],
     width: [3, 4],

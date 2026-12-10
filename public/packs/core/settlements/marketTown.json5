@@ -3,8 +3,8 @@
 // the square. Out at the edge it thins into cottages and the odd farm. Villages and towns only.
 {
   tiers: {
-    village: { radius: 90, sideStreetChance: 0.75, sideStreetLength: [28, 55], plotFill: 0.92, squareRadius: 13 },
-    town: { radius: 120, sideStreetChance: 0.9, sideStreetLength: [32, 70], plotFill: 0.95, squareRadius: 16 },
+    village: { radius: 90, sideStreetChance: 0.75, sideStreetLength: [28, 55], plotFill: 0.92, squareRadius: 6 },
+    town: { radius: 120, sideStreetChance: 0.9, sideStreetLength: [32, 70], plotFill: 0.95, squareRadius: 6 },
   },
 
   houses: {
@@ -28,5 +28,8 @@
     // Close to the street and close together.
     setback: [3.4, 4.5],
     gap: [0.8, 2.5],
+    // How far back from its street a row of plots reaches - one line parallel to the street that
+    // every plot along that side goes back to, rolled per side: town plots: a narrow house and a long yard behind.
+    plotDepth: [32, 45],
   },
 }

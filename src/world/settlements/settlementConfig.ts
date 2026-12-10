@@ -52,8 +52,11 @@ export interface HouseStyle {
   /** Front wall this far back from the street's level edge. At least far enough that the whole
    *  footprint is past where a plot's levelling fades out next to a street (terrainSampler.ts). */
   setback: [number, number];
-  /** Gap between neighbouring houses along a street. */
+  /** Gap between neighbouring houses along a street (those with no plot of their own). */
   gap: [number, number];
+  /** How deep a row of plots reaches back from its street, rolled per side of each street: the line
+   *  parallel to the street every plot along that side goes back to (see plots.ts). */
+  plotDepth: [number, number];
 }
 
 /** What settlements in a biome look like. Several biomes may share one. A style builds only the
@@ -149,7 +152,8 @@ export const STREET_JOIN_MAX_GRADE = 0.1;
 export const STREET_PROFILE_MAX_GRADE = 0.16;
 /** Side streets branch off a main street about this often. */
 export const SIDE_STREET_SPACING: [number, number] = [28, 45];
-/** A side street keeps this far clear of every other street but the one it branches from. */
+/** A side street keeps at least this far clear of every other street but the one it branches from
+ *  (and a row of plots: see settlementLayout.ts). */
 export const SIDE_STREET_CLEARANCE = 14;
 
 // --- Houses ---

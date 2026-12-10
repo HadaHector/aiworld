@@ -4,6 +4,8 @@
 {
   name: "Shop House",
   type: "house",
+  // Its plot in a settlement: a narrow yard behind, shoulder to shoulder with its neighbours - the least yard it needs and the ground at each side, metres (see the README).
+  plot: { yard: 6, sides: [0, 0.5] },
   house: {
     tile: [2.6, 3.0],
     // Three deep, so the arcade is a third of the ground floor, not half of it.

@@ -4,6 +4,8 @@
 {
   name: "Workshop",
   type: "house",
+  // Its plot in a settlement: a work yard behind - the least yard it needs and the ground at each side, metres (see the README).
+  plot: { yard: 4, sides: [1, 2] },
   house: {
     tile: [2.6, 3.0],
     width: [3, 4],

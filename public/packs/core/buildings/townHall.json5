@@ -4,6 +4,8 @@
 {
   name: "Town Hall",
   type: "house",
+  // Its plot in a settlement: a little ground round it - the least yard it needs and the ground at each side, metres (see the README).
+  plot: { yard: 4, sides: [2, 4] },
   house: {
     tile: [2.8, 3.2],
     // Big - but how big varies from town to town.
