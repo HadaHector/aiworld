@@ -6,6 +6,13 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
+## 2026-12-10
+
+- **World, Assets, Gameplay, Narrative.** Settlements are cut into plots along their streets (public/packs/README.md):
+  buildings have a `plot` spec (yard, sides, `fence`, `rearGate`), styles have `plotDepth`, `houses.fences` and
+  `houses.gates`. Far fewer houses, and squares are small for now (`squareRadius` 6).
+  `scripts/tools/townMap.mjs` draws towns to PNG.
+
 ## 2026-12-09
 
 - **World, Assets.** New in compounds (FEATURES.md): the `lane` arrangement with fields, `row` and `field` prop
