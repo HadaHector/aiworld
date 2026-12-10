@@ -3,8 +3,18 @@
 {
   name: "Cottage",
   type: "house",
-  // Its plot in a settlement: a garden behind, a path down each side - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README).
-  plot: { yard: 8, sides: [1.5, 4], fence: [{ wall: "railFence", chance: 0.45 }, { wall: "drystoneWall", chance: 0.15 }], rearGate: 0.3 },
+  // Its plot in a settlement: a garden behind, a path down each side - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 8, sides: [1.5, 4], fence: [{ wall: "railFence", chance: 0.45 }, { wall: "drystoneWall", chance: 0.15 }], rearGate: 0.3, ground: { front: "track", back: "grass" },
+    props: [
+      { prop: "bench", chance: 0.4, yard: "front", at: "house" },
+      { prop: "barrel", count: [0, 1], yard: "front", at: "house" },
+      { prop: "firewoodStack", chance: 0.8, yard: "back", at: "house" },
+      { group: "woodCorner", chance: 0.4, yard: "back", at: "house" },
+      { prop: "barrel", count: [0, 1], yard: "back", at: "house" },
+      { prop: "sack", count: [0, 2], yard: "back", at: "house" },
+      { prop: "well", chance: 0.25, yard: "back", at: "open" },
+    ],
+  },
   house: {
     // A tile is one bay of wall: the plan is made of them, and each can hold a window.
     tile: [2.6, 3.0],

@@ -96,9 +96,30 @@ export function generateBuilding(def: BuildingDef, seed: number, variant: number
  * halfDepth - worked out the way the model is, every roll the same, but with no geometry kept: what
  * a settlement needs to fit it to a plot, at a fraction of the cost of building it.
  */
-export function measureBuilding(def: BuildingDef, seed: number, variant: number): { halfWidth: number; halfDepth: number; door: { x: number; z: number } } {
-  const { halfWidth, halfDepth, door } = generate(def, seed, variant, false, true);
-  return { halfWidth, halfDepth, door };
+export function measureBuilding(def: BuildingDef, seed: number, variant: number): { halfWidth: number; halfDepth: number; door: { x: number; z: number }; doors: BuildingDoor[] } {
+  const { halfWidth, halfDepth, door, interior } = generate(def, seed, variant, false, true);
+  // Its front door (out toward +z), and every other way out its interior has.
+  const doors: BuildingDoor[] = [{ x: door.x, z: door.z, nx: 0, nz: 1 }];
+  if (interior) {
+    const { X0, Z0, tile } = interior;
+    for (const exit of interior.exits) {
+      const out =
+        exit.dir === "px" ? { x: X0 + (exit.i + 1) * tile, z: exit.along, nx: 1, nz: 0 }
+        : exit.dir === "nx" ? { x: X0 + exit.i * tile, z: exit.along, nx: -1, nz: 0 }
+        : exit.dir === "pz" ? { x: exit.along, z: Z0 + (exit.j + 1) * tile, nx: 0, nz: 1 }
+        : { x: exit.along, z: Z0 + exit.j * tile, nx: 0, nz: -1 };
+      if (!doors.some((d) => Math.hypot(d.x - out.x, d.z - out.z) < 0.5)) doors.push(out);
+    }
+  }
+  return { halfWidth, halfDepth, door, doors };
+}
+
+/** A way out of a building, in its own space: where on its wall, and which way it opens (out). */
+export interface BuildingDoor {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
 }
 
 function generate(def: BuildingDef, seed: number, variant: number, far: boolean, measure: boolean): BuildingModel {

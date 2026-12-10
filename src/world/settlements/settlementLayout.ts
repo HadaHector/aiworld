@@ -1,6 +1,8 @@
 import type { WallRun } from "../features/compound";
 import type { PlacedProp } from "../props/propGroups";
 import { planPlotFences } from "./plotFences";
+import { frontYards, type FrontYard } from "./yards";
+import { placeYardProps } from "./plotProps";
 import type { CellPoint } from "../cells/cellGrid";
 import type { TerrainSample, TerrainSampler } from "../terrain/terrainSampler";
 import type { RoadLine } from "../roads/roadField";
@@ -10,7 +12,7 @@ import { deriveSeed, mulberry32 } from "../rng";
 import type { SettlementSite } from "./settlementSites";
 import { chooseGate, type SettlementGate } from "./gates";
 import type { BuildingDef } from "../buildings/buildingTypes";
-import { measureBuilding } from "../buildings/buildingGenerator";
+import { measureBuilding, type BuildingDoor } from "../buildings/buildingGenerator";
 import type { PlotAlong, PlotDepth } from "../buildings/buildingTypes";
 import { measureTerritory, plotFront, type LotPlan, type Plot, type PlotEdge, type PlotLine, type SideKey } from "./plots";
 
@@ -78,6 +80,9 @@ export interface House {
   variant: number;
   /** Its plot (an index into its layout's plots), or none - a building in a compound. */
   plot?: number;
+  /** Its ways out, in the world: where each is on its walls and which way it opens - the front door
+   *  first. Not for a building in a compound. */
+  doors?: { x: number; z: number; nx: number; nz: number }[];
 }
 
 export interface SettlementSquare {
@@ -106,6 +111,11 @@ export interface SettlementLayout {
   /** The fences round its plots, and the gates in them (see plotFences.ts). */
   fences: WallRun[];
   fenceGates: PlacedProp[];
+  /** Its plots' front yards, between street and house - graded and painted (see yards.ts). */
+  frontYards: FrontYard[];
+  /** What stands about its yards (see plotProps.ts) - on the ground as it lies, set on it once the
+   *  ground is final. */
+  yardProps: PlacedProp[];
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -709,6 +719,7 @@ function layoutSettlement(
           along: PlotAlong;
           place: PlotDepth;
           tries: number;
+          doors: BuildingDoor[];
         } | null = null;
         /** Whether an owed building just gave up here: the next pick is from the ordinary choices. */
         let owedGaveUp = false;
@@ -756,6 +767,7 @@ function layoutSettlement(
               along: plot ? pickOf(plot.at.along) : "centre",
               place: plot ? pickOf(plot.at.depth) : "front",
               tries: 0,
+              doors: model.doors,
             };
             if (!owedPass && rng() >= tier.plotFill) {
               // Left as open ground.
@@ -831,9 +843,11 @@ function layoutSettlement(
             const plotIndex = territory.cut(plan);
             sidePlans.push(plan);
             last = plan;
-            houses.push({ x, z, y: floor, frontX: -nx, frontZ: -nz, width, depth, building, variant, plot: plotIndex });
+            // Its doors turned as it is: its +z to its front (-n), its +x to (front z, -front x).
+            const doors = pending!.doors.map((d) => ({ x: x - nz * d.x - nx * d.z, z: z + nx * d.x - nz * d.z, nx: -nz * d.nx - nx * d.nz, nz: nx * d.nx - nz * d.nz }));
+            houses.push({ x, z, y: floor, frontX: -nx, frontZ: -nz, width, depth, building, variant, plot: plotIndex, doors });
             plotHouse[plotIndex] = houses.length - 1;
-            plotDoor[plotIndex] = { x: x - nx * hd, z: z - nz * hd };
+            plotDoor[plotIndex] = { x: doors[0].x, z: doors[0].z };
             built.set(entry, (built.get(entry) ?? 0) + 1);
             return plan.s1 - s;
           };
@@ -885,9 +899,11 @@ function layoutSettlement(
     cut = cutPlots();
   }
   const { houses, plots, plotEdges, outline } = cut;
+  const yards = frontYards(plots, houses, streets);
   const { fences, gates: fenceGates } = planPlotFences(plots, plotEdges, houses, houseStyle, seed, mulberry32(deriveSeed(plotSeed, 3)));
+  const yardProps = placeYardProps(plots, houses, yards, fenceGates, seed, mulberry32(deriveSeed(plotSeed, 4)), sampleTerrain);
 
-  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, outline, gates: streetEnds, square, streets, houses, plots, plotEdges, fences, fenceGates };
+  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, outline, gates: streetEnds, square, streets, houses, plots, plotEdges, fences, fenceGates, frontYards: yards, yardProps };
 }
 
 /** Every settlement's layout. Deterministic from the seed, sites, gates and terrain. */

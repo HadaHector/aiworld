@@ -631,7 +631,7 @@ export function createTerrainSampler(seed: number, content: WorldContent): Terra
     layout.props.push(...fixtures.props);
     layout.walls.push(...fixtures.walls);
   }
-  spillField = createSpillField(compoundLayouts, spillMaterials(content));
+  spillField = createSpillField(compoundLayouts, spillMaterials(content), settlementLayouts);
   // (The caves' mouths, and the mines' adits their features sited.)
   const caveMouths = [...caves.mouths, ...adits.map((a) => a.mouth)].map((m, id) => ({ ...m, id }));
   mouthClear = caveMouthClearance(caveMouths);

@@ -4,8 +4,14 @@
 {
   name: "Shop House",
   type: "house",
-  // Its plot in a settlement: a narrow yard behind, shoulder to shoulder with its neighbours - the least yard it needs and the ground at each side, metres (see the README).
-  plot: { yard: 6, sides: [0, 0.5] },
+  // Its plot in a settlement: a narrow yard behind, shoulder to shoulder with its neighbours - the least yard it needs and the ground at each side, metres, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 6, sides: [0, 0.5], ground: { front: "track" },
+    props: [
+      { prop: "crate", count: [0, 2], yard: "front", at: "house" },
+      { prop: "barrel", count: [0, 1], yard: "front", at: "house" },
+      { prop: "crate", count: [0, 2], yard: "back", at: "house" },
+    ],
+  },
   house: {
     tile: [2.6, 3.0],
     // Three deep, so the arcade is a third of the ground floor, not half of it.

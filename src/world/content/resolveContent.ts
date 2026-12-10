@@ -106,6 +106,8 @@ import {
   type PartChoice,
   type PitchedRoofSpec,
   type PlotSpec,
+  type YardPropSpec,
+  YARD_PROP_SPOTS,
   type RoofType,
   type StoreyKind,
   type WallExtra,
@@ -391,7 +393,7 @@ export function resolveContent(packs: PackSource[], config: WorldConfig = DEFAUL
       }
     }
   }
-  const buildingReads = readAll("buildings", (e, o, r) => ({ file: e.file, def: readBuilding(e.id, o, r, partById, roomById, propById) }));
+  const buildingReads = readAll("buildings", (e, o, r) => ({ file: e.file, def: readBuilding(e.id, o, r, partById, roomById, propById, groupById) }));
   const buildings = buildingReads.map((read) => read.def);
   for (const { file, def } of buildingReads) {
     for (const part of HOUSE_PARTS) {
@@ -510,6 +512,12 @@ export function resolveContent(packs: PackSource[], config: WorldConfig = DEFAUL
   for (const { file, kind } of featureReads) if (kind.ground) checkMaterial(file, "ground.material", kind.ground.materialId);
   for (const { file, kind } of featureReads) if (kind.compound?.pads.spill) checkMaterial(file, "compound.pads.spill.material", kind.compound.pads.spill.material);
   for (const { file, def } of [...propReads, ...buildingReads]) if (def.spill) checkMaterial(file, "spill.material", def.spill.material);
+  for (const { file, def } of buildingReads) {
+    for (const key of ["front", "back"] as const) {
+      const material = def.plot?.ground[key];
+      if (material) checkMaterial(file, `plot.ground.${key}`, material);
+    }
+  }
   const families = new Set(materials.flatMap((m) => (m.family ? [m.family] : [])));
   const checkBiome = (file: string, biome: BiomeDefinition, report: (issue: ContentIssue) => void): void => {
     const material = (path: string, id: string): void => {
@@ -1043,7 +1051,7 @@ function readRoomType(id: string, obj: RawObject, reader: Reader, props: Map<str
   };
 }
 
-function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<string, BuildingPartDef>, roomById: Map<string, RoomTypeDef>, propById: Map<string, PropDef>): BuildingDef {
+function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<string, BuildingPartDef>, roomById: Map<string, RoomTypeDef>, propById: Map<string, PropDef>, groupById: Map<string, PropGroupDef>): BuildingDef {
   const generator = reader.oneOf(obj, "type", "", BUILDING_GENERATORS);
   reader.onlyKeys(obj, "", ["name", "type", generator, "spill", "plot"]);
   const block = reader.object(obj[generator], generator);
@@ -1428,14 +1436,42 @@ function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<
       parts: { canvas: paintOf("canvas"), inside: paintOf("inside"), poles: paintOf("poles"), rope: paintOf("rope") },
     };
   }
-  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader), plot: readPlot(obj, reader, propById) };
+  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader), plot: readPlot(obj, reader, propById, groupById) };
 }
 
 /** A building's `plot: { yard, sides, at }` - its ground in a settlement past its footprint - or none. */
-function readPlot(obj: RawObject, reader: Reader, propById: Map<string, PropDef>): PlotSpec | null {
+function readPlot(obj: RawObject, reader: Reader, propById: Map<string, PropDef>, groupById: Map<string, PropGroupDef>): PlotSpec | null {
   if (obj.plot === undefined) return null;
   const plot = reader.object(obj.plot, "plot");
-  reader.onlyKeys(plot, "plot", ["yard", "sides", "at", "fence", "rearGate"]);
+  reader.onlyKeys(plot, "plot", ["yard", "sides", "at", "fence", "rearGate", "ground", "props"]);
+  const props = reader.optionalArray(plot, "props", "plot").flatMap((raw, i): YardPropSpec[] => {
+    const path = `plot.props[${i}]`;
+    const entry = reader.object(raw, path);
+    reader.onlyKeys(entry, path, ["prop", "group", "count", "chance", "yard", "at"]);
+    let placed: YardPropSpec["placed"] | null = null;
+    if ((entry.prop === undefined) === (entry.group === undefined)) reader.fail(path, "names a `prop` or a `group`, one of them");
+    else if (entry.prop !== undefined) {
+      const prop = propById.get(reader.string(entry, "prop", path));
+      if (prop) placed = { kind: "prop", prop };
+      else reader.fail(`${path}.prop`, `no prop "${String(entry.prop)}"`);
+    } else {
+      const group = groupById.get(reader.string(entry, "group", path));
+      if (group) placed = { kind: "group", group };
+      else reader.fail(`${path}.group`, `no prop group "${String(entry.group)}"`);
+    }
+    const count: [number, number] = entry.count === undefined ? [1, 1] : reader.range(entry, "count", path, { allowEqual: true });
+    if (count[0] < 0 || !Number.isInteger(count[0]) || !Number.isInteger(count[1])) reader.fail(`${path}.count`, `expected whole numbers, got [${count[0]}, ${count[1]}]`);
+    const yard = reader.oneOf(entry, "yard", path, ["front", "back"] as const);
+    const at = entry.at === undefined ? "open" : reader.oneOf(entry, "at", path, YARD_PROP_SPOTS);
+    const chance = reader.optionalNumber(entry, "chance", path, 1, { min: 0, max: 1 });
+    return placed ? [{ placed, count, chance, yard, at }] : [];
+  });
+  const ground: PlotSpec["ground"] = { front: null, back: null };
+  if (plot.ground !== undefined) {
+    const g = reader.object(plot.ground, "plot.ground");
+    reader.onlyKeys(g, "plot.ground", ["front", "back"]);
+    for (const key of ["front", "back"] as const) if (g[key] !== undefined && g[key] !== null) ground[key] = reader.string(g, key, "plot.ground");
+  }
   const fence: PlotSpec["fence"] = plot.fence === undefined ? [] : reader.array(plot, "fence", "plot").flatMap((raw, i) => {
     const path = `plot.fence[${i}]`;
     const entry = reader.object(raw, path);
@@ -1468,7 +1504,7 @@ function readPlot(obj: RawObject, reader: Reader, propById: Map<string, PropDef>
     along = listOf("along", ["left", "centre", "right"] as const, along);
     depth = listOf("depth", ["front", "middle", "back"] as const, depth);
   }
-  return { yard: reader.number(plot, "yard", "plot", { min: 0 }), sides: metres("sides"), at: { along, depth }, fence, rearGate: reader.optionalNumber(plot, "rearGate", "plot", 0, { min: 0, max: 1 }) };
+  return { yard: reader.number(plot, "yard", "plot", { min: 0 }), sides: metres("sides"), at: { along, depth }, fence, rearGate: reader.optionalNumber(plot, "rearGate", "plot", 0, { min: 0, max: 1 }), ground, props };
 }
 
 /** A buildingParts/ file - see BuildingPartDef. Named by `type` like a building, its settings under

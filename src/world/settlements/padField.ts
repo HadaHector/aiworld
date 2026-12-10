@@ -1,6 +1,7 @@
 import type { House, SettlementLayout } from "./settlementLayout";
 import type { CompoundLayout } from "../features/compound";
 import { polygonGap } from "../features/yardShape";
+import { polygonGapAny } from "./yards";
 import type { CellPoint } from "../cells/cellGrid";
 import { PAD_BLEND_MAX, PAD_BLEND_MIN, PAD_PAINT_OFFSET, PAD_SIDE_SLOPE } from "./settlementConfig";
 
@@ -29,6 +30,20 @@ export interface Pad {
   /** A line it never levels past: from (x, z) on along (ux, uz) its pull fades out over a few metres -
    *  a mine's pads stop at its adit's slip's foot, leaving the hill the adit goes into as it is. */
   stop?: { x: number; z: number; ux: number; uz: number };
+  /** Any polygon of ground (a front yard - see yards.ts), not only a convex one, its corners in the
+   *  world: the pad is inside it, and `radius` reaches round it from (x, z). */
+  area?: CellPoint[];
+  /** Not one level but a ramp: `y0` at (x, z), rising to `y1` `length` metres on along (ux, uz) -
+   *  a front yard, from its street up to its house. */
+  ramp?: { x: number; z: number; ux: number; uz: number; length: number; y0: number; y1: number };
+}
+
+/** The level a pad brings the ground at (x, z) to: its own, or its ramp's there. */
+function heightOf(pad: Pad, x: number, z: number): number {
+  const r = pad.ramp;
+  if (!r) return pad.y;
+  const t = Math.min(1, Math.max(0, ((x - r.x) * r.ux + (z - r.z) * r.uz) / r.length));
+  return r.y0 + (r.y1 - r.y0) * t;
 }
 
 /** A pad's pull fades out from its `stop` line to this far past it (a mine's slip, hidden). */
@@ -99,6 +114,7 @@ function bucketKey(gx: number, gz: number): number {
 function gapTo(pad: Pad, x: number, z: number): number {
   const dx = x - pad.x;
   const dz = z - pad.z;
+  if (pad.area) return polygonGapAny(pad.area, x, z);
   if (pad.polygon) return polygonGap(pad.polygon, x, z);
   if (pad.radius > 0) return Math.max(0, Math.hypot(dx, dz) - pad.radius);
   const along = Math.abs(dx * pad.ux + dz * pad.uz) - pad.hw;
@@ -111,11 +127,21 @@ function housePad(house: House): Pad {
   return { x: house.x, z: house.z, y: house.y, ux: -house.frontZ, uz: house.frontX, hw: house.width / 2, hd: house.depth / 2, radius: 0 };
 }
 
-/** Every settlement's square and house plots. */
+/** Every settlement's square, houses and front yards. A house and its yard are not painted as the
+ *  street: their yards' own ground paints them (yards.ts, spill.ts). */
 export function settlementPads(layouts: SettlementLayout[]): Pad[] {
   return layouts.flatMap((layout) => {
     const { square } = layout;
-    return [{ x: square.x, z: square.z, y: square.y, ux: 1, uz: 0, hw: 0, hd: 0, radius: square.radius }, ...layout.houses.map(housePad)];
+    return [
+      { x: square.x, z: square.z, y: square.y, ux: 1, uz: 0, hw: 0, hd: 0, radius: square.radius },
+      ...layout.houses.map((house) => ({ ...housePad(house), unpainted: true })),
+      ...layout.frontYards.map((yard): Pad => {
+        const cx = yard.outline.reduce((sum, q) => sum + q.x, 0) / yard.outline.length;
+        const cz = yard.outline.reduce((sum, q) => sum + q.z, 0) / yard.outline.length;
+        const radius = Math.max(...yard.outline.map((q) => Math.hypot(q.x - cx, q.z - cz)));
+        return { x: cx, z: cz, y: yard.ramp.y1, ux: 1, uz: 0, hw: 0, hd: 0, radius, area: yard.outline, ramp: yard.ramp, unpainted: true };
+      }),
+    ];
   });
 }
 
@@ -184,7 +210,7 @@ export function createPadField(pads: Pad[]): PadField {
         best = pad;
       }
     }
-    return best ? { gap: bestGap, height: best.y, firm: best.firm === true, blend: best.blend ?? DEFAULT_PAD_BLEND } : null;
+    return best ? { gap: bestGap, height: heightOf(best, x, z), firm: best.firm === true, blend: best.blend ?? DEFAULT_PAD_BLEND } : null;
   }
 
   const levelled = { height: 0, gap: 0, edge: Infinity };
@@ -203,7 +229,8 @@ export function createPadField(pads: Pad[]): PadField {
       near = true;
       edge = Math.min(edge, gap);
       if (!pad.unpainted) nearest = Math.min(nearest, gap);
-      const margin = padMargin(pad.blend ?? DEFAULT_PAD_BLEND, height - pad.y);
+      const padHeight = heightOf(pad, x, z);
+      const margin = padMargin(pad.blend ?? DEFAULT_PAD_BLEND, height - padHeight);
       if (gap >= margin) continue;
       const stopped = pad.stop ? 1 - smoothstep(0, STOP_FADE, (x - pad.stop.x) * pad.stop.ux + (z - pad.stop.z) * pad.stop.uz) : 1;
       const pull = (1 - smoothstep(0, margin, gap)) * (pad.firm ? 1 : roadClear) * stopped;
@@ -212,7 +239,7 @@ export function createPadField(pads: Pad[]): PadField {
       // and a firm one (a prop's, on a yard) more again.
       const weight = (pull * (pad.firm ? FIRM_WEIGHT : 1)) / (gap * gap + 0.0001);
       weights += weight;
-      weighted += weight * pad.y;
+      weighted += weight * padHeight;
       strength = Math.max(strength, pull);
     }
     if (!near) return null;

@@ -5,8 +5,14 @@
 {
   name: "Town House",
   type: "house",
-  // Its plot in a settlement: a long narrow yard behind, shoulder to shoulder with its neighbours - the least yard it needs and the ground at each side, metres (see the README).
-  plot: { yard: 8, sides: [0, 0.5] },
+  // Its plot in a settlement: a long narrow yard behind, shoulder to shoulder with its neighbours - the least yard it needs and the ground at each side, metres, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 8, sides: [0, 0.5], ground: { front: "track" },
+    props: [
+      { prop: "barrel", count: [0, 1], yard: "front", at: "house" },
+      { prop: "barrel", count: [0, 1], yard: "back", at: "house" },
+      { prop: "sack", count: [0, 2], yard: "back", at: "house" },
+    ],
+  },
   house: {
     // A tile is one bay of wall: the plan is made of them, and each can hold a window.
     tile: [2.6, 3.0],

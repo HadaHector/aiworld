@@ -3,8 +3,20 @@
 {
   name: "Farmhouse",
   type: "house",
-  // Its plot in a settlement: a farmyard behind and beside it - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README); it stands standing back behind its farmyard, or in the middle of it.
-  plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] }, fence: [{ wall: "drystoneWall", chance: 0.4 }, { wall: "railFence", chance: 0.45 }], rearGate: 0.8 },
+  // Its plot in a settlement: a farmyard behind and beside it - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back, the ground of its yards in front and behind, and what stands about them (see the README); it stands standing back behind its farmyard, or in the middle of it.
+  plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] }, fence: [{ wall: "drystoneWall", chance: 0.4 }, { wall: "railFence", chance: 0.45 }], rearGate: 0.8, ground: { front: "track", back: "grass" },
+    props: [
+      { prop: "bench", chance: 0.4, yard: "front", at: "house" },
+      { prop: "sack", count: [0, 2], yard: "front", at: "house" },
+      { prop: "firewoodStack", count: [1, 2], yard: "back", at: "house" },
+      { group: "woodCorner", chance: 0.6, yard: "back", at: "house" },
+      { prop: "well", chance: 0.6, yard: "back", at: "open" },
+      { prop: "trough", chance: 0.6, yard: "back", at: "open" },
+      { prop: "dungHeap", chance: 0.6, yard: "back", at: "edge" },
+      { prop: "haystack", chance: 0.5, yard: "back", at: "edge" },
+      { group: "fodderPile", count: [1, 2], yard: "back", at: "edge" },
+    ],
+  },
   house: {
     tile: [2.6, 3.0],
     width: [4, 5],
