@@ -25,7 +25,7 @@ import {
   type TreeRules,
 } from "../foliage/foliageConfig";
 import type { Voice } from "../naming/nameGenerator";
-import { PAD_BLEND_MAX, PAD_BLEND_MIN, PAD_SIDE_SLOPE, SETTLEMENT_TIERS, STREET_KINDS, type SettlementStyle, type SettlementTier, type SettlementTierDef } from "../settlements/settlementConfig";
+import { PAD_BLEND_MAX, PAD_BLEND_MIN, PAD_SIDE_SLOPE, SETTLEMENT_TIERS, STREET_KINDS, type HouseStyle, type SettlementStyle, type SettlementTier, type SettlementTierDef } from "../settlements/settlementConfig";
 import type { ColorTuple } from "../terrain/pipeline/pipelineTypes";
 import { coolNightTone, deriveNightIntensity } from "../lighting/dayNightMath";
 import { ContentError, isObject, joinPath, Reader, type ContentIssue, type RawObject } from "./contentReader";
@@ -406,7 +406,7 @@ export function resolveContent(packs: PackSource[], config: WorldConfig = DEFAUL
     }
   }
   const buildingById = new Map(buildings.map((building) => [building.id, building]));
-  const settlementStyles = readAll("settlements", (e, o, r) => readSettlementStyle(e.id, o, r, buildingById));
+  const settlementStyles = readAll("settlements", (e, o, r) => readSettlementStyle(e.id, o, r, buildingById, propById));
   const featureReads = readAll("features", (e, o, r) => ({ file: e.file, kind: readFeatureKind(e.id, o, r, buildingById, propById, groupById) }));
   const featureKinds = featureReads.map((read) => read.kind);
   const featureIds = new Set(featureKinds.map((kind) => kind.id));
@@ -1428,14 +1428,26 @@ function readBuilding(id: string, obj: RawObject, reader: Reader, partById: Map<
       parts: { canvas: paintOf("canvas"), inside: paintOf("inside"), poles: paintOf("poles"), rope: paintOf("rope") },
     };
   }
-  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader), plot: readPlot(obj, reader) };
+  return { id, name: reader.string(obj, "name", ""), generator, boxes, house, mouth, tent, spill: readSpill(obj, reader), plot: readPlot(obj, reader, propById) };
 }
 
 /** A building's `plot: { yard, sides, at }` - its ground in a settlement past its footprint - or none. */
-function readPlot(obj: RawObject, reader: Reader): PlotSpec | null {
+function readPlot(obj: RawObject, reader: Reader, propById: Map<string, PropDef>): PlotSpec | null {
   if (obj.plot === undefined) return null;
   const plot = reader.object(obj.plot, "plot");
-  reader.onlyKeys(plot, "plot", ["yard", "sides", "at"]);
+  reader.onlyKeys(plot, "plot", ["yard", "sides", "at", "fence", "rearGate"]);
+  const fence: PlotSpec["fence"] = plot.fence === undefined ? [] : reader.array(plot, "fence", "plot").flatMap((raw, i) => {
+    const path = `plot.fence[${i}]`;
+    const entry = reader.object(raw, path);
+    reader.onlyKeys(entry, path, ["wall", "chance"]);
+    const wallId = reader.string(entry, "wall", path);
+    const wall = propById.get(wallId);
+    const chance = reader.number(entry, "chance", path, { min: 0, max: 1 });
+    if (!wall) reader.fail(`${path}.wall`, `no prop "${wallId}"`);
+    else if (!isLineProp(wall)) reader.fail(`${path}.wall`, `"${wallId}" is not laid along a line - a wall or a fence is`);
+    return wall && isLineProp(wall) ? [{ wall, chance }] : [];
+  });
+  if (fence.reduce((sum, f) => sum + f.chance, 0) > 1 + 1e-9) reader.fail("plot.fence", "its chances add up to more than 1");
   const metres = (key: string): [number, number] => {
     const range = reader.range(plot, key, "plot", { allowEqual: true });
     if (range[0] < 0) reader.fail(`plot.${key}`, "can not be negative");
@@ -1456,7 +1468,7 @@ function readPlot(obj: RawObject, reader: Reader): PlotSpec | null {
     along = listOf("along", ["left", "centre", "right"] as const, along);
     depth = listOf("depth", ["front", "middle", "back"] as const, depth);
   }
-  return { yard: reader.number(plot, "yard", "plot", { min: 0 }), sides: metres("sides"), at: { along, depth } };
+  return { yard: reader.number(plot, "yard", "plot", { min: 0 }), sides: metres("sides"), at: { along, depth }, fence, rearGate: reader.optionalNumber(plot, "rearGate", "plot", 0, { min: 0, max: 1 }) };
 }
 
 /** A buildingParts/ file - see BuildingPartDef. Named by `type` like a building, its settings under
@@ -2962,7 +2974,7 @@ function readBiome(id: string, obj: RawObject, reader: Reader, defaults: Default
 
 const TIERS: readonly SettlementTier[] = ["hamlet", "village", "town"];
 
-function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildings: Map<string, BuildingDef>): SettlementStyle {
+function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildings: Map<string, BuildingDef>, props: Map<string, PropDef>): SettlementStyle {
   reader.onlyKeys(obj, "", ["tiers", "houses"]);
 
   const tiersRaw = reader.object(obj.tiers, "tiers");
@@ -2985,7 +2997,19 @@ function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildin
   if (Object.keys(tiers).length === 0) reader.fail("tiers", "needs at least one tier");
 
   const houses = reader.object(obj.houses, "houses");
-  reader.onlyKeys(houses, "houses", ["buildings", "setback", "gap", "plotDepth"]);
+  reader.onlyKeys(houses, "houses", ["buildings", "setback", "gap", "plotDepth", "fences", "gates"]);
+  const propNamed = (name: string, path: string): PropDef | null => {
+    const prop = props.get(name);
+    if (!prop) reader.fail(path, `no prop "${name}"`);
+    return prop ?? null;
+  };
+  const fences = houses.fences === undefined ? [] : reader.stringList(houses, "fences", "houses").flatMap((name, i) => propNamed(name, `houses.fences[${i}]`) ?? []);
+  const gates: HouseStyle["gates"] = { front: null, rear: null };
+  if (houses.gates !== undefined) {
+    const g = reader.object(houses.gates, "houses.gates");
+    reader.onlyKeys(g, "houses.gates", ["front", "rear"]);
+    for (const key of ["front", "rear"] as const) if (g[key] !== undefined) gates[key] = propNamed(reader.string(g, key, "houses.gates"), `houses.gates.${key}`);
+  }
   const buildingList = reader.array(houses, "buildings", "houses").flatMap((raw, i) => {
     const path = `houses.buildings[${i}]`;
     const entry = reader.object(raw, path);
@@ -3020,6 +3044,8 @@ function readSettlementStyle(id: string, obj: RawObject, reader: Reader, buildin
       setback: reader.range(houses, "setback", "houses", { allowEqual: true }),
       gap: reader.range(houses, "gap", "houses", { allowEqual: true }),
       plotDepth: houses.plotDepth === undefined ? [30, 45] : reader.range(houses, "plotDepth", "houses", { allowEqual: true }),
+      fences,
+      gates,
     },
   };
 }

@@ -2,7 +2,8 @@
 // heights, 1 m contours, water), its outline, square, gates, streets and the country roads near it,
 // every house's footprint coloured by its building, its plot in the same colour (open ground grey),
 // each plot border once (along a street brown, between plots dark, else dashed) and the plots'
-// entrances (white onto their own street, yellow a corner plot's onto the other).
+// entrances (white onto their own street, yellow a corner plot's onto the other), and the plots'
+// fences (stone grey and wide, wood brown) with their gates (white in front, yellow at the back).
 // North (+z) up.
 //   npm run probe -- scripts/tools/townMap.mjs [config] [seed] [options]
 //   config    a name in public/configs, or "default" (the full game)
@@ -203,8 +204,21 @@ for (const [index, { layout, site }] of layouts.entries()) {
     parts.push(`<polygon points="${line(corners)}" fill="${buildingColour(house.building.id)}" stroke="#222" stroke-width="1"><title>${esc(house.building.id)}</title></polygon>`);
     parts.push(`<polyline points="${line([corner(-0.8, 1), corner(0.8, 1)])}" fill="none" stroke="#fff" stroke-width="2"/>`);
   }
+  // Fences (a stone wall grey and wide, a wooden fence brown), and the gates in them - a bar across
+  // the gap, white in front, yellow at the back.
+  for (const run of layout.fences ?? []) {
+    const stone = /stone|wall/i.test(run.prop.id);
+    parts.push(`<polyline points="${line(run.points)}" fill="none" stroke="${stone ? "#55554f" : "#e07b1a"}" stroke-width="${f(stone ? Math.max(4, 0.8 * SCALE) : Math.max(3, 0.35 * SCALE))}" stroke-linecap="butt"><title>${esc(run.prop.id)}</title></polyline>`);
+  }
+  for (const gate of layout.fenceGates ?? []) {
+    const ax = gate.frontZ;
+    const az = -gate.frontX;
+    const w = gate.halfWidth;
+    const rear = gate.prop.id !== "gardenGate";
+    parts.push(`<polyline points="${line([{ x: gate.x - ax * w, z: gate.z - az * w }, { x: gate.x + ax * w, z: gate.z + az * w }])}" fill="none" stroke="${rear ? "#ffd24a" : "#ffffff"}" stroke-width="3"><title>${esc(gate.prop.id)}</title></polyline>`);
+  }
   for (const plot of layout.plots ?? []) {
-    for (const [e, entrance] of plot.entrances.entries()) parts.push(`<rect x="${f(px(entrance.x) - 4)}" y="${f(py(entrance.z) - 4)}" width="8" height="8" fill="${e === 0 ? "#ffffff" : "#ffd24a"}" stroke="#222" stroke-width="1"/>`);
+    for (const [e, entrance] of plot.entrances.entries()) parts.push(`<circle cx="${f(px(entrance.x))}" cy="${f(py(entrance.z))}" r="2" fill="${e === 0 ? "#ffffff" : "#ffd24a"}" stroke="#222" stroke-width="0.5"/>`);
   }
   for (const gate of layout.gates) parts.push(`<circle cx="${px(gate.x)}" cy="${py(gate.z)}" r="5" fill="#c0392b" stroke="#fff" stroke-width="1.5"/>`);
   // A 10 m scale bar.

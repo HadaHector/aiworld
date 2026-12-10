@@ -1,0 +1,16 @@
+// A garden gate in a plot's fence or wall, in front of its house's door: two posts and a narrow
+// railed leaf standing open into the garden - no fence of its own, the boundary runs up to its posts.
+{
+  name: "Garden gate",
+  type: "gate",
+  gate: {
+    opening: [1.1, 1.4],
+    height: [1.0, 1.15],
+    open: [55, 100],
+    wings: [0, 0],
+  },
+  parts: {
+    posts: { material: "roundLog", tints: [[1, 1, 1], [0.88, 0.84, 0.8]] },
+    rails: { material: "timber", tints: [[0.78, 0.7, 0.6], [0.68, 0.6, 0.52]] },
+  },
+}

@@ -26,6 +26,9 @@
     gap: [1.5, 5],
     // How far back from its street a row of plots reaches - one line parallel to the street that
     // every plot along that side goes back to, rolled per side: gardens and yards behind.
-    plotDepth: [34, 50],
+    plotDepth: [40, 58],
+    // Which fence stands where two fenced plots meet (first first), and the gates set in them.
+    fences: ["drystoneWall", "railFence"],
+    gates: { front: "gardenGate", rear: "fieldGate" },
   },
 }

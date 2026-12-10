@@ -1,4 +1,5 @@
 import type { BuildingDef } from "../buildings/buildingTypes";
+import type { PropDef } from "../props/propTypes";
 
 /**
  * How settlements are laid out: gates, streets, house plots and how the ground is flattened under
@@ -57,6 +58,13 @@ export interface HouseStyle {
   /** How deep a row of plots reaches back from its street, rolled per side of each street: the line
    *  parallel to the street every plot along that side goes back to (see plots.ts). */
   plotDepth: [number, number];
+  /** Which fence stands on a border two plots share, each fenced (their buildings' `plot.fence`): the
+   *  first of these - a drystone wall before a rail fence. One not listed comes after them all. */
+  fences: PropDef[];
+  /** The gates set in plots' fences (see plotFences.ts): `front` where it opens onto its street in
+   *  front of its house's door (and a corner plot's onto its other street), `rear` at its back onto
+   *  open ground. Null for a plain gap. */
+  gates: { front: PropDef | null; rear: PropDef | null };
 }
 
 /** What settlements in a biome look like. Several biomes may share one. A style builds only the

@@ -640,7 +640,8 @@ stretch of a row left without a house, shorter than 20 m, goes to the plot besid
 nothing was built along is dropped and the land cut again without it, and side streets keep a row's
 depth from every other street. The town's edge is an uneven octagon about `radius` out. The square
 (`squareRadius`) is for now no more than the street junction. Each building's own ground on its plot
-is its `plot` (see Buildings). `npm run probe -- scripts/tools/townMap.mjs [config] [seed]` draws a
+is its `plot` (see Buildings), and so are its fences: `houses.fences` and `houses.gates` say which
+fence stands where two meet and what gates are set in them. `npm run probe -- scripts/tools/townMap.mjs [config] [seed]` draws a
 world's settlements - streets, plots, houses, entrances - to an SVG and PNG, no game needed (its
 header lists the options).
 
@@ -728,6 +729,22 @@ plot's end - a corner plot's). `at` says where on its plot it stands, each picke
 house: `along` the street `left`, `centre` or `right` (as seen from the street), and `depth`
 `front` (at the street, the yard behind), `middle` or `back` (the yard in front). Both default to
 `["centre"]` and `["front"]`.
+
+`fence` is what it fences its plot with: a list of `{ wall, chance }`, each `wall` a line prop (a
+wall, a fence), one rolled per plot in order (the chances add up to at most 1; what is left, no
+fence). `rearGate` (0-1, none if left out) is the chance its fence also has a gate at the back,
+where the plot backs onto open ground - the country past the town's edge, or a plot left open:
+
+```json5
+plot: { yard: 20, sides: [4, 8], fence: [{ wall: "drystoneWall", chance: 0.4 }, { wall: "railFence", chance: 0.45 }], rearGate: 0.8 },
+```
+
+Each border is built once. One between two fenced plots takes the fence that comes first in their
+style's `houses.fences` (`["drystoneWall", "railFence"]`: the wall wins); one only one of them
+fences, that one's; along a street or open ground, the plot's own. A fence stops short of any house
+it passes. Its gates are the style's `houses.gates` - `front` in front of the house's door where the
+plot opens onto its street (and a corner plot's onto its other street), `rear` at the back; one not
+given leaves a plain gap.
 
 ### House plans
 

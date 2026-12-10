@@ -735,6 +735,12 @@ export interface PlotSpec {
    *  as seen from the street ("left": all its side ground on its right), and from the street back
    *  ("back": its yard in front of it, between it and the street). Centre and front, if not given. */
   at: { along: PlotAlong[]; depth: PlotDepth[] };
+  /** What it fences its plot with: a line prop (a wall, a fence) each with its chance, one rolled
+   *  per plot in order (their chances adding up to at most 1; what is left over, no fence). Where two
+   *  plots share a border, the fence first in their style's `fences` stands (see plotFences.ts). */
+  fence: { wall: PropDef; chance: number }[];
+  /** The chance its fence has a gate at the back too, where its plot backs onto open ground. */
+  rearGate: number;
 }
 
 export type PlotAlong = "left" | "centre" | "right";

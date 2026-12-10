@@ -99,7 +99,21 @@ export function createWorldData(
   }
   const houseModel = (house: House): Placed => ({ ...house, model: (far: boolean) => generateBuilding(house.building, seed, house.variant, far) });
   const buildingGroups: BuildingGroup[] = [
-    ...settlementLayouts.map((layout) => ({ key: `settlement:${layout.siteId}`, x: layout.x, z: layout.z, houses: layout.houses.map(houseModel) })),
+    // A settlement's houses, and its plots' fences and gates (plotFences.ts), on the ground as it lies.
+    ...settlementLayouts.map((layout) => {
+      settleWallRuns(layout.fences, sampleTerrain);
+      for (const gate of layout.fenceGates) gate.y = sampleTerrain(gate.x, gate.z).height;
+      return {
+        key: `settlement:${layout.siteId}`,
+        x: layout.x,
+        z: layout.z,
+        houses: [
+          ...layout.houses.map(houseModel),
+          ...layout.fences.flatMap((run) => wallStretches(run, seed).map(asProp)),
+          ...layout.fenceGates.map((gate) => ({ ...gate, model: (far: boolean) => generateProp(gate.prop, seed, gate.variant, far), propKey: `${gate.prop.id}:${gate.variant}` })),
+        ],
+      };
+    }),
     ...compoundLayouts.map((layout) => ({
       key: `compound:${layout.featureId}`,
       x: layout.x,

@@ -3,8 +3,8 @@
 {
   name: "Farmhouse",
   type: "house",
-  // Its plot in a settlement: a farmyard behind and beside it - the least yard it needs and the ground at each side, metres (see the README); it stands standing back behind its farmyard, or in the middle of it.
-  plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] } },
+  // Its plot in a settlement: a farmyard behind and beside it - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README); it stands standing back behind its farmyard, or in the middle of it.
+  plot: { yard: 20, sides: [4, 8], at: { depth: ["back", "middle"] }, fence: [{ wall: "drystoneWall", chance: 0.4 }, { wall: "railFence", chance: 0.45 }], rearGate: 0.8 },
   house: {
     tile: [2.6, 3.0],
     width: [4, 5],

@@ -31,7 +31,13 @@ const ACROSS_STEP = 2;
 /** Lines are measured against simplified to within this, metres. */
 const SEGMENT_TOLERANCE = 0.25;
 /** Borders are simplified to within this, metres. */
-const BORDER_TOLERANCE = 1.1;
+const BORDER_TOLERANCE = 2;
+/** A border's corner between two sides both shorter than this, turning more than this (degrees), is a
+ *  step of the grid it was cut on, not a corner of the land: taken out (see smoothBorder). */
+const BORDER_SPIKE_LENGTH = 5.5;
+const BORDER_SPIKE_TURN = 75;
+/** Times the plots' cells are passed over taking the plot most of their neighbours are on. */
+const MAJORITY_PASSES = 2;
 
 /** A line plots front onto, or keep off: a street (main or side) or a country road. */
 export interface PlotLine {
@@ -205,6 +211,34 @@ export function insidePolygon(polygon: CellPoint[], x: number, z: number): boole
 }
 
 /** Douglas-Peucker, keeping both ends. */
+/** A border's corners between two short sides at a sharp turn - a step of a staircase, a tooth of a
+ *  comb, where the land split went cell by cell - are taken out (BORDER_SPIKE_*), and it is
+ *  simplified again: a fence along it runs straight, not zigzagging. Its ends stay where they are. */
+function smoothBorder(raw: CellPoint[]): CellPoint[] {
+  let points = simplify(raw, BORDER_TOLERANCE);
+  for (let pass = 0; pass < 8; pass++) {
+    const kept: CellPoint[] = [points[0]];
+    let changed = false;
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = kept[kept.length - 1];
+      const b = points[i];
+      const c = points[i + 1];
+      const ab = Math.hypot(b.x - a.x, b.z - a.z);
+      const bc = Math.hypot(c.x - b.x, c.z - b.z);
+      const turn = Math.acos(Math.max(-1, Math.min(1, ((b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z)) / Math.max(1e-9, ab * bc))));
+      if (ab < BORDER_SPIKE_LENGTH && bc < BORDER_SPIKE_LENGTH && turn > (BORDER_SPIKE_TURN * Math.PI) / 180) {
+        changed = true;
+        continue;
+      }
+      kept.push(b);
+    }
+    kept.push(points[points.length - 1]);
+    points = simplify(kept, BORDER_TOLERANCE);
+    if (!changed) break;
+  }
+  return points;
+}
+
 function simplify(points: CellPoint[], tolerance: number): CellPoint[] {
   if (points.length <= 2) return points;
   const keep = new Uint8Array(points.length);
@@ -519,6 +553,36 @@ export function measureTerritory(
         const here = cellLot(k);
         label[k] = here ? (here.lot >= 0 ? here.lot : OPEN_GROUND) : none[k];
       }
+      // Where two plots' cells interleave (two rows near enough a tie, column by column), each cell
+      // goes to the plot most of the cells round it are on - a comb becomes a line. Plots only:
+      // what is open ground or a street stays so.
+      for (let pass = 0; pass < MAJORITY_PASSES; pass++) {
+        const before = label.slice();
+        for (let j = 1; j < n - 1; j++) {
+          for (let i = 1; i < n - 1; i++) {
+            const k = j * n + i;
+            const own = before[k];
+            if (own < 0) continue;
+            let ownCount = 0;
+            let other = -1;
+            let otherCount = 0;
+            for (let dj = -1; dj <= 1; dj++) {
+              for (let di = -1; di <= 1; di++) {
+                const l = before[k + dj * n + di];
+                if (l === own) ownCount++;
+                else if (l >= 0) {
+                  if (l === other) otherCount++;
+                  else if (otherCount === 0) {
+                    other = l;
+                    otherCount = 1;
+                  }
+                }
+              }
+            }
+            if (otherCount >= 5 && otherCount > ownCount) label[k] = other;
+          }
+        }
+      }
       // One piece per plot: behind a bend or past a street's end some of a plot's stretch may lie
       // apart from the rest. Its biggest piece is the plot; each other piece goes to the plot it
       // borders most, or is open ground.
@@ -618,10 +682,10 @@ export function measureTerritory(
           if (used[seg]) continue;
           const s = pair.segments[seg];
           const loose = (at.get(cornerKey(s[0], s[1])) ?? []).length === 1;
-          edges.push({ points: simplify(walk(seg, loose), BORDER_TOLERANCE), sides: [pair.a, pair.b] });
+          edges.push({ points: smoothBorder(walk(seg, loose)), sides: [pair.a, pair.b] });
         }
         for (let seg = 0; seg < pair.segments.length; seg++) {
-          if (!used[seg]) edges.push({ points: simplify(walk(seg, true), BORDER_TOLERANCE), sides: [pair.a, pair.b] });
+          if (!used[seg]) edges.push({ points: smoothBorder(walk(seg, true)), sides: [pair.a, pair.b] });
         }
       }
 

@@ -4,8 +4,8 @@
 {
   name: "Inn",
   type: "house",
-  // Its plot in a settlement: a stable yard behind - the least yard it needs and the ground at each side, metres (see the README).
-  plot: { yard: 12, sides: [2, 5] },
+  // Its plot in a settlement: a stable yard behind - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README).
+  plot: { yard: 12, sides: [2, 5], fence: [{ wall: "railFence", chance: 0.3 }], rearGate: 0.4 },
   house: {
     tile: [2.6, 3.0],
     // Big enough for a two-storey taproom, its stair and gallery, a kitchen and guest rooms.

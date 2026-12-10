@@ -5,8 +5,8 @@
 {
   name: "Chapel",
   type: "house",
-  // Its plot in a settlement: its churchyard round it - the least yard it needs and the ground at each side, metres (see the README); it stands in the middle of its churchyard.
-  plot: { yard: 8, sides: [3, 6], at: { depth: ["middle"] } },
+  // Its plot in a settlement: its churchyard round it - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README); it stands in the middle of its churchyard.
+  plot: { yard: 8, sides: [3, 6], at: { depth: ["middle"] }, fence: [{ wall: "drystoneWall", chance: 0.85 }] },
   house: {
     tile: [2.8, 3.2],
     // The nave: two or three bays across, four or five long.
