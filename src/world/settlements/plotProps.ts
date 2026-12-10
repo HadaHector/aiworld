@@ -8,7 +8,7 @@ import type { FrontYard } from "./yards";
 /**
  * What stands about a settlement's yards: each plot's building's `plot.props`, each in its `front`
  * yard (between street and house) or its `back` (the rest of the plot - see yards.ts), at its kind of
- * spot there - `house`, its back to a wall of the house facing that yard (not in front of the door);
+ * spot there - `house`, its back to a wall of the house facing that yard (not before any of its doors);
  * `edge`, its back to the plot's edge (its fence); `open`, anywhere in it, turned any way.
  *
  * Each keeps inside its yard, off its plot's edge, off the house, off the others, off the way from
@@ -25,7 +25,9 @@ const HOUSE_MARGIN = 0.25;
  *  its posts, and either side of the door along the front wall. */
 const PATH_CLEARANCE = 1.3;
 const GATE_CLEARANCE = 1.5;
-const DOOR_CLEARANCE = 1.4;
+/** Before each door, this far out from it and this far either side of its middle. */
+const DOOR_REACH = 2.5;
+const DOOR_HALF = 1.3;
 /** And off back-yard ground steeper than this across its footprint (rise over run). */
 const MAX_SLOPE = 0.3;
 const TRIES = 30;
@@ -46,8 +48,21 @@ export function placeYardProps(plots: Plot[], houses: House[], yards: FrontYard[
     const az = fx;
     const forward = (x: number, z: number): number => (x - house.x) * fx + (z - house.z) * fz - house.depth / 2;
     const aside = (x: number, z: number): number => (x - house.x) * ax + (z - house.z) * az;
-    const door = { x: house.x + fx * (house.depth / 2), z: house.z + fz * (house.depth / 2) };
-    const street = yard ? { x: yard.ramp.x, z: yard.ramp.z } : door;
+    // Its doors (the front one first), and the way from the front door straight out to the street.
+    const doors = house.doors ?? [{ x: house.x + fx * (house.depth / 2), z: house.z + fz * (house.depth / 2), nx: fx, nz: fz }];
+    const door = doors[0];
+    /** How far out from each door the house's footprint ends. */
+    const toEdge = doors.map((d) => {
+      const df = (d.x - house.x) * fx + (d.z - house.z) * fz;
+      const da = (d.x - house.x) * ax + (d.z - house.z) * az;
+      const nf = d.nx * fx + d.nz * fz;
+      const na = d.nx * ax + d.nz * az;
+      let t = Infinity;
+      if (Math.abs(nf) > 0.1) t = Math.min(t, (Math.sign(nf) * house.depth / 2 - df) / nf);
+      if (Math.abs(na) > 0.1) t = Math.min(t, (Math.sign(na) * house.width / 2 - da) / na);
+      return Math.max(0, Math.min(10, t));
+    });
+    const street = yard ? { x: door.x + fx * yard.ramp.length, z: door.z + fz * yard.ramp.length } : door;
     const near = gates.filter((g) => Math.hypot(g.x - house.x, g.z - house.z) < 80 && edgeDistance(plot.outline, g.x, g.z) < 1.5);
     const mine: PlacedProp[] = [];
 
@@ -60,7 +75,13 @@ export function placeYardProps(plots: Plot[], houses: House[], yards: FrontYard[
       // Off the house itself.
       if (f > -house.depth - HOUSE_MARGIN * 0.5 && f < HOUSE_MARGIN * 0.5 && Math.abs(aside(x, z)) < house.width / 2 + HOUSE_MARGIN * 0.5) return false;
       if (front && segmentDistance(door, street, x, z) < PATH_CLEARANCE) return false;
-      if (front && f < DOOR_CLEARANCE && Math.abs(aside(x, z)) < DOOR_CLEARANCE) return false;
+      // Nothing before a door, front or back - out past the house's footprint (a door may stand
+      // back under an arcade or a porch).
+      for (const [k, d] of doors.entries()) {
+        const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
+        const across = Math.abs((x - d.x) * d.nz - (z - d.z) * d.nx);
+        if (out > -0.3 && out < toEdge[k] + DOOR_REACH && across < DOOR_HALF) return false;
+      }
       for (const g of near) if (Math.hypot(g.x - x, g.z - z) < g.halfWidth + GATE_CLEARANCE) return false;
       return true;
     };

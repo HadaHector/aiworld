@@ -152,7 +152,7 @@ export function planPlotFences(plots: Plot[], edges: PlotEdge[], houses: House[]
     if (plot.house === null || !fenceOf[p]) return;
     const house = houses[plot.house];
     // In front of its door, onto its street; a corner plot's onto its other street too.
-    const door = { x: house.x + house.frontX * (house.depth / 2), z: house.z + house.frontZ * (house.depth / 2) };
+    const door = house.doors?.[0] ?? { x: house.x + house.frontX * (house.depth / 2), z: house.z + house.frontZ * (house.depth / 2) };
     const front = nearestBorder(p, (other) => other === STREET_SIDE - plot.street, door.x, door.z);
     if (front) setGate(style.gates.front, front.e, front.s, house);
     for (const entrance of plot.entrances) {
