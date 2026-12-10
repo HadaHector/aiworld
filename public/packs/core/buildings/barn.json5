@@ -4,8 +4,15 @@
 {
   name: "Barn",
   type: "house",
-  // Its plot in a settlement: a yard round it for carts and stacks - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README); it stands to one side, its yard beside it.
-  plot: { yard: 10, sides: [3, 6], at: { along: ["left", "right"], depth: ["front", "middle"] }, fence: [{ wall: "railFence", chance: 0.5 }, { wall: "drystoneWall", chance: 0.15 }], rearGate: 0.7 },
+  // Its plot in a settlement: a yard round it for carts and stacks - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back, the ground of its yards in front and behind, and what stands about them (see the README); it stands to one side, its yard beside it.
+  plot: { yard: 10, sides: [3, 6], at: { along: ["left", "right"], depth: ["front", "middle"] }, fence: [{ wall: "railFence", chance: 0.5 }, { wall: "drystoneWall", chance: 0.15 }], rearGate: 0.7, ground: { front: "track" },
+    props: [
+      { group: "fodderPile", count: [0, 1], yard: "front", at: "house" },
+      { prop: "haystack", count: [0, 1], chance: 0.6, yard: "back", at: "edge" },
+      { prop: "dungHeap", chance: 0.5, yard: "back", at: "edge" },
+      { group: "storePile", chance: 0.5, yard: "back", at: "house" },
+    ],
+  },
   house: {
     // Wide bays: a barn's frame is bigger than a house's.
     tile: [3.0, 3.4],

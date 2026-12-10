@@ -741,6 +741,26 @@ export interface PlotSpec {
   fence: { wall: PropDef; chance: number }[];
   /** The chance its fence has a gate at the back too, where its plot backs onto open ground. */
   rearGate: number;
+  /** The ground materials of its yards (a pack's materials/ folder): `front` between the street and
+   *  its front wall, `back` the rest of its plot - or null, the zone's own ground. */
+  ground: { front: string | null; back: string | null };
+  /** What stands about its yards (see plotProps.ts). */
+  props: YardPropSpec[];
+}
+
+/** Where in a yard a prop stands: against its house's walls facing that yard, along the yard's
+ *  edge (its fence), or anywhere in it. */
+export const YARD_PROP_SPOTS = ["house", "edge", "open"] as const;
+export type YardPropSpot = (typeof YARD_PROP_SPOTS)[number];
+
+/** A prop (or a group of them) about a plot's yard: `count` of it (rolled), each made with `chance`,
+ *  in the `front` yard or the `back`, `at` its kind of spot there. */
+export interface YardPropSpec {
+  placed: { kind: "prop"; prop: PropDef } | { kind: "group"; group: PropGroupDef };
+  count: [number, number];
+  chance: number;
+  yard: "front" | "back";
+  at: YardPropSpot;
 }
 
 export type PlotAlong = "left" | "centre" | "right";

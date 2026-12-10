@@ -2,7 +2,7 @@ import { createTerrainSampler } from "./terrain/terrainSampler";
 import { generateBuilding } from "./buildings/buildingGenerator";
 import { MIN_CELLAR_HEIGHT } from "./buildings/buildingTypes";
 import { drapeModel, generateProp } from "./props/propGenerator";
-import { settleWallRuns, wallStretches } from "./features/compound";
+import { settlePlacedProps, settleWallRuns, wallStretches } from "./features/compound";
 import { planRoadFences } from "./roads/roadFences";
 import { planRoadSigns } from "./roads/roadSigns";
 import type { House } from "./settlements/settlementLayout";
@@ -103,6 +103,7 @@ export function createWorldData(
     ...settlementLayouts.map((layout) => {
       settleWallRuns(layout.fences, sampleTerrain);
       for (const gate of layout.fenceGates) gate.y = sampleTerrain(gate.x, gate.z).height;
+      settlePlacedProps(layout.yardProps, sampleTerrain);
       return {
         key: `settlement:${layout.siteId}`,
         x: layout.x,
@@ -111,6 +112,12 @@ export function createWorldData(
           ...layout.houses.map(houseModel),
           ...layout.fences.flatMap((run) => wallStretches(run, seed).map(asProp)),
           ...layout.fenceGates.map((gate) => ({ ...gate, model: (far: boolean) => generateProp(gate.prop, seed, gate.variant, far), propKey: `${gate.prop.id}:${gate.variant}` })),
+          // Its yards' props, as a compound's are drawn.
+          ...layout.yardProps.map((prop) => {
+            const drape = prop.drape;
+            if (drape) return { ...prop, model: (far: boolean) => drapeModel(generateProp(prop.prop, seed, prop.variant, far), drape, prop.halfWidth, prop.halfDepth), bySize: true, propKey: null };
+            return { ...prop, model: (far: boolean) => generateProp(prop.prop, seed, prop.variant, far), bySize: true, propKey: `${prop.prop.id}:${prop.variant}` };
+          }),
         ],
       };
     }),

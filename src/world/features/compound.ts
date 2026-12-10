@@ -2601,23 +2601,28 @@ export function dropSteepProps(layouts: CompoundLayout[], sampleTerrain: Terrain
  * either way. In list order - one is always after what it stands on.
  */
 export function settleProps(layouts: CompoundLayout[], sampleTerrain: TerrainSampler): void {
-  for (const layout of layouts) {
-    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
-    // One standing plumb: on the ground under its middle, upright.
-    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
-    for (const prop of layout.props) if (!prop.on && prop.prop.ground === "drape") drapeOver(prop, sampleTerrain);
-    const levels = new Map<number, number[]>();
-    for (const prop of layout.props) {
-      if (prop.on || prop.prop.ground !== "level") continue;
-      const list = levels.get(prop.group) ?? [];
-      list.push(sampleTerrain(prop.x, prop.z).height);
-      levels.set(prop.group, list);
-    }
-    const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
-    for (const prop of layout.props) {
-      if (prop.on) prop.y = prop.on.y + prop.lift;
-      else if (prop.prop.ground === "level") prop.y = mean(levels.get(prop.group)!);
-    }
+  for (const layout of layouts) settlePlacedProps(layout.props, sampleTerrain);
+}
+
+/** Props set on the ground as it lies - each as its `ground` says, a group's level ones at their
+ *  mean height, one on another at that one's top - with no level ground made under them (a
+ *  settlement's yard props, see plotProps.ts; a compound's, before its pads are made to them). */
+export function settlePlacedProps(props: PlacedProp[], sampleTerrain: TerrainSampler): void {
+  for (const prop of props) if (!prop.on && prop.prop.ground === "slope") lieOnSlope(prop, sampleTerrain);
+  // One standing plumb: on the ground under its middle, upright.
+  for (const prop of props) if (!prop.on && prop.prop.ground === "plumb") prop.y = plumbHeight(prop, sampleTerrain);
+  for (const prop of props) if (!prop.on && prop.prop.ground === "drape") drapeOver(prop, sampleTerrain);
+  const levels = new Map<number, number[]>();
+  for (const prop of props) {
+    if (prop.on || prop.prop.ground !== "level") continue;
+    const list = levels.get(prop.group) ?? [];
+    list.push(sampleTerrain(prop.x, prop.z).height);
+    levels.set(prop.group, list);
+  }
+  const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+  for (const prop of props) {
+    if (prop.on) prop.y = prop.on.y + prop.lift;
+    else if (prop.prop.ground === "level") prop.y = mean(levels.get(prop.group)!);
   }
 }
 

@@ -1,6 +1,8 @@
 import type { WallRun } from "../features/compound";
 import type { PlacedProp } from "../props/propGroups";
 import { planPlotFences } from "./plotFences";
+import { frontYards, type FrontYard } from "./yards";
+import { placeYardProps } from "./plotProps";
 import type { CellPoint } from "../cells/cellGrid";
 import type { TerrainSample, TerrainSampler } from "../terrain/terrainSampler";
 import type { RoadLine } from "../roads/roadField";
@@ -106,6 +108,11 @@ export interface SettlementLayout {
   /** The fences round its plots, and the gates in them (see plotFences.ts). */
   fences: WallRun[];
   fenceGates: PlacedProp[];
+  /** Its plots' front yards, between street and house - graded and painted (see yards.ts). */
+  frontYards: FrontYard[];
+  /** What stands about its yards (see plotProps.ts) - on the ground as it lies, set on it once the
+   *  ground is final. */
+  yardProps: PlacedProp[];
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -885,9 +892,11 @@ function layoutSettlement(
     cut = cutPlots();
   }
   const { houses, plots, plotEdges, outline } = cut;
+  const yards = frontYards(plots, houses, streets);
   const { fences, gates: fenceGates } = planPlotFences(plots, plotEdges, houses, houseStyle, seed, mulberry32(deriveSeed(plotSeed, 3)));
+  const yardProps = placeYardProps(plots, houses, yards, fenceGates, seed, mulberry32(deriveSeed(plotSeed, 4)), sampleTerrain);
 
-  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, outline, gates: streetEnds, square, streets, houses, plots, plotEdges, fences, fenceGates };
+  return { siteId: site.id, styleId: site.style.id, x: site.x, z: site.z, radius: site.radius, outline, gates: streetEnds, square, streets, houses, plots, plotEdges, fences, fenceGates, frontYards: yards, yardProps };
 }
 
 /** Every settlement's layout. Deterministic from the seed, sites, gates and terrain. */

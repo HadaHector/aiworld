@@ -4,8 +4,17 @@
 {
   name: "Inn",
   type: "house",
-  // Its plot in a settlement: a stable yard behind - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README).
-  plot: { yard: 12, sides: [2, 5], fence: [{ wall: "railFence", chance: 0.3 }], rearGate: 0.4 },
+  // Its plot in a settlement: a stable yard behind - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 12, sides: [2, 5], fence: [{ wall: "railFence", chance: 0.3 }], rearGate: 0.4, ground: { front: "track", back: "track" },
+    props: [
+      { prop: "bench", count: [1, 2], yard: "front", at: "house" },
+      { prop: "barrel", count: [1, 3], yard: "front", at: "house" },
+      { group: "storePile", chance: 0.7, yard: "back", at: "house" },
+      { prop: "barrel", count: [1, 3], yard: "back", at: "house" },
+      { prop: "crate", count: [0, 3], yard: "back", at: "house" },
+      { group: "woodCorner", chance: 0.6, yard: "back", at: "house" },
+    ],
+  },
   house: {
     tile: [2.6, 3.0],
     // Big enough for a two-storey taproom, its stair and gallery, a kitchen and guest rooms.

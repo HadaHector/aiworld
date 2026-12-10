@@ -4,8 +4,13 @@
 {
   name: "Workshop",
   type: "house",
-  // Its plot in a settlement: a work yard behind - the least yard it needs and the ground at each side, metres (see the README).
-  plot: { yard: 4, sides: [1, 2] },
+  // Its plot in a settlement: a work yard behind - the least yard it needs and the ground at each side, metres, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 4, sides: [1, 2], ground: { front: "track" },
+    props: [
+      { prop: "crate", count: [0, 2], yard: "front", at: "house" },
+      { group: "sawSpot", chance: 0.4, yard: "back", at: "open" },
+    ],
+  },
   house: {
     tile: [2.6, 3.0],
     width: [3, 4],

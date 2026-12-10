@@ -3,7 +3,8 @@
 // every house's footprint coloured by its building, its plot in the same colour (open ground grey),
 // each plot border once (along a street brown, between plots dark, else dashed) and the plots'
 // entrances (white onto their own street, yellow a corner plot's onto the other), and the plots'
-// fences (stone grey and wide, wood brown) with their gates (white in front, yellow at the back).
+// fences (stone grey and wide, wood orange) with their gates (white in front, yellow at the back), and
+// each plot's front yard - between street and house, graded - lighter, and its yard props dark.
 // North (+z) up.
 //   npm run probe -- scripts/tools/townMap.mjs [config] [seed] [options]
 //   config    a name in public/configs, or "default" (the full game)
@@ -184,6 +185,8 @@ for (const [index, { layout, site }] of layouts.entries()) {
     const house = plot.house !== null ? layout.houses[plot.house] : null;
     if (plot.outline.length >= 3) parts.push(`<polygon points="${line(plot.outline)}" fill="${house ? yardColour(house.building.id) : "#99999955"}" stroke="none"/>`);
   }
+  // Front yards (graded from the street up to the house): hatched lighter over their plot.
+  for (const yard of layout.frontYards ?? []) parts.push(`<polygon points="${line(yard.outline)}" fill="#ffffff55" stroke="#ffffff99" stroke-width="1" stroke-dasharray="2 2"/>`);
   for (const edge of layout.plotEdges ?? []) {
     const [a, b] = edge.sides;
     const street = a <= -10 || b <= -10;
@@ -216,6 +219,13 @@ for (const [index, { layout, site }] of layouts.entries()) {
     const w = gate.halfWidth;
     const rear = gate.prop.id !== "gardenGate";
     parts.push(`<polyline points="${line([{ x: gate.x - ax * w, z: gate.z - az * w }, { x: gate.x + ax * w, z: gate.z + az * w }])}" fill="none" stroke="${rear ? "#ffd24a" : "#ffffff"}" stroke-width="3"><title>${esc(gate.prop.id)}</title></polyline>`);
+  }
+  // Yard props: each one's footprint, dark.
+  for (const prop of layout.yardProps ?? []) {
+    const ax = prop.frontZ;
+    const az = -prop.frontX;
+    const c = (a, b) => ({ x: prop.x + ax * prop.halfWidth * a + prop.frontX * prop.halfDepth * b, z: prop.z + az * prop.halfWidth * a + prop.frontZ * prop.halfDepth * b });
+    parts.push(`<polygon points="${line([c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)])}" fill="#3a2a1a" fill-opacity="0.75" stroke="#000" stroke-width="0.5"><title>${esc(prop.prop.id)}</title></polygon>`);
   }
   for (const plot of layout.plots ?? []) {
     for (const [e, entrance] of plot.entrances.entries()) parts.push(`<circle cx="${f(px(entrance.x))}" cy="${f(py(entrance.z))}" r="2" fill="${e === 0 ? "#ffffff" : "#ffd24a"}" stroke="#222" stroke-width="0.5"/>`);

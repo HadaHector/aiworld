@@ -4,8 +4,12 @@
 {
   name: "Town Hall",
   type: "house",
-  // Its plot in a settlement: a little ground round it - the least yard it needs and the ground at each side, metres (see the README).
-  plot: { yard: 4, sides: [2, 4] },
+  // Its plot in a settlement: a little ground round it - the least yard it needs and the ground at each side, metres, the ground of its yards in front and behind, and what stands about them (see the README).
+  plot: { yard: 4, sides: [2, 4], ground: { front: "track" },
+    props: [
+      { prop: "bench", count: [0, 2], yard: "front", at: "house" },
+    ],
+  },
   house: {
     tile: [2.8, 3.2],
     // Big - but how big varies from town to town.

@@ -746,6 +746,30 @@ it passes. Its gates are the style's `houses.gates` - `front` in front of the ho
 plot opens onto its street (and a corner plot's onto its other street), `rear` at the back; one not
 given leaves a plain gap.
 
+`ground: { front, back }` paints its yards (materials; either left out, the zone's own ground
+there): the front yard is the plot between its street and the house's front wall, the back yard
+the rest of it. Each covers its part of the plot, fading out a metre past its edge and into the
+other across the front wall. The front yard is also graded: a ramp from the street's height at the
+plot up to the house's floor. The back yard keeps the ground as it lies. Neither a house nor its
+yard is painted as the street any more - its yards' ground is what lies round it.
+
+`props` is what stands about its yards - a list of `{ prop | group, count, chance, yard, at }`:
+`count` of it (rolled; 1 if left out), each made with `chance` (1), in the `front` yard or the
+`back`, `at` its kind of spot - `house` (its back to a wall of the house facing that yard, not in
+front of the door), `edge` (its back to the plot's edge, its fence) or `open` (anywhere in it,
+turned any way; the default). Each keeps in its yard, off the plot's edge, the house and the
+others, off the way from the door out to the street and round the plot's gates, and in the back
+yard off ground too steep for it. No level ground is made under them - each stands on the ground
+as it lies. One that finds no spot in a few tries is left out.
+
+```json5
+props: [
+  { prop: "bench", chance: 0.4, yard: "front", at: "house" },
+  { prop: "firewoodStack", chance: 0.8, yard: "back", at: "house" },
+  { prop: "well", chance: 0.25, yard: "back", at: "open" },
+],
+```
+
 ### House plans
 
 A house's `plan` lays out its tiles round the main block: which blocks it stands on, how many

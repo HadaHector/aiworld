@@ -4,8 +4,15 @@
 {
   name: "Smithy",
   type: "house",
-  // Its plot in a settlement: a work yard for shoeing and stock - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back (see the README); it stands to one side of its work yard.
-  plot: { yard: 8, sides: [3, 5], at: { along: ["left", "right"] }, fence: [{ wall: "railFence", chance: 0.3 }, { wall: "drystoneWall", chance: 0.1 }] },
+  // Its plot in a settlement: a work yard for shoeing and stock - the least yard it needs and the ground at each side, metres, its fence (each with its chance) and how likely a gate at its back, the ground of its yards in front and behind, and what stands about them (see the README); it stands to one side of its work yard.
+  plot: { yard: 8, sides: [3, 5], at: { along: ["left", "right"] }, fence: [{ wall: "railFence", chance: 0.3 }, { wall: "drystoneWall", chance: 0.1 }], ground: { front: "track", back: "track" },
+    props: [
+      { prop: "grindstone", chance: 0.6, yard: "front", at: "house" },
+      { prop: "logStack", chance: 0.5, yard: "back", at: "edge" },
+      { group: "storePile", chance: 0.4, yard: "back", at: "house" },
+      { prop: "barrel", count: [0, 2], yard: "back", at: "house" },
+    ],
+  },
   house: {
     tile: [2.6, 3.0],
     width: [2, 3],
