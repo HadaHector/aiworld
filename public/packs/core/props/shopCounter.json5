@@ -3,6 +3,8 @@
 {
   name: "Shop counter",
   type: "shopCounter",
+  // Its keeper's place: on the boards between the shelves and the counter, facing out over it.
+  work: { at: [0, -0.18] },
   parts: {
     front: { material: "planks", tints: [[0.78, 0.68, 0.58], [0.7, 0.62, 0.54]] },
     top: { material: "timber", tints: [[0.62, 0.52, 0.44], [0.55, 0.46, 0.4]] },

@@ -912,6 +912,22 @@ function readPropEffects(obj: RawObject, reader: Reader): PropEffect[] {
 }
 
 /** A prop's `mount: { kind, height }` - how a room sets it down; on the floor if none. */
+/** A prop's `work`: `{ at: [x, z], face: [x, z] }` - where a person working it stands, which way they face (its front if left out). */
+function readWork(obj: RawObject, reader: Reader): PropDef["work"] {
+  if (obj.work === undefined) return null;
+  const work = reader.object(obj.work, "work");
+  reader.onlyKeys(work, "work", ["at", "face"]);
+  const pair = (key: string): number[] => {
+    const list = reader.array(work, key, "work");
+    if (list.length !== 2 || list.some((n) => typeof n !== "number" || !Number.isFinite(n))) reader.fail(`work.${key}`, "two numbers, [x, z]");
+    return list as number[];
+  };
+  const at = pair("at");
+  const face = work.face === undefined ? [0, 1] : pair("face");
+  const len = Math.hypot(face[0], face[1]) || 1;
+  return { x: at[0], z: at[1], faceX: face[0] / len, faceZ: face[1] / len };
+}
+
 function readMount(obj: RawObject, reader: Reader): Mount {
   if (obj.mount === undefined) return { kind: "floor", height: [0, 0] };
   const mount = reader.object(obj.mount, "mount");
@@ -932,7 +948,7 @@ function readSpill(obj: RawObject, reader: Reader): Spill | null {
 function readProp(id: string, obj: RawObject, reader: Reader): PropDef {
   const names = Object.keys(PROP_GENERATORS);
   const type = reader.oneOf(obj, "type", "", names);
-  reader.onlyKeys(obj, "", ["name", "type", type, "parts", "collide", "ground", "spill", "mount", "light", "effects", "label", "variants"]);
+  reader.onlyKeys(obj, "", ["name", "type", type, "parts", "collide", "ground", "spill", "mount", "light", "effects", "label", "work", "variants"]);
   const generator = PROP_GENERATORS[type];
   const settings: PropSettings = {};
   if (generator) {
@@ -985,7 +1001,7 @@ function readProp(id: string, obj: RawObject, reader: Reader): PropDef {
     if (tints.length === 0) reader.fail(`${at}.tints`, "needs at least one colour");
     parts[part] = { material: raw.material === undefined || raw.material === null ? null : reader.string(raw, "material", at), tints: tints.length > 0 ? tints : [[1, 1, 1]] };
   }
-  return { id, name: reader.string(obj, "name", ""), generator: type, settings, parts, collide: obj.collide === undefined ? true : obj.collide === true, ground: obj.ground === undefined ? "level" : reader.oneOf(obj, "ground", "", ["level", "slope", "plumb", "drape"] as const), spill: readSpill(obj, reader), mount: readMount(obj, reader), light: readLight(obj, reader), effects: readPropEffects(obj, reader), label: obj.label === undefined ? null : reader.oneOf(obj, "label", "", PROP_LABELS), variants: obj.variants === undefined ? DEFAULT_PROP_VARIANTS : reader.number(obj, "variants", "", { min: 1, max: 1 << 20, integer: true }) };
+  return { id, name: reader.string(obj, "name", ""), generator: type, settings, parts, collide: obj.collide === undefined ? true : obj.collide === true, ground: obj.ground === undefined ? "level" : reader.oneOf(obj, "ground", "", ["level", "slope", "plumb", "drape"] as const), spill: readSpill(obj, reader), mount: readMount(obj, reader), light: readLight(obj, reader), effects: readPropEffects(obj, reader), label: obj.label === undefined ? null : reader.oneOf(obj, "label", "", PROP_LABELS), work: readWork(obj, reader), variants: obj.variants === undefined ? DEFAULT_PROP_VARIANTS : reader.number(obj, "variants", "", { min: 1, max: 1 << 20, integer: true }) };
 }
 
 /** A rooms/ file - see RoomTypeDef. */

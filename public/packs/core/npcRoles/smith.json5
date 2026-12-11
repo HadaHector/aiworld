@@ -4,7 +4,9 @@
   outfit: "worker",
   buildings: ["smithy"],
   ages: ["adult", "old"],
-  stand: [{ building: "smithy" }],
+  // At its anvil (workAt) in the forge; by the smithy's door where it has none.
+  stand: [{ building: "smithy", room: "forgeRoom" }, { building: "smithy" }],
+  workAt: ["anvil"],
   services: { vendor: "smith", repair: true },
   questGiver: 0.4,
   barks: "smith",

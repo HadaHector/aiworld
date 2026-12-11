@@ -571,3 +571,9 @@ A role's `workAt` (prop ids, in order of preference) stands a quest person made 
 nearest such prop there, facing it (the place carries its compound's props - server.ts; quests/generator.ts
 `workSpot`; the cast's `spot.look`). The forester works at a chopping block, else a felled log, with an axe
 in hand: its outfit `forester` is the worker's with `axe.crude` (a weapon is a gear piece, as the knight's sword).
+
+Indoors too (2026-12-11): a `{ building, room }` anchor stands its holder at the `work` place of the
+first `workAt` prop furnished in that room, where it has one; else on a free floor spot as before
+(npcs/system.ts `workSpot`). A prop's `work: { at: [x, z], face: [x, z] }` is that place in its own
+space (its box's middle at 0, its front +z) and the way the person faces (its front if left out). The
+shopkeeper stands behind a general store's counter (`shopCounter`), the smith at the forge's anvil.

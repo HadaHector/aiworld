@@ -4,6 +4,8 @@
 {
   name: "Anvil",
   type: "anvil",
+  // The smith's place: at its side, along its face.
+  work: { at: [0, -0.8] },
   parts: {
     bark: { material: "bark", tints: [[0.8, 0.76, 0.72]] },
     end: { material: "endGrain", tints: [[0.6, 0.52, 0.44]] },

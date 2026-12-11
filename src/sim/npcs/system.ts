@@ -176,6 +176,33 @@ export function createNpcSystem(rules: GameRules, world: NpcWorld): NpcSystem {
     return slots.map((s) => ({ x: s.at.x, y: s.at.y, z: s.at.z, facing: s.facing, indoors: true }));
   }
 
+  /** Where a person working the first of these props (`workAt`) furnished in a room stands - its
+   *  `work` place, turned and set as the piece is - or null where the room has none of them. */
+  function workSpot(enterable: Enterable, roomName: string, workAt: string[]): Spot | null {
+    const { interior, house } = enterable;
+    const room = interior.layout.rooms.find((r) => r.name === roomName);
+    const pieces = interior.furnished?.pieces;
+    if (!room || !pieces) return null;
+    for (const id of workAt) {
+      const piece = pieces.find((p) => p.room === room.id && p.prop.id === id && p.prop.work);
+      if (!piece) continue;
+      const work = piece.prop.work!;
+      // Its own space turned to the piece's front: +z to (frontX, frontZ), +x to (frontZ, -frontX).
+      const turn = (x: number, z: number) => ({ x: piece.frontZ * x + piece.frontX * z, z: -piece.frontX * x + piece.frontZ * z });
+      const at = turn(work.x, work.z);
+      const face = turn(work.faceX, work.faceZ);
+      const a = placedAxes(house);
+      const lx = piece.x + at.x;
+      const lz = piece.z + at.z;
+      const y = piece.y;
+      const world = { x: house.x + a.x.x * lx + a.y.x * y + a.z.x * lz, y: house.y + a.x.y * lx + a.y.y * y + a.z.y * lz, z: house.z + a.x.z * lx + a.y.z * y + a.z.z * lz };
+      const fx = a.x.x * face.x + a.z.x * face.z;
+      const fz = a.x.z * face.x + a.z.z * face.z;
+      return { x: world.x, y: world.y, z: world.z, facing: Math.atan2(fx, fz), indoors: true };
+    }
+    return null;
+  }
+
   /** Works out where every NPC who is out in a settlement stands, once: the same every time. */
   function placeAll(state: DimensionState, settlement: Settlement): Map<number, Spot> {
     const { layout } = settlement;
@@ -251,6 +278,9 @@ export function createNpcSystem(rules: GameRules, world: NpcWorld): NpcSystem {
       if (anchor.room) {
         const enterable = enterableAt(house);
         if (!enterable) return null;
+        // At what it works at in that room, where the room has it: behind its counter, at its anvil.
+        const work = role ? workSpot(enterable, anchor.room, role.workAt) : null;
+        if (work && taken.every((t) => Math.hypot(t.x - work.x, t.z - work.z) >= SPACING)) return work;
         const key = `${house}:${anchor.room}`;
         if (!roomsUsed.has(key)) roomsUsed.set(key, roomSlots(enterable, anchor.room));
         const slots = roomsUsed.get(key)!;

@@ -5,7 +5,9 @@
   buildings: ["generalStore", "shopHouse"],
   settlement: { tiers: ["village", "town"], count: 1 },
   ages: ["adult", "old"],
-  stand: [{ building: "generalStore" }, { building: "shopHouse" }, { at: "square" }],
+  // Behind its counter (workAt) in a general store's shop; by a shop house's door; on the square.
+  stand: [{ building: "generalStore", room: "shopRoom" }, { building: "generalStore" }, { building: "shopHouse" }, { at: "square" }],
+  workAt: ["shopCounter"],
   services: { vendor: "general" },
   questGiver: 0.4,
   barks: "shopkeeper",

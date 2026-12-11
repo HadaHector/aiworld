@@ -59,6 +59,10 @@ export interface PropDef {
   /** What it says to a player standing by it, or nothing: `place` - the name of the place it is set
    *  down for (a wayside sign, its inn's name). */
   label: PropLabel | null;
+  /** Where a person working it stands, in its own space (its box's middle at 0, its front +z), and
+   *  which way they face - a shopkeeper behind a counter, a smith at an anvil; or none. Read by an
+   *  NPC role's `workAt` (NpcRoleDef). */
+  work: { x: number; z: number; faceX: number; faceZ: number } | null;
   /** How many different ones of it there are (its variants, each rolled once from its settings): every
    *  one set down is one of these - so the same ones repeat, share a model and are drawn as instances
    *  of it (PROP_RENDERING.md). More is more variety, fewer is cheaper. */
