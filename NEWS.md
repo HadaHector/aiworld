@@ -6,7 +6,11 @@ start any work.
 
 Entry: date, roles it concerns, what changed and how to use it.
 
-## 2026-12-10
+## 2026-12-11
+
+- **World, Assets.** Plots have yards (public/packs/README.md): the front yard is graded from the street to the
+  door, `plot.ground` {front, back} paints it, and `plot.props` places props per yard, clear of doors and gates.
+- **Tools, Assets.** The workbench's building preview now levels the ground under buildings (stage.ts).
 
 - **World, Assets, Gameplay, Narrative.** Settlements are cut into plots along their streets (public/packs/README.md):
   buildings have a `plot` spec (yard, sides, `fence`, `rearGate`), styles have `plotDepth`, `houses.fences` and
