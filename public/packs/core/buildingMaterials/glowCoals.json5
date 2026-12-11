@@ -1,0 +1,48 @@
+// Glowing coals: a forge's bed - black lumps of coal, crusted grey with ash on their tops, glowing
+// orange to yellow in the cracks between them, hottest where the bellows blow. Giving its own light,
+// as a flame does. Props only.
+{
+  name: "Glowing Coals",
+  propsOnly: true,
+  size: 0.5,
+  glow: 1,
+  texture: {
+    bumpStrength: 1.5,
+    pipeline: {
+      noises: [
+        { name: "lumps", type: "worley", tileCycles: 9, amplitude: 1, mode: "edge", warp: 0.3, sizeJitter: 0.4 },
+        { name: "heat", type: "fbm", octaves: 2, tileCycles: 3, amplitude: 1, persistence: 0.5, lacunarity: 2 },
+      ],
+      steps: [
+        { output: "lumpsRaw", op: "sample", noise: "lumps" },
+        { output: "heatRaw", op: "sample", noise: "heat" },
+        // The cracks between the lumps (near 0 along a cell's edge), wide where it is hottest.
+        { output: "crack", op: "mask", input: "lumpsRaw", at: 0, off: 0.12 },
+        {
+          output: "glowColor",
+          op: "colorRamp",
+          input: "heatRaw",
+          stops: [
+            { at: -1, color: [0.6, 0.12, 0.03] },
+            { at: 0, color: [1.0, 0.42, 0.08] },
+            { at: 1, color: [1.0, 0.8, 0.38] },
+          ],
+        },
+        {
+          output: "coalColor",
+          op: "colorRamp",
+          input: "heatRaw",
+          stops: [
+            { at: -1, color: [0.2, 0.19, 0.18] },
+            { at: 0, color: [0.08, 0.07, 0.065] },
+            { at: 1, color: [0.32, 0.1, 0.04] },
+          ],
+        },
+        { output: "diffuse", op: "mix", a: "coalColor", b: "glowColor", t: "crack" },
+        { output: "roughness", op: "constant", value: 0.9 },
+        { output: "height", op: "scale", input: "lumpsRaw", factor: 3 },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}

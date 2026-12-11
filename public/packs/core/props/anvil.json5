@@ -1,0 +1,13 @@
+// An anvil on its stump: a squat elm stump, bark on, and on it the anvil - spread foot, drawn-in
+// waist, a long flat face, a horn tapering out of one end, a square heel; a hammer left on it now and
+// then. Before a smithy's forge.
+{
+  name: "Anvil",
+  type: "anvil",
+  parts: {
+    bark: { material: "bark", tints: [[0.8, 0.76, 0.72]] },
+    end: { material: "endGrain", tints: [[0.6, 0.52, 0.44]] },
+    iron: { material: "iron", tints: [[0.62, 0.62, 0.64], [0.55, 0.55, 0.56]] },
+    handle: { material: "timber", tints: [[0.75, 0.66, 0.56]] },
+  },
+}

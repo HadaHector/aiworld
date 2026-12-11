@@ -1,0 +1,26 @@
+// A smithy's forge room: flagstones underfoot, rubble walls sooted with years of smoke, open up to the
+// roof. The forge against the chimney, the anvil out before it on its stump with room to swing a
+// hammer all round, the quench tub to hand; tongs and hammers on the wall, the coal bin in a corner,
+// a bench, a grindstone, iron stock in barrels (FEATURES.md, *Smithy*).
+{
+  name: "Forge Room",
+  floor: { material: "flagstones", tints: [[0.82, 0.8, 0.78], [0.74, 0.72, 0.7]] },
+  walls: { material: "rubbleStone", tints: [[0.72, 0.7, 0.68], [0.64, 0.62, 0.6]] },
+  ceiling: { material: "planks", tints: [[0.42, 0.38, 0.34]] },
+  beams: { material: "timber", tints: [[0.36, 0.32, 0.3]] },
+  timber: { material: "timber", tints: [[0.4, 0.35, 0.32]] },
+  stair: "open",
+  underRoof: true,
+  hearth: true,
+  furnish: [
+    { prop: "forge", at: "hearth", priority: 10 },
+    { prop: "anvil", at: "centre", priority: 9 },
+    { prop: "quenchTub", at: "any", priority: 8 },
+    { prop: "smithRack", count: [1, 2], at: "wall", priority: 7 },
+    { prop: "coalBin", at: "corner", priority: 6 },
+    { prop: "table", at: "wall", priority: 5 },
+    { prop: "grindstone", at: "any", chance: 0.6, priority: 4 },
+    { prop: "barrel", count: [1, 2], at: "corner", priority: 3 },
+    { prop: "lantern", count: [0, 1], at: "wall", priority: 2 },
+  ],
+}

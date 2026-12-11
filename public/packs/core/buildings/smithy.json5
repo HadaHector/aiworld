@@ -1,6 +1,6 @@
-// A smithy: a low, rubble-walled forge with a wide door to lead a horse in, a forge chimney up a
-// side or the back - sometimes two - and few windows, under a clay roof; now and then a lean-to out
-// of a side.
+// A smithy: a low, rubble-walled forge with a wide door to lead a horse in, a great forge chimney up a
+// side or the back, and few windows, under a clay roof; now and then a lean-to out
+// of a side. Inside, one room: the forge room - forge, anvil, quench tub (FEATURES.md, *Smithy*).
 {
   name: "Smithy",
   type: "house",
@@ -15,8 +15,10 @@
   },
   house: {
     tile: [2.6, 3.0],
-    width: [2, 3],
-    depth: [2, 3],
+    // Spacious inside (the owner: twice the floor, to walk in without bumping into everything) - room to
+    // swing a hammer round the anvil with the camera behind (GEOMETRY.md: 5 m the least for a way through).
+    width: [5, 6],
+    depth: [4, 4],
     // How the plan is laid out round the main block (see the README's "House plans").
     plan: {
       type: "house",
@@ -27,17 +29,28 @@
         wingWidth: [2, 2],
       },
     },
-    wallHeight: [3.8, 4.4],
+    storeys: [1, 1],
+    wallHeight: [4.6, 5.0],
     plinth: [0.15, 0.3],
     plinthOutset: 0.4,
     framing: "stoneFrame",
     roof: "clayRoof",
     doors: [{ part: "barnDoor", weight: 1 }],
     wallExtras: [
-      { part: "stoneChimney", priority: 3, chance: 1, maxCount: 1, walls: ["side", "back"] },
-      { part: "stoneChimney", priority: 2, chance: 0.3, maxCount: 1, walls: ["side", "back"] },
+      // Its forge's great chimney (the owner: bigger than a house's) - the forge stands against it inside.
+      { part: "forgeChimney", priority: 3, chance: 1, maxCount: 1, walls: ["side", "back"] },
       { part: "stoneWindow", priority: 1, chance: 0.12 },
     ],
+    // One room: the forge room, its forge against the chimney.
+    interior: {
+      type: "rooms",
+      rooms: {
+        exits: [1, 1],
+        fakeDoors: 0,
+        grow: 1,
+        rooms: [{ room: "forgeRoom", priority: 10, tiles: [16, 28], grow: 1.5, minSide: 4, at: "entrance" }],
+      },
+    },
     // Its windows with a lamp behind them at night, this share of them.
     litWindows: 0.3,
     parts: {

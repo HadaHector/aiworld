@@ -378,7 +378,10 @@ export async function createStage(engine: Engine, canvas: HTMLCanvasElement, opt
 
   try {
     const site = options.site;
-    const height = site ? site.heightAt : heightFunction(options.bare ? "flat" : shape);
+    const shaped = heightFunction(options.bare ? "flat" : shape);
+    // Buildings stand on level ground of their own, as the world's pads give them (the owner: the
+    // building preview made none, the hills poking up through a low floor).
+    const height = site ? site.heightAt : options.buildings && options.buildings.length > 0 ? levelledUnder(shaped, options.buildings) : shaped;
     const patchSize = site ? site.size : PATCH_SIZE;
     const sunLighting = createSunLighting(scene);
     const areaWeights: AreaWeight[] = [{ areaId: 0, biome: lightBiome, weight: 1 }];
@@ -591,6 +594,37 @@ export async function createStage(engine: Engine, canvas: HTMLCanvasElement, opt
     scene.dispose();
     throw error;
   }
+}
+
+/** How far past a building's footprint its level ground reaches, and how far out it then blends back
+ *  into the hills (the world's pads, roughly). */
+const BUILDING_PAD_MARGIN = 0.5;
+const BUILDING_PAD_BLEND = 5;
+
+/** The ground with the footprint of each building in `layOutBuildings`' row levelled to the ground
+ *  under its middle, blending back out over BUILDING_PAD_BLEND. */
+function levelledUnder(height: (x: number, z: number) => number, models: BuildingModel[]): (x: number, z: number) => number {
+  const gap = 4;
+  const width = models.reduce((sum, model) => sum + model.halfWidth * 2, 0) + gap * Math.max(0, models.length - 1);
+  const pads: { x: number; hw: number; hd: number; y: number }[] = [];
+  let x = -width / 2;
+  for (const model of models) {
+    x += model.halfWidth;
+    pads.push({ x, hw: model.halfWidth + BUILDING_PAD_MARGIN, hd: model.halfDepth + BUILDING_PAD_MARGIN, y: height(x, 0) });
+    x += model.halfWidth + gap;
+  }
+  return (px, pz) => {
+    const natural = height(px, pz);
+    let best: { d: number; y: number } | null = null;
+    for (const pad of pads) {
+      const d = Math.hypot(Math.max(0, Math.abs(px - pad.x) - pad.hw), Math.max(0, Math.abs(pz) - pad.hd));
+      if (d < BUILDING_PAD_BLEND && (!best || d < best.d)) best = { d, y: pad.y };
+    }
+    if (!best) return natural;
+    const t = best.d / BUILDING_PAD_BLEND;
+    const s = t * t * (3 - 2 * t);
+    return best.y + (natural - best.y) * s;
+  };
 }
 
 /** Stands buildings in a row along x, fronts to +z, each on the ground under its own footprint's

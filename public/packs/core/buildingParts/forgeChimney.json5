@@ -1,0 +1,23 @@
+// A forge's chimney: a smithy's great stone stack against a side or back wall - a broad, deep breast
+// round the forge's hood, its shoulders high, a heavy square stack rising well clear of the ridge,
+// capped by a thick band, no pots (a forge's smoke wants a wide throat). Bigger every way than a
+// house's stone chimney (the owner).
+{
+  name: "Forge Chimney",
+  type: "chimney",
+  chimney: {
+    span: 2,
+    width: 3.6,
+    depth: 1.6,
+    shoulder: 3.8,
+    stackWidth: 2.1,
+    stackDepth: 1.5,
+    angle: 30,
+    rise: [2.6, 3.4],
+    foundation: { reach: 0.3, height: 0.45 },
+    cap: { height: 0.45, reach: 0.15 },
+    pots: { count: 0, width: 0.3, height: 0.55 },
+    parts: { body: "plinth", cap: "plinth", pots: "roof" },
+    smoke: "smoke.chimney",
+  },
+}

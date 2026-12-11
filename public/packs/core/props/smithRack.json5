@@ -1,0 +1,11 @@
+// A smith's rack: a board on the wall, pegs out of it, tongs, hammers and files hung on them heads down.
+{
+  name: "Smith's rack",
+  type: "smithRack",
+  mount: { kind: "wall", height: 0 },
+  parts: {
+    board: { material: "timber", tints: [[0.7, 0.62, 0.56], [0.6, 0.54, 0.5]] },
+    handle: { material: "timber", tints: [[0.85, 0.76, 0.64], [0.72, 0.64, 0.56]] },
+    iron: { material: "iron", tints: [[0.6, 0.6, 0.62], [0.7, 0.7, 0.7]] },
+  },
+}

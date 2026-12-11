@@ -1243,6 +1243,43 @@ low dense band of painted leaf cards, as the bushes are, a tree standing in it n
   feature shots of a hedged farm and a walled one. Not yet looked at in a world.
 - Not yet: a hawthorn tree kind for the hedges; hedges round a homestead's field; haystacks at a homestead.
 
+## Smithy interior (2026-12-11, task #25)
+
+The task: the blacksmith's building with one room inside, with an anvil, a forge and the rest. The smithy
+building was there already (a settlement's, buildings/smithy.json5); it gets its interior and the fittings.
+
+- **The building**: 5-6 tiles by 4 (2.6-3 m tiles: 13-18 m by 10-12 inside - the owner: twice the floor, to
+  walk in without bumping into everything; room to swing a hammer round the anvil with the camera behind),
+  its side wing (0.4) kept, not part of the room (a part of it not reached is fine - the owner), one storey,
+  its chimney the new `forgeChimney` (buildingParts/forgeChimney.json5; the owner: a bigger one) - a breast
+  3.6 m wide and 1.6 deep, shoulders at 3.8 m, a 2.1 by 1.5 m stack rising 2.6-3.4 m over the line from
+  the ridge, a thick cap and no pots - the only one now (the second house chimney taken off, so the forge
+  always stands against this one), its walls 4.6-5 m (the forge's
+  hood under its roof), its barn door and stone chimney as before; inside, one room, `forgeRoom`, at the
+  entrance, 16-28 tiles.
+- **The forge room** (rooms/forgeRoom.json5): flagstones, sooted rubble walls, open up to the roof, a hearth
+  (its chimney wall). Furnished, in order: the forge at the hearth; the anvil in the middle; the quench tub;
+  one or two smith's racks on the walls; the coal bin in a corner; a bench (table) on a wall; a grindstone
+  (0.6); a barrel or two in the corners; a lantern now and then.
+- **The fittings** (props/generators/smithy.ts, twice life size as the furniture is):
+  - `forge`: a stone hearth 2.8-3.2 m across and 1.35-1.5 m high, a rim round its sooted bed and a mound of
+    `glowCoals` (new: black lumps, ash on their tops, glowing orange to yellow in the cracks - `glow: 1`, a
+    worley crack network); a stone hood from 1.15 m over the rim narrowing up to its throat against the wall,
+    sooted inside, then a flue straight up to 4.4-5 m; a leather bellows (boards and a pleated leather
+    wedge drawn in to an iron nozzle in the hearth's side) on a low stand at one side, its lever up;
+    tongs and a poker on the rim. Lit (0.85): a low fire and embers over the coals, an orange light.
+  - `anvil`: a bark-sided stump 0.9-1.05 m, and on it the anvil - spread foot, drawn-in waist, a flat face
+    1.2-1.45 m long, a horn tapering out of one end; a hammer on it (0.6).
+  - `quenchTub`: half a barrel of planks, two iron hoops, dark water near the rim.
+  - `smithRack`: a board on the wall, 4-6 tongs, hammers and files hung from pegs, heads down.
+  - `coalBin`: a plank box, its front side low, heaped with coal lumps; a shovel in it (0.6).
+- **Workbench**: the building preview stands each building on level ground of its own (stage.ts
+  `levelledUnder`: its footprint and 0.5 m round levelled to the ground under its middle, blending back
+  over 5 m) - before, the hills poked up through a low floor (the owner).
+- Checked: shots of each fitting; the smithy cut at the ground storey on two seeds - the forge at the
+  chimney wall, the anvil in the middle with room round it, the rest along the walls, the wing left out of
+  the room. Not yet seen in a world.
+
 ## General store (2026-12-11, task #26)
 
 The task: a general store building with one room inside - a counter, shelves full on the walls, open
