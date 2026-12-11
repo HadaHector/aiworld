@@ -8,6 +8,9 @@ Entry: date, roles it concerns, what changed and how to use it.
 
 ## 2026-12-11
 
+- **Assets, Gameplay, Narrative.** NPCs can work indoors (NPCS.md): a prop with `work: { at, face }` is where its
+  user stands, and a role anchored to `{ building, room }` takes the first of its `workAt` props there. The
+  shopkeeper is in the new general store and the smith at the smithy's anvil.
 - **World, Assets.** Plots have yards (public/packs/README.md): the front yard is graded from the street to the
   door, `plot.ground` {front, back} paints it, and `plot.props` places props per yard, clear of doors and gates.
 - **Tools, Assets.** The workbench's building preview now levels the ground under buildings (stage.ts).
