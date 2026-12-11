@@ -1,0 +1,64 @@
+// A general store: a village's shop - a broad timber-framed house of one storey, wide shop windows
+// either side of its door, a shingle roof, produce out front. Inside, one room: the shop - the
+// counter with its shelves behind it, more shelves round the walls stocked full, open crates of
+// produce, bottles, sacks and barrels (FEATURES.md, *General store*).
+{
+  name: "General Store",
+  type: "house",
+  // Its plot in a settlement: a yard at the front to set its wares out in, a store yard behind (see the README).
+  plot: { yard: 7, sides: [1, 3], fence: [{ wall: "railFence", chance: 0.25 }], ground: { front: "track", back: "track" },
+    props: [
+      { prop: "produceCrate", count: [1, 3], yard: "front", at: "house" },
+      { prop: "barrel", count: [0, 2], yard: "front", at: "house" },
+      { prop: "bench", chance: 0.3, yard: "front", at: "house" },
+      { prop: "crate", count: [1, 3], yard: "back", at: "house" },
+      { prop: "sack", count: [0, 2], yard: "back", at: "house" },
+      { group: "storePile", chance: 0.4, yard: "back", at: "house" },
+    ],
+  },
+  house: {
+    tile: [2.6, 3.0],
+    // Spacious inside, to walk round its crates without bumping into everything (the owner, of the
+    // smithy) - GEOMETRY.md's 5 m way through and more.
+    width: [5, 6],
+    depth: [4, 4],
+    plan: {
+      type: "house",
+      house: {
+        backWing: 0.35,
+        sideWing: 0,
+        wingLength: [1, 2],
+        wingWidth: [2, 3],
+      },
+    },
+    storeys: [1, 1],
+    wallHeight: [4.6, 5.0],
+    plinth: [0.3, 0.5],
+    plinthOutset: 0.5,
+    framing: "timberFrame",
+    roof: "shingleRoof",
+    doors: [{ part: "timberDoor", weight: 1 }],
+    wallExtras: [
+      // Its shop windows, on the front.
+      { part: "wideWindow", priority: 2, chance: 0.9, maxCount: 3, walls: ["front"] },
+      { part: "timberWindow", priority: 1, chance: 0.25 },
+    ],
+    litWindows: 0.5,
+    interior: {
+      type: "rooms",
+      rooms: {
+        exits: [1, 1],
+        rooms: [{ room: "shopRoom", priority: 10, tiles: [16, 30], grow: 1.5, minSide: 4, at: "entrance" }],
+      },
+    },
+    parts: {
+      walls: { material: "plaster", tints: [[1.02, 0.96, 0.84], [0.95, 0.9, 0.8], [0.9, 0.94, 0.9], [1.0, 0.9, 0.82]] },
+      timber: { material: "timber", tints: [[0.5, 0.42, 0.38], [0.42, 0.36, 0.34]] },
+      stone: { material: "dressedStone", tints: [[1, 1, 1]] },
+      roof: { material: "woodShingles", tints: [[1, 1, 1], [0.9, 0.92, 0.95]] },
+      plinth: { material: "stoneBricks", tints: [[1, 1, 1], [0.9, 0.88, 0.85]] },
+      door: { material: "doorBoards", tints: [[0.55, 0.38, 0.3], [0.38, 0.45, 0.5], [0.35, 0.45, 0.35]] },
+      glass: { material: "glass", tints: [[1, 1, 1]] },
+    },
+  },
+}

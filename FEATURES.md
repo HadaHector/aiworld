@@ -1279,3 +1279,34 @@ building was there already (a settlement's, buildings/smithy.json5); it gets its
 - Checked: shots of each fitting; the smithy cut at the ground storey on two seeds - the forge at the
   chimney wall, the anvil in the middle with room round it, the rest along the walls, the wing left out of
   the room. Not yet seen in a world.
+
+## General store (2026-12-11, task #26)
+
+The task: a general store building with one room inside - a counter, shelves full on the walls, open
+crates of produce, bottles.
+
+- **The building** (buildings/generalStore.json5): a broad timber-framed, plastered house of one storey,
+  5-6 tiles by 4 (spacious, as the owner wanted the smithy), walls 4.6-5 m, wide shop windows on its front,
+  a shingle roof, sometimes a back wing (not part of the shop); produce crates and barrels out in its front
+  yard, crates and sacks behind. One in every farming and stone village (and town) on a main street near
+  the square, one in a market town besides its shop houses; the shopkeeper's place (npcRoles/shopkeeper:
+  the store first, then a shop house, then the square).
+- **The shop** (rooms/shopRoom.json5): floorboards, limewashed walls, a plank ceiling on beams. Furnished,
+  in order: the counter; wall shelves, about one per 6 tiles; produce crates, about one per 6 tiles; a crate
+  or two of bottles in corners; sacks and barrels in the corners; a crate; hanging lanterns.
+- **The fittings** (props/generators/shop.ts, twice life size):
+  - `shopCounter`: one piece so the keeper always has room - stocked shelves on the wall, a strip of boards
+    1.5-1.8 m deep to stand on, then the counter (top at 1.9-2.1 m, panelled front), short of one end to let
+    the keeper in; a brass balance (0.8), a ledger, a jar or two and a bottle on it.
+  - `wallShelves`: 2.4-3.6 m across, 3.6-4.2 m tall, 4-5 shelves stocked about half full (the owner: sparse
+    enough that three in a room stay cheap) - bottles (a row at the front: tall wine, squat flask, spirit;
+    green, brown, clear, blue), lidded jars in glazes, stacked boxes, piled bolts of cloth, cheese wheels.
+    Each item its own colour: its part's tint times a colour picked from the generator's own list.
+  - `produceCrate`: an open crate of slatted boards, heaped above its rim - apples, potatoes, onions, turnips
+    or cabbages (new `fruitSkin` material, mottled and flecked; cabbages `cabbageHead`).
+  - `bottles`: a low crate of bottles in rows with dividers, a few gone (0.6), or a few loose; now and then
+    a wicker-bound jug (new `bottleGlass` material: pale, shining, tinted per bottle).
+- **Fix**: `drawModelNow` (props/modelMeshes.ts) joined a lit building's parts with `push(...array)`, which
+  overflows the call stack on a big model - the store's furnished interior did. A loop now.
+- Checked: shots of each fitting; the store cut at its ground storey. A shop of 30 tiles: ~22k triangles of
+  furniture. Not yet seen in a world.

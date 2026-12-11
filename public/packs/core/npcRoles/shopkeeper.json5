@@ -2,10 +2,10 @@
 {
   title: "Shopkeeper",
   outfit: "villager",
-  buildings: ["shopHouse"],
+  buildings: ["generalStore", "shopHouse"],
   settlement: { tiers: ["village", "town"], count: 1 },
   ages: ["adult", "old"],
-  stand: [{ building: "shopHouse" }, { at: "square" }],
+  stand: [{ building: "generalStore" }, { building: "shopHouse" }, { at: "square" }],
   services: { vendor: "general" },
   questGiver: 0.4,
   barks: "shopkeeper",

@@ -18,6 +18,8 @@
       { building: "granary", weight: 0.8, streets: ["side"], ring: [0.3, 1] },
       { building: "inn", weight: 0.3, min: 1, max: 2, streets: ["main"], ring: [0, 0.65] },
       { building: "smithy", weight: 0.3, min: 1, max: 2, ring: [0.3, 1] },
+      // A general store besides its shop houses.
+      { building: "generalStore", weight: 0, min: 1, max: 1, streets: ["main"], ring: [0, 0.7] },
       // The odd farm at the edge.
       { building: "farmhouse", weight: 0.6, ring: [0.7, 1] },
       { building: "barn", weight: 0.6, ring: [0.75, 1] },
