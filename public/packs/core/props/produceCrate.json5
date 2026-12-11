@@ -1,0 +1,14 @@
+// An open crate of produce, heaped above its rim: apples, potatoes, onions, turnips or cabbages.
+{
+  name: "Produce crate",
+  type: "produceCrate",
+  parts: {
+    boards: { material: "deckBoards", tints: [[1, 1, 1], [0.9, 0.85, 0.78]] },
+    battens: { material: "timber", tints: [[0.6, 0.52, 0.45]] },
+    apples: { material: "fruitSkin", tints: [[0.78, 0.18, 0.12], [0.8, 0.5, 0.15], [0.55, 0.72, 0.25]] },
+    potatoes: { material: "fruitSkin", tints: [[0.66, 0.52, 0.36], [0.72, 0.6, 0.42]] },
+    onions: { material: "fruitSkin", tints: [[0.8, 0.55, 0.25], [0.62, 0.3, 0.38]] },
+    turnips: { material: "fruitSkin", tints: [[0.82, 0.72, 0.85], [0.9, 0.86, 0.75]] },
+    cabbages: { material: "cabbageHead", tints: [[1, 1, 1], [0.9, 1, 0.85]] },
+  },
+}

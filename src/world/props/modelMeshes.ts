@@ -183,8 +183,9 @@ export function drawModelNow(
         if (slot < 0) slot = joined.materials.push(id) - 1;
         return slot;
       });
-      joined.positions.push(...part.positions);
-      joined.normals.push(...part.normals);
+      // (A loop, not push(...): a big building's arrays overflow the call stack spread as arguments.)
+      for (const v of part.positions) joined.positions.push(v);
+      for (const v of part.normals) joined.normals.push(v);
       for (const slot of part.materialSlots) joined.materialSlots.push(slot < 0 ? -1 : slotOf[slot]);
       for (const index of part.indices) joined.indices.push(base + index);
     }

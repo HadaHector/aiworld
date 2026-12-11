@@ -1,0 +1,24 @@
+// A general store's shop: worn floorboards, limewashed walls, a beamed ceiling; the counter with its
+// shelves behind it, shelves round the walls stocked full, open crates of produce in the middle,
+// bottles, sacks and barrels in the corners.
+{
+  name: "Shop",
+  floor: { material: "floorboards", tints: [[1, 1, 1], [0.9, 0.86, 0.82]] },
+  walls: { material: "plaster", tints: [[1.0, 0.95, 0.84], [0.96, 0.92, 0.82]] },
+  ceiling: { material: "planks", tints: [[0.8, 0.72, 0.62]] },
+  beams: { material: "timber", tints: [[0.45, 0.38, 0.34]] },
+  timber: { material: "timber", tints: [[0.5, 0.42, 0.36]] },
+  stair: "open",
+  // What it is furnished with, highest priority first (see FURNITURE.md) - a `per` count so many
+  // for each that many tiles of floor.
+  furnish: [
+    { prop: "shopCounter", at: "wall", priority: 10 },
+    { prop: "wallShelves", count: [1, 1.3], per: 6, at: "wall", priority: 9 },
+    { prop: "produceCrate", count: [0.8, 1.1], per: 6, at: "any", priority: 8 },
+    { prop: "bottles", count: [1, 2], at: "corner", priority: 7 },
+    { prop: "sack", count: [1, 3], at: "corner", priority: 6 },
+    { prop: "barrel", count: [1, 2], at: "corner", priority: 5 },
+    { prop: "crate", count: [0, 1], at: "any", priority: 4 },
+    { prop: "hangingLantern", count: [1, 2], priority: 2 },
+  ],
+}

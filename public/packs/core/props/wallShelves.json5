@@ -1,0 +1,16 @@
+// A shop's wall shelves, floor to above head height, stocked full: jars, bottles, boxes, bolts of
+// cloth, cheeses.
+{
+  name: "Wall shelves",
+  type: "wallShelves",
+  parts: {
+    frame: { material: "timber", tints: [[0.6, 0.5, 0.42], [0.5, 0.42, 0.36]] },
+    shelves: { material: "planks", tints: [[0.8, 0.72, 0.62], [0.72, 0.64, 0.56]] },
+    glass: { material: "bottleGlass", tints: [[1, 1, 1]] },
+    cork: { material: "endGrain", tints: [[0.85, 0.7, 0.5]] },
+    jars: { tints: [[1, 1, 1]] },
+    cloth: { material: "cloth", tints: [[1, 1, 1]] },
+    boxes: { material: "planks", tints: [[0.9, 0.82, 0.72]] },
+    cheese: { tints: [[0.95, 0.78, 0.38], [0.92, 0.84, 0.55]] },
+  },
+}

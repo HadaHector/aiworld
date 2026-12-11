@@ -1,0 +1,22 @@
+// A shop's counter, its keeper's place behind it and the stocked shelves on the wall behind that;
+// a balance and a ledger on its top.
+{
+  name: "Shop counter",
+  type: "shopCounter",
+  parts: {
+    front: { material: "planks", tints: [[0.78, 0.68, 0.58], [0.7, 0.62, 0.54]] },
+    top: { material: "timber", tints: [[0.62, 0.52, 0.44], [0.55, 0.46, 0.4]] },
+    posts: { material: "timber", tints: [[0.5, 0.42, 0.36]] },
+    floor: { material: "deckBoards", tints: [[0.85, 0.8, 0.74]] },
+    frame: { material: "timber", tints: [[0.6, 0.5, 0.42], [0.5, 0.42, 0.36]] },
+    shelves: { material: "planks", tints: [[0.8, 0.72, 0.62], [0.72, 0.64, 0.56]] },
+    glass: { material: "bottleGlass", tints: [[1, 1, 1]] },
+    cork: { material: "endGrain", tints: [[0.85, 0.7, 0.5]] },
+    jars: { tints: [[1, 1, 1]] },
+    cloth: { material: "cloth", tints: [[1, 1, 1]] },
+    boxes: { material: "planks", tints: [[0.9, 0.82, 0.72]] },
+    cheese: { tints: [[0.95, 0.78, 0.38], [0.92, 0.84, 0.55]] },
+    brass: { material: "iron", tints: [[1.3, 1.0, 0.5]] },
+    book: { material: "hide", tints: [[0.5, 0.3, 0.22], [0.3, 0.32, 0.4]] },
+  },
+}

@@ -1,0 +1,24 @@
+// Bottle glass: thick, old, faintly uneven - pale, so a bottle's tint is its colour (green, brown,
+// clear, blue) - smooth and shining, catching the light along each bottle's side. Props only.
+{
+  name: "Bottle Glass",
+  propsOnly: true,
+  textureSize: 128,
+  size: 0.6,
+  shine: 0.9,
+  texture: {
+    bumpStrength: 0.2,
+    pipeline: {
+      noises: [{ name: "ripple", type: "fbm", octaves: 2, tileCycles: 4, amplitude: 1, persistence: 0.5, lacunarity: 2 }],
+      steps: [
+        { output: "rippleRaw", op: "sample", noise: "ripple" },
+        { output: "shade", op: "remap", input: "rippleRaw", inMin: -1, inMax: 1, outMin: 0.8, outMax: 1.05 },
+        { output: "base", op: "color", value: [0.62, 0.66, 0.64] },
+        { output: "diffuse", op: "multiply", a: "base", b: "shade" },
+        { output: "roughness", op: "constant", value: 0.08 },
+        { output: "height", op: "scale", input: "rippleRaw", factor: 0.2 },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}

@@ -1,0 +1,32 @@
+// Fruit and root skins: near white, so a piece's tint is its colour (an apple's red, a potato's
+// brown), mottled and flecked, a soft sheen - apples, onions, potatoes, turnips in a shop's crates.
+// Props only; its flecks twice life size.
+{
+  name: "Fruit Skin",
+  propsOnly: true,
+  textureSize: 128,
+  size: 0.4,
+  shine: 0.25,
+  texture: {
+    bumpStrength: 0.4,
+    pipeline: {
+      noises: [
+        { name: "mottle", type: "fbm", octaves: 3, tileCycles: 3, amplitude: 1, persistence: 0.5, lacunarity: 2 },
+        { name: "fleck", type: "worley", tileCycles: 14, amplitude: 1, mode: "f1", sizeJitter: 0.5 },
+      ],
+      steps: [
+        { output: "mottleRaw", op: "sample", noise: "mottle" },
+        { output: "fleckRaw", op: "sample", noise: "fleck" },
+        { output: "shade", op: "remap", input: "mottleRaw", inMin: -1, inMax: 1, outMin: 0.72, outMax: 1.05 },
+        { output: "flecks", op: "mask", input: "fleckRaw", at: 0, off: 0.12 },
+        { output: "skin", op: "color", value: [0.92, 0.9, 0.86] },
+        { output: "fleckColor", op: "color", value: [0.98, 0.95, 0.8] },
+        { output: "mottled", op: "multiply", a: "skin", b: "shade" },
+        { output: "diffuse", op: "mix", a: "mottled", b: "fleckColor", t: "flecks" },
+        { output: "roughness", op: "constant", value: 0.45 },
+        { output: "height", op: "scale", input: "mottleRaw", factor: 0.3 },
+      ],
+      outputs: { diffuse: "diffuse", roughness: "roughness", height: "height" },
+    },
+  },
+}
