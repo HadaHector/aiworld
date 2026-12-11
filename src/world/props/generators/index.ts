@@ -4,6 +4,7 @@ import { barrel, choppingBlock, crate, gate, grindstone, sawbuck } from "./woodw
 import { heap, signpost, trough, well } from "./yard";
 import { drystoneWall, railFence } from "./walls";
 import { hedge } from "./hedges";
+import { anvil, coalBin, forge, quenchTub, smithRack } from "./smithy";
 import { haystack } from "./hay";
 import { fingerArm, fingerpost } from "./signs";
 import { antlerMount, campfire, firewoodStack, gameGallows, herbBundle, hideFrame, houndKennel } from "./lodge";
@@ -45,6 +46,11 @@ export const PROP_GENERATORS: Record<string, PropGenerator> = {
   scarecrow,
   railFence,
   hedge,
+  forge,
+  anvil,
+  quenchTub,
+  smithRack,
+  coalBin,
   haystack,
   headstone,
   gravePost,

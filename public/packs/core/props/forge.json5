@@ -1,0 +1,19 @@
+// A forge: a waist-high stone hearth, a rim round its bed of coals glowing in the bellows' draught, a
+// stone hood over it against the wall drawing the smoke up the chimney, a great leather bellows on its
+// stand at one side; tongs and a poker on the rim. Stands at a smithy's hearth (its chimney wall).
+{
+  name: "Forge",
+  type: "forge",
+  // Its coals' glow (LIGHTS.md): hot orange, wide enough to light the smithy.
+  light: { color: [1.0, 0.5, 0.2], intensity: 1.8, radius: 11, size: 0.9 },
+  // A low fire over the coals, embers rising (PROP_EFFECTS.md).
+  effects: [{ effect: "flame.fire", extra: ["embers"], sound: "fireCrackle", scale: 0.55 }],
+  parts: {
+    stone: { material: "rubbleStone", tints: [[0.9, 0.88, 0.85], [0.8, 0.78, 0.76]] },
+    soot: { material: "rubbleStone", tints: [[0.16, 0.14, 0.13]] },
+    coals: { material: "glowCoals", tints: [[1, 1, 1]] },
+    timber: { material: "timber", tints: [[0.55, 0.48, 0.42], [0.48, 0.42, 0.38]] },
+    leather: { material: "hide", tints: [[0.55, 0.4, 0.3], [0.45, 0.34, 0.26]] },
+    iron: { material: "iron", tints: [[0.8, 0.8, 0.8]] },
+  },
+}
