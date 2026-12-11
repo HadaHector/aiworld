@@ -1,5 +1,5 @@
-// A smithy: a low, rubble-walled forge with a wide door to lead a horse in, a forge chimney up a
-// side or the back - sometimes two - and few windows, under a clay roof; now and then a lean-to out
+// A smithy: a low, rubble-walled forge with a wide door to lead a horse in, a great forge chimney up a
+// side or the back, and few windows, under a clay roof; now and then a lean-to out
 // of a side. Inside, one room: the forge room - forge, anvil, quench tub (FEATURES.md, *Smithy*).
 {
   name: "Smithy",
@@ -37,8 +37,8 @@
     roof: "clayRoof",
     doors: [{ part: "barnDoor", weight: 1 }],
     wallExtras: [
-      { part: "stoneChimney", priority: 3, chance: 1, maxCount: 1, walls: ["side", "back"] },
-      { part: "stoneChimney", priority: 2, chance: 0.3, maxCount: 1, walls: ["side", "back"] },
+      // Its forge's great chimney (the owner: bigger than a house's) - the forge stands against it inside.
+      { part: "forgeChimney", priority: 3, chance: 1, maxCount: 1, walls: ["side", "back"] },
       { part: "stoneWindow", priority: 1, chance: 0.12 },
     ],
     // One room: the forge room, its forge against the chimney.

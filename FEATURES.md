@@ -1250,7 +1250,11 @@ building was there already (a settlement's, buildings/smithy.json5); it gets its
 
 - **The building**: 5-6 tiles by 4 (2.6-3 m tiles: 13-18 m by 10-12 inside - the owner: twice the floor, to
   walk in without bumping into everything; room to swing a hammer round the anvil with the camera behind),
-  its side wing (0.4) kept, not part of the room (a part of it not reached is fine - the owner), one storey, its walls 4.6-5 m (the forge's
+  its side wing (0.4) kept, not part of the room (a part of it not reached is fine - the owner), one storey,
+  its chimney the new `forgeChimney` (buildingParts/forgeChimney.json5; the owner: a bigger one) - a breast
+  3.6 m wide and 1.6 deep, shoulders at 3.8 m, a 2.1 by 1.5 m stack rising 2.6-3.4 m over the line from
+  the ridge, a thick cap and no pots - the only one now (the second house chimney taken off, so the forge
+  always stands against this one), its walls 4.6-5 m (the forge's
   hood under its roof), its barn door and stone chimney as before; inside, one room, `forgeRoom`, at the
   entrance, 16-28 tiles.
 - **The forge room** (rooms/forgeRoom.json5): flagstones, sooted rubble walls, open up to the roof, a hearth
